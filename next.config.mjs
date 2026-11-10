@@ -3,6 +3,8 @@ import { withSentryConfig } from "@sentry/nextjs";
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  output: "standalone",
+  outputFileTracingRoot: import.meta.dirname,
   experimental: {
     serverActions: {
       bodySizeLimit: '1mb'

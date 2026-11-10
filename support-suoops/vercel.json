@@ -1,6 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
+  "git": {
+    "deploymentEnabled": {
+      "migration/verified-vps-20261110": false
+    }
+  },
   "installCommand": "npm ci",
   "buildCommand": "next build",
   "outputDirectory": ".next",
