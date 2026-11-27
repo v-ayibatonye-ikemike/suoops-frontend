@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Receipt, Store } from "lucide-react";
-import { FEE_TAGLINE_SHORT } from "../../constants/pricing";
+import { FEE_TAGLINE_SHORT, MANUAL_FEE_CAP_DESCRIPTION } from "../../constants/pricing";
 import { useRegisterHref } from "@/hooks/use-tracking-params";
 
 export function Pricing() {
@@ -18,7 +18,7 @@ export function Pricing() {
             No subscriptions. No feature tiers. Access the full SuoOps toolkit
             with no monthly subscription. Pay transaction-based fees when you
             invoice or receive a storefront order:
-            <strong> 0.5% when you invoice</strong> (min ₦100, capped ₦400 under ₦500,000),
+            <strong> 0.5% when you invoice</strong> (min ₦100; {MANUAL_FEE_CAP_DESCRIPTION}),
             and 3% only on storefront orders paid online.
           </p>
         </div>
@@ -47,7 +47,7 @@ export function Pricing() {
             </p>
             <p className="mt-4 text-3xl font-bold text-brand-evergreen">0.5%</p>
             <p className="text-sm text-brand-charcoal/50">
-              Min ₦100, capped ₦400 under ₦500k (uncapped 0.5% above), from your prepaid wallet.
+              Min ₦100; {MANUAL_FEE_CAP_DESCRIPTION}, from your prepaid wallet.
             </p>
           </div>
         </div>
