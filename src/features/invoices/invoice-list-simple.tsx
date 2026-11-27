@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
-import { invoiceStatusLabels } from "./status-map";
+import { getInvoiceStatusMeta } from "./status-map";
 import { type Invoice, useInvoices } from "./use-invoices";
 
 /** Format an amount using the invoice's own currency (no conversion). */
@@ -134,10 +134,7 @@ export function InvoiceList() {
         <div className="max-h-[600px] space-y-3 overflow-y-auto">
           {hasFilteredInvoices ? (
             filteredInvoices.map((invoice: Invoice) => {
-              const status = invoiceStatusLabels[invoice.status] ?? {
-                label: invoice.status,
-                tone: "neutral" as const,
-              };
+              const status = getInvoiceStatusMeta(invoice);
 
               return (
                 <div

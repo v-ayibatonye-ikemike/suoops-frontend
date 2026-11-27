@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 
 import { InvoiceDetailPanel } from "./invoice-detail";
-import { invoiceStatusHelpText, invoiceStatusLabels } from "./status-map";
+import { getInvoiceStatusMeta, invoiceStatusHelpText } from "./status-map";
 import { type Invoice, useInvoices } from "./use-invoices";
 
 /** Format an amount using the invoice's own currency (no conversion). */
@@ -229,10 +229,7 @@ export function InvoiceList() {
       {hasFilteredInvoices ? (
         <div className="space-y-3">
           {filteredInvoices.map((invoice: Invoice) => {
-            const status = invoiceStatusLabels[invoice.status] ?? {
-              label: invoice.status,
-              tone: "neutral" as const,
-            };
+            const status = getInvoiceStatusMeta(invoice);
             const helpText = invoiceStatusHelpText[invoice.status];
             const isSelected = selectedInvoiceId === invoice.invoice_id;
 

@@ -55,6 +55,11 @@ export interface components {
       amount: string;
       currency?: string;
       status: string;
+      payment_review_status?: "pending" | "approved" | "rejected" | null;
+      payment_review_reason?: string | null;
+      payment_review_note?: string | null;
+      payment_reviewed_at?: string | null;
+      delivery_status?: Record<string, "accepted" | "failed" | "not_requested" | "awaiting_reply"> | null;
       pdf_url: string | null;
       receipt_pdf_url?: string | null;
       created_at?: string | null;
@@ -75,6 +80,10 @@ export interface components {
       amount: string;
       currency?: string;
       status: string;
+      payment_review_status?: "pending" | "approved" | "rejected" | null;
+      payment_review_reason?: string | null;
+      payment_review_note?: string | null;
+      payment_reviewed_at?: string | null;
       pdf_url: string | null;
       receipt_pdf_url?: string | null;
       created_at?: string | null;

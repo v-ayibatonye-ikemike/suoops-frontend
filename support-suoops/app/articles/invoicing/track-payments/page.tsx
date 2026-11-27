@@ -94,10 +94,34 @@ export default function TrackPaymentsArticle() {
           </p>
           <ol>
             <li>Open the invoice from your invoices list</li>
+            <li>Check that the payment has arrived in your bank account or that you have received the cash</li>
             <li>Click <strong>&quot;Mark as Paid&quot;</strong> button</li>
-            <li>Enter the payment date (defaults to today)</li>
-            <li>Click <strong>&quot;Confirm Payment&quot;</strong></li>
+            <li>Wait for the status update to succeed before treating the invoice as paid</li>
           </ol>
+          <p>
+            If the update fails, the invoice shows the server&apos;s explanation.
+            Follow that guidance. If the result is uncertain, click <strong>&quot;Refresh invoice&quot;</strong>
+            {" "}to check the saved status before trying again. If you still need help, use
+            {" "}<strong>&quot;Contact support&quot;</strong> and include the invoice ID shown beside the error.
+          </p>
+          <h3>Payment confirmation and SuoOps review</h3>
+          <p>
+            Only confirm payment after you have received the full amount. SuoOps records
+            your confirmation immediately. Selected large or higher-risk manual payments
+            are reviewed separately: your invoice remains paid in your business records
+            while the dashboard shows the review status. Pending or rejected reviews do
+            not count towards SuoOps&apos; platform payment-volume metrics. A rejected review
+            does not reverse the payment you recorded; contact support to discuss the review.
+          </p>
+          <h3>Invoice delivery to WhatsApp</h3>
+          <p>
+            Enter the customer&apos;s WhatsApp number when creating an invoice on the web.
+            After saving, check the channel-specific sending result. Accepted means WhatsApp
+            accepted the message for sending, not that the customer received it. If the
+            notification requires a reply, the customer must reply OK to receive the PDF.
+            If sending fails, open the saved invoice and share its payment link rather
+            than creating a duplicate invoice.
+          </p>
 
           <div className="not-prose my-6 rounded-lg bg-blue-50 border border-blue-200 p-4">
             <div className="flex items-start gap-3">

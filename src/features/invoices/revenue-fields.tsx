@@ -37,6 +37,7 @@ export function RevenueFields({
           placeholder="Optional (e.g., +2348012345678 or +14155551234)"
           className="w-full rounded-lg border border-brand-border bg-white px-3 py-2 text-sm text-brand-text outline-none transition focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20"
         />
+        <p className="mt-1 text-xs text-brand-textMuted">Enter the customer&apos;s WhatsApp number to send their invoice automatically. Leave blank to save without WhatsApp delivery.</p>
       </div>
       <div>
         <label htmlFor={`${id}-email`} className="mb-1 block text-xs font-medium text-brand-textMuted">Customer email</label>

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 
 import { InvoiceDetailPanel } from "./invoice-detail";
-import { invoiceStatusLabels } from "./status-map";
+import { getInvoiceStatusMeta } from "./status-map";
 import { type Invoice, useInvoices } from "./use-invoices";
 import { useNewInvoiceDrawer } from "@/features/dashboard/new-invoice-provider";
 import { WhatsAppQuickCreate } from "@/features/dashboard/whatsapp-quick-create";
@@ -239,10 +239,7 @@ export function InvoiceListWithDetail() {
         <div className="max-h-[500px] space-y-2 overflow-y-auto">
           {hasFilteredInvoices ? (
             filteredInvoices.map((invoice: Invoice) => {
-              const status = invoiceStatusLabels[invoice.status] ?? {
-                label: invoice.status,
-                tone: "neutral" as const,
-              };
+              const status = getInvoiceStatusMeta(invoice);
               const isSelected = selectedInvoiceId === invoice.invoice_id;
 
               return (
