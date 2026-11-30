@@ -1,0 +1,35 @@
+name: Production release checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: production-release-checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            support-suoops/package-lock.json
+      - run: npm ci
+      - name: Verify invoice pricing and payment UX
+        run: >-
+          npx vitest run
+          src/constants/pricing.test.ts
+          src/features/invoices/status-map.test.ts
+          src/features/invoices/__tests__/invoice-form-messages.test.tsx
+          src/features/invoices/__tests__/use-update-invoice-status.test.tsx
+      - run: npx tsc --noEmit
+      - run: npm ci --prefix support-suoops
+      - run: npx --prefix support-suoops tsc --noEmit --project support-suoops/tsconfig.json
