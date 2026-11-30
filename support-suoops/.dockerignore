@@ -1,0 +1,10 @@
+.git
+.next
+node_modules
+.env*
+.sentryclirc
+.npmrc
+*.pem
+*.key
+*.log
+*.tsbuildinfo

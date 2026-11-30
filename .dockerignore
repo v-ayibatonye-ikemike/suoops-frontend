@@ -1,0 +1,13 @@
+.git
+.next
+node_modules
+.venv
+.env*
+.sentryclirc
+.npmrc
+*.pem
+*.key
+*.log
+*.tsbuildinfo
+coverage
+support-suoops

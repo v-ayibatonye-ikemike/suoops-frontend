@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Package } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
@@ -138,6 +139,11 @@ export default function InventoryPage() {
       </div>
 
       <InventoryAdviser />
+      {process.env.NEXT_PUBLIC_HIOBUY_ENABLED === "true" && (
+        <Link href="/dashboard/sourcing" className="inline-block font-semibold text-brand-jade underline">
+          Source products (read-only pilot)
+        </Link>
+      )}
 
       {/* Summary Cards */}
       <InventorySummaryCards />
