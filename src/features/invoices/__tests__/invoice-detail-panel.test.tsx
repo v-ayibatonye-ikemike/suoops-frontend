@@ -20,6 +20,7 @@ vi.mock("../use-invoice-detail", () => ({
 
 vi.mock("../use-update-invoice-status", () => ({
   useUpdateInvoiceStatus: vi.fn(),
+  getInvoiceStatusErrorMessage: vi.fn(() => "Only the invoice creator or business admin can update the status"),
 }));
 
 vi.mock("@/hooks/use-currency", () => ({
@@ -46,6 +47,7 @@ type InvoiceDetail = components["schemas"]["InvoiceOutDetailed"];
 
 describe("InvoiceDetailPanel", () => {
   beforeEach(() => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
     mockUseInvoiceDetail.mockReturnValue({
       data: undefined,
       isLoading: false,
@@ -60,6 +62,7 @@ describe("InvoiceDetailPanel", () => {
 
   afterEach(() => {
     vi.clearAllMocks();
+    vi.restoreAllMocks();
   });
 
   it("returns null when no invoice is selected", () => {
@@ -110,5 +113,84 @@ describe("InvoiceDetailPanel", () => {
     await userEvent.click(markPaidButton);
 
     expect(mutate).toHaveBeenCalledWith("paid");
+    expect(window.confirm).toHaveBeenCalledWith(expect.stringContaining("received the full"));
+  });
+
+  it("keeps the failure explanation and recovery actions visible", async () => {
+    const refetch = vi.fn();
+    mockUseInvoiceDetail.mockReturnValue({
+      data: {
+        invoice_id: "INV-100",
+        amount: "5000",
+        status: "pending",
+        created_at: "2025-10-17T10:00:00Z",
+        customer: { name: "Detail Customer", phone: "+2347000000000" },
+        lines: [],
+      },
+      isLoading: false,
+      isError: false,
+      isFetching: false,
+      refetch,
+    } as unknown as ReturnType<typeof useInvoiceDetail>);
+    mockUseUpdateInvoiceStatus.mockReturnValue({
+      mutate: vi.fn(),
+      isPending: false,
+      isError: true,
+      error: new Error("Failed request"),
+    } as unknown as ReturnType<typeof useUpdateInvoiceStatus>);
+
+    renderWithClient(<InvoiceDetailPanel invoiceId="INV-100" />);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Only the invoice creator or business admin can update the status",
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent("Invoice ID: INV-100");
+    expect(screen.getByRole("link", { name: "Contact support" })).toHaveAttribute(
+      "href", "https://support.suoops.com",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Refresh invoice" }));
+    expect(refetch).toHaveBeenCalledOnce();
+    expect(screen.getByRole("button", { name: /mark as paid/i })).toBeEnabled();
+  });
+
+  it("does not record payment when the merchant cancels receipt confirmation", async () => {
+    vi.mocked(window.confirm).mockReturnValue(false);
+    mockUseInvoiceDetail.mockReturnValue({
+      data: {
+        invoice_id: "INV-100",
+        amount: "1140000",
+        status: "pending",
+        customer: { name: "Customer" },
+        lines: [],
+      },
+      isLoading: false,
+      isError: false,
+    } as unknown as ReturnType<typeof useInvoiceDetail>);
+    const mutate = vi.fn();
+    mockUseUpdateInvoiceStatus.mockReturnValue({
+      mutate, isPending: false,
+    } as unknown as ReturnType<typeof useUpdateInvoiceStatus>);
+    renderWithClient(<InvoiceDetailPanel invoiceId="INV-100" />);
+    await userEvent.click(screen.getByRole("button", { name: /mark as paid/i }));
+    expect(window.confirm).toHaveBeenCalledWith(expect.stringContaining("1,140,000"));
+    expect(mutate).not.toHaveBeenCalled();
+  });
+
+  it("shows paid bookkeeping and a separate pending review", () => {
+    mockUseInvoiceDetail.mockReturnValue({
+      data: {
+        invoice_id: "INV-100",
+        amount: "1140000",
+        status: "paid",
+        payment_review_status: "pending",
+        customer: { name: "Customer" },
+        lines: [],
+      },
+      isLoading: false,
+      isError: false,
+    } as unknown as ReturnType<typeof useInvoiceDetail>);
+    renderWithClient(<InvoiceDetailPanel invoiceId="INV-100" />);
+    expect(screen.getByLabelText("Invoice status: Paid - SuoOps review pending")).toBeVisible();
+    expect(screen.getByRole("status")).toHaveTextContent("Your invoice stays paid in your business records");
+    expect(screen.queryByRole("button", { name: /mark as paid/i })).not.toBeInTheDocument();
   });
 });

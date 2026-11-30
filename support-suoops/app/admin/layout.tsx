@@ -184,6 +184,7 @@ const navItems = [
   { href: "/admin/businesses", label: "Businesses", icon: Briefcase },
   { href: "/admin/storefronts", label: "Storefronts", icon: Store },
   { href: "/admin/fraud", label: "Trust & Safety", icon: ShieldAlert },
+  { href: "/admin/payment-reviews", label: "Payment Reviews", icon: ShieldAlert },
   { href: "/admin/disputes", label: "Disputes", icon: Scale },
   { href: "/admin/ai-governance", label: "AI Governance", icon: BrainCircuit },
   { href: "/admin/testimonials", label: "Testimonials", icon: MessageSquare },

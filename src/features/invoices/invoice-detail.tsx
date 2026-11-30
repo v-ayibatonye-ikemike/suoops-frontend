@@ -4,11 +4,11 @@ import { useCallback, useMemo, useState } from "react";
 import { toast } from "react-hot-toast";
 import { FileText, Receipt } from "lucide-react";
 
-import { invoiceStatusHelpText, invoiceStatusLabels } from "./status-map";
+import { getInvoiceStatusMeta, invoiceStatusHelpText } from "./status-map";
 import { formatPaidAt } from "../../utils/formatDate";
 import { useInvoiceDetail, InvoiceDetail } from "./use-invoice-detail";
 import { buildInvoiceShareLink } from "@/lib/share-link";
-import { useUpdateInvoiceStatus } from "./use-update-invoice-status";
+import { getInvoiceStatusErrorMessage, useUpdateInvoiceStatus } from "./use-update-invoice-status";
 import { StorefrontOrderPanel } from "./storefront-order-panel";
 
 /** Format an amount using the invoice's own currency (no conversion). */
@@ -59,12 +59,7 @@ export function InvoiceDetailPanel({
     if (!invoice) {
       return { label: "Unknown", tone: "neutral" as const };
     }
-    return (
-      invoiceStatusLabels[invoice.status] || {
-        label: invoice.status,
-        tone: "neutral" as const,
-      }
-    );
+    return getInvoiceStatusMeta(invoice);
   }, [invoice]);
 
   const shareLink = invoice?.invoice_id
@@ -341,6 +336,40 @@ export function InvoiceDetailPanel({
               )}
             </div>
 
+            {mutation.isError && (
+              <div role="alert" className="space-y-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
+                <p>{getInvoiceStatusErrorMessage(mutation.error)}</p>
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => { void detailQuery.refetch(); }}
+                    disabled={detailQuery.isFetching}
+                    className="font-semibold underline disabled:opacity-50"
+                  >
+                    Refresh invoice
+                  </button>
+                  <a href="https://support.suoops.com" className="font-semibold underline">
+                    Contact support
+                  </a>
+                  <span>Invoice ID: {invoice.invoice_id}</span>
+                </div>
+              </div>
+            )}
+            {invoice.payment_review_status && (
+              <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+                <p className="font-semibold">
+                  {invoice.payment_review_status === "pending" ? "Your payment is recorded. SuoOps review is pending."
+                    : invoice.payment_review_status === "approved" ? "SuoOps payment review approved."
+                    : "SuoOps did not approve this payment review."}
+                </p>
+                <p>Your invoice stays paid in your business records. SuoOps review is separate from your confirmation of receipt.</p>
+                {invoice.payment_review_note && <p className="mt-2">{invoice.payment_review_note}</p>}
+                {invoice.payment_review_status === "rejected" && (
+                  <a href="https://support.suoops.com" className="mt-2 inline-block font-semibold underline">Contact support about this review</a>
+                )}
+              </div>
+            )}
+
             {/* Action Buttons - Only show for non-terminal states */}
             {invoice.status !== "paid" && invoice.status !== "cancelled" && (
               <div className="flex flex-wrap gap-3">
@@ -348,7 +377,11 @@ export function InvoiceDetailPanel({
                 {(invoice.status === "pending" || invoice.status === "awaiting_confirmation") && (
                   <button
                     type="button"
-                    onClick={() => mutation.mutate("paid")}
+                    onClick={() => {
+                      if (confirm(`Confirm you received the full ${formatInvoiceAmount(Number(invoice.amount), invoiceCurrency)} for this invoice. This records payment in your business books; SuoOps may review it separately.`)) {
+                        mutation.mutate("paid");
+                      }
+                    }}
                     disabled={mutation.isPending}
                     className="flex-1 sm:flex-none rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 disabled:opacity-50 disabled:cursor-not-allowed"
                   >

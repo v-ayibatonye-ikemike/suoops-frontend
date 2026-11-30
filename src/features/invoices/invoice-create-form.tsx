@@ -17,6 +17,7 @@ import { RevenueFields } from "./revenue-fields";
 import { InvoiceLineItems, type LineDraft } from "./invoice-line-items";
 import { InvoiceFormMessages } from "./invoice-form-messages";
 import type { AssistantInvoiceDraft } from "@/api/web-assistant";
+import type { Invoice } from "./use-invoices";
 
 const makeId = () => {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
@@ -50,6 +51,7 @@ export function InvoiceCreateForm({ initialDraft }: { initialDraft?: AssistantIn
 
   // UI State
   const [lastPdfUrl, setLastPdfUrl] = useState<string | null>(null);
+  const [lastInvoice, setLastInvoice] = useState<Invoice | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showBankDetailsError, setShowBankDetailsError] = useState(false);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
@@ -101,6 +103,7 @@ export function InvoiceCreateForm({ initialDraft }: { initialDraft?: AssistantIn
     setError(null);
     setShowBankDetailsError(false);
     setLastPdfUrl(null);
+    setLastInvoice(null);
     if (!customerName.trim()) {
       setError("Customer name is required.");
       return;
@@ -146,6 +149,7 @@ export function InvoiceCreateForm({ initialDraft }: { initialDraft?: AssistantIn
       submittingRef.current = true;
       const invoice = await mutation.mutateAsync(payload);
       setLastPdfUrl(invoice.pdf_url ?? null);
+      setLastInvoice(invoice);
       resetForm();
     } catch (submitError) {
       console.error(submitError);
@@ -325,7 +329,9 @@ export function InvoiceCreateForm({ initialDraft }: { initialDraft?: AssistantIn
           ? "Creating..."
           : quota && !quota.can_create
           ? "Limit Reached"
-          : "Create invoice & send for payment"}
+          : customerPhone.trim() || customerEmail.trim()
+          ? "Create invoice & send for payment"
+          : "Create invoice"}
       </Button>
 
       {/* Bank Details Error - Special Treatment */}
@@ -356,6 +362,7 @@ export function InvoiceCreateForm({ initialDraft }: { initialDraft?: AssistantIn
         error={error}
         quotaErrorMessage={quotaError}
         lastPdfUrl={lastPdfUrl}
+        lastInvoice={lastInvoice}
         upgradeUrl={upgradeUrl}
         onShowUpgradeModal={() => setShowUpgradeModal(true)}
       />

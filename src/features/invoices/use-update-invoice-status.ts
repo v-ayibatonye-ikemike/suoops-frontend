@@ -1,13 +1,22 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { toast } from "react-hot-toast";
 
 import { apiClient } from "@/api/client";
+import { getApiErrorMessage } from "@/api/errors";
 import type { components } from "@/api/types";
 
 type InvoiceDetail = components["schemas"]["InvoiceOutDetailed"];
 type InvoiceStatusUpdate = components["schemas"]["InvoiceStatusUpdate"];
+
+export function getInvoiceStatusErrorMessage(error: unknown): string {
+  return getApiErrorMessage(
+    error,
+    "We couldn't confirm the status update. Refresh the invoice to check its current status. If this continues, contact support with the invoice ID.",
+  );
+}
 
 async function updateInvoiceStatus(
   invoiceId: string,
@@ -20,22 +29,17 @@ async function updateInvoiceStatus(
 export function useUpdateInvoiceStatus(invoiceId: string | null) {
   const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: (status: InvoiceStatusUpdate["status"]) => updateInvoiceStatus(invoiceId as string, status),
-    onMutate: async (nextStatus) => {
+  const mutation = useMutation({
+    mutationFn: (status: InvoiceStatusUpdate["status"]) => {
+      if (!invoiceId) throw new Error("No invoice selected");
+      return updateInvoiceStatus(invoiceId, status);
+    },
+    onMutate: async () => {
       if (!invoiceId) return;
       await queryClient.cancelQueries({ queryKey: ["invoice", invoiceId] });
-      const previous = queryClient.getQueryData<InvoiceDetail>(["invoice", invoiceId]);
-      if (previous) {
-        queryClient.setQueryData(["invoice", invoiceId], { ...previous, status: nextStatus });
-      }
-      return { previous };
     },
-    onError: (error, _vars, context) => {
-      if (context?.previous && invoiceId) {
-        queryClient.setQueryData(["invoice", invoiceId], context.previous);
-      }
-      toast.error("Failed to update status. Please try again.");
+    onError: (error) => {
+      toast.error(getInvoiceStatusErrorMessage(error));
     },
     onSuccess: (data) => {
       if (!invoiceId) return;
@@ -49,4 +53,11 @@ export function useUpdateInvoiceStatus(invoiceId: string | null) {
       }
     },
   });
+
+  const { reset } = mutation;
+  useEffect(() => {
+    reset();
+  }, [invoiceId, reset]);
+
+  return mutation;
 }

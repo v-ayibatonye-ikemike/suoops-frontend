@@ -99,7 +99,7 @@ function line(index: number, description: string, price: string, quantity = "1")
 }
 
 function submit() {
-  const form = screen.getByRole("button", { name: /Create invoice & send/ }).closest("form");
+  const form = screen.getByRole("button", { name: /Create invoice/ }).closest("form");
   if (!form) throw new Error("Invoice form not found");
   fireEvent.submit(form);
 }
@@ -107,6 +107,18 @@ function submit() {
 describe("Invoice creation line consistency", () => {
   beforeEach(() => {
     mutateAsync.mockReset().mockResolvedValue({ pdf_url: null });
+  });
+
+  it("sends the customer's WhatsApp number in the web invoice payload", async () => {
+    setup();
+    line(0, "Cake", "5000");
+    fireEvent.change(screen.getByRole("textbox", { name: "Customer phone" }), {
+      target: { value: " +2348111000002 " },
+    });
+    expect(screen.getByRole("button", { name: "Create invoice & send for payment" })).toBeVisible();
+    submit();
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalledOnce());
+    expect(mutateAsync.mock.calls[0][0].customer_phone).toBe("+2348111000002");
   });
 
   it("preserves priced rows without descriptions instead of silently dropping them", async () => {

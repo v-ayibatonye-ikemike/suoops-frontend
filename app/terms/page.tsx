@@ -76,7 +76,7 @@ export default function TermsPage() {
               commission per invoice, with fees as low as 0.5%:
             </p>
             <ul className="mt-4 list-disc space-y-2 pl-6">
-              <li><strong>Manual invoices — 0.5%</strong> (minimum ₦100), capped at ₦400 for invoices under ₦500,000; from ₦500,000 up it is an uncapped 0.5%. This fee is charged from your prepaid wallet when the invoice is created.</li>
+              <li><strong>Manual invoices — 0.5%</strong> (minimum ₦100), capped at ₦400 below ₦500,000; ₦500 from ₦500,000; ₦1,000 from ₦5,000,000; and ₦2,000 from ₦10,000,000. Each cap applies at the exact threshold. This fee is charged from your prepaid wallet when the invoice is created.</li>
               <li><strong>Storefront orders — 3%</strong> (capped at ₦2,000 per ₦500,000), charged only when the customer pays online.</li>
               <li><strong>Wallet top-ups:</strong> you fund your prepaid wallet (e.g. ₦1,250 / ₦5,000 / ₦20,000) to cover invoice fees. Top-ups are not a subscription and do not auto-renew.</li>
             </ul>
