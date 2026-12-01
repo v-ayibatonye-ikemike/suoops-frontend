@@ -28,8 +28,9 @@ TypeScript configurations.
 
 Use a restricted user-owned build token with **Workers Scripts: Edit** and
 **Account Settings: Read**, limited to the target account. The pilot has no
-storage/database bindings or custom domain routes, so it does not need write
-access to those resources. Cloudflare's automatic token grants substantially
+storage/database bindings or zone Worker-route patterns, so it does not need
+write access to those resources. Its single approved Custom Domain is managed
+through the Workers API. Cloudflare's automatic token grants substantially
 broader permissions.
 
 A custom token must also be registered with Workers Builds using the
@@ -43,10 +44,35 @@ Dependency installation and builds run in Cloudflare, not on the production
 Droplet. No local CLI login is required for this workflow. Do not put backend
 secrets in frontend variables; `NEXT_PUBLIC_*` values are public.
 
-The Worker configuration enables only the `workers.dev` address. Do not add a
-production domain or upgrade to a paid plan without operator approval. If the
-Free plan's script size or CPU limits are insufficient, stop and review the
-minimum paid plan and expected usage first.
+The Worker configuration enables its `workers.dev` address and the separately
+approved `support-pilot.suoops.com` Custom Domain. It does not route
+`support.suoops.com`. Do not add a production domain or upgrade to a paid plan
+without operator approval. If the Free plan's script size or CPU limits are
+insufficient, stop and review the minimum paid plan and expected usage first.
+
+## Same-site API access
+
+The approved pilot origin is `https://support-pilot.suoops.com`. The
+[API CORS override](./deploy/api-cors.override.yml) preserves the three existing
+production origins and adds only that hostname. It does not change cookie
+policy, the CORS regex, secrets, or admin IP authorization.
+
+An operator may copy the override to `docker-compose.override.yml` in the active
+backend VPS configuration directory **only after checking there is no existing
+override to overwrite** and verifying the current three origins still match.
+If an override already exists or the origins differ, review and merge the
+settings instead.
+
+Keep owner-only hashes/backups of the existing settings, validate the merged
+configuration with `docker compose -p suoops-vps config --quiet`, and recreate
+only the API with `docker compose -p suoops-vps up -d --no-deps --no-build api`.
+Check API health and CORS preflights for all existing origins, the pilot origin,
+and an untrusted origin. Include the override in the operator's recovery
+configuration; the GitHub application deployer preserves it when copying the
+active release, but a fresh server restore must reapply it explicitly.
+
+For rollback, move only this reviewed override aside and recreate the API with
+the base configuration. Do not remove an operator's unrelated override changes.
 
 ## Runtime requirements
 

@@ -1,0 +1,4 @@
+services:
+  api:
+    environment:
+      CORS_ALLOW_ORIGINS: '["https://${FRONTEND_DOMAIN:?Set FRONTEND_DOMAIN}","https://${WWW_DOMAIN:?Set WWW_DOMAIN}","https://${SUPPORT_DOMAIN:?Set SUPPORT_DOMAIN}","https://support-pilot.suoops.com"]'
