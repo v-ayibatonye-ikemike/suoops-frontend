@@ -1,12 +1,13 @@
 # Support site deployment
 
-The support/admin app supports both its existing Next.js deployment on
-DigitalOcean and a Cloudflare Workers pilot using OpenNext. The pilot does not
-change production DNS or replace the DigitalOcean service.
+The support/admin app serves production through Cloudflare Workers using
+OpenNext. Its existing Next.js deployment on DigitalOcean remains available as
+a warm rollback service; this cutover does not resize or remove that service.
 
 ## Cloudflare dashboard and GitHub builds
 
-To select a non-default branch before the first application build, create an
+For an initial isolated deployment, select a non-default branch before the first
+application build: create an
 isolated Worker named `suoops-support-pilot` through the dashboard's Hello World
 flow. That placeholder is not a successful support-site deployment. Open the
 Worker's **Settings > Builds**, connect the frontend repository, and configure:
@@ -20,16 +21,17 @@ Worker's **Settings > Builds**, connect the frontend repository, and configure:
 | Build variable | `NEXT_PUBLIC_API_URL=https://api.suoops.com` |
 | Node.js version | Latest supported Node 22 release, at least `22.12.0` |
 
-Set **Branch control > Production branch** to the reviewed infrastructure branch,
-not `main`, before triggering the application build. Disable preview builds so
-unrelated branch pushes do not use the pilot's build allowance. The main frontend
-and support app are type-checked independently with their own dependencies and
-TypeScript configurations.
+During the initial pilot, set **Branch control > Production branch** to the
+reviewed infrastructure branch before triggering the application build. After
+the release checks pass and the pull request is merged, change it to `main` for
+production updates. Keep preview builds disabled and watch paths restricted to
+`support-suoops/**`. The main frontend and support app are type-checked
+independently with their own dependencies and TypeScript configurations.
 
 Use a restricted user-owned build token with **Workers Scripts: Edit** and
-**Account Settings: Read**, limited to the target account. The pilot has no
+**Account Settings: Read**, limited to the target account. The Worker has no
 storage/database bindings or zone Worker-route patterns, so it does not need
-write access to those resources. Its single approved Custom Domain is managed
+write access to those resources. Its approved Custom Domains are managed
 through the Workers API. Cloudflare's automatic token grants substantially
 broader permissions.
 
@@ -44,11 +46,41 @@ Dependency installation and builds run in Cloudflare, not on the production
 Droplet. No local CLI login is required for this workflow. Do not put backend
 secrets in frontend variables; `NEXT_PUBLIC_*` values are public.
 
-The Worker configuration enables its `workers.dev` address and the separately
-approved `support-pilot.suoops.com` Custom Domain. It does not route
-`support.suoops.com`. Do not add a production domain or upgrade to a paid plan
+The Worker configuration enables the approved `support.suoops.com` production
+Custom Domain, `support-pilot.suoops.com`, and its `workers.dev` address. The
+Worker keeps its existing `suoops-support-pilot` name to preserve the verified
+deployment and pilot URLs. Do not add other domains or upgrade to a paid plan
 without operator approval. If the Free plan's script size or CPU limits are
 insufficient, stop and review the minimum paid plan and expected usage first.
+
+## Production routing and rollback
+
+The approved production cutover replaces only the support hostname's proxied
+origin DNS record with a Worker Custom Domain. Save its exact DNS configuration
+privately before deployment. Wrangler's non-interactive Custom Domain publishing
+can replace conflicting DNS records; review the complete configured domain list
+before pushing a routing change. Keep API and main frontend DNS unchanged.
+
+The existing production support origin is already allowed by the API. Do not
+change CORS, cookies, admin permissions, or backend settings for this cutover.
+Keep the VPS support container and Caddy host configuration running during the
+observation period. The VPS deployer still checks that fallback container's
+health and checks public support HTTPS for success; it does not require the
+public response to carry the VPS origin marker.
+
+For emergency rollback, pause further Cloudflare builds, detach only the
+`support.suoops.com` Custom Domain, and restore the exact saved proxied DNS
+record. Verify public HTTPS, `X-SuoOps-Origin: vps`, and admin access. Remove the
+production domain from this Wrangler configuration before resuming builds so a
+later deployment cannot silently undo the rollback. Do not change API/main DNS
+or remove the same-site pilot domain.
+
+Check the warm origin directly from the VPS with the production hostname
+resolved to loopback; a public hostname check now exercises Cloudflare instead.
+External direct-origin requests may be blocked by the firewall. If retaining
+the fallback long-term, review its TLS renewal path because public ACME
+challenges now reach the Worker. Retiring the fallback or resizing the Droplet
+is a separate, measured change after the observation period.
 
 ## Same-site API access
 

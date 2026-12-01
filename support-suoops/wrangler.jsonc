@@ -8,6 +8,10 @@
   "preview_urls": false,
   "routes": [
     {
+      "pattern": "support.suoops.com",
+      "custom_domain": true
+    },
+    {
       "pattern": "support-pilot.suoops.com",
       "custom_domain": true
     }
