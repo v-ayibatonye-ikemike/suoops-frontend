@@ -17,7 +17,7 @@ import {
   Shield,
   Heart,
 } from "lucide-react";
-import { useAdminAuth } from "../layout";
+import { useAdminAuth } from "../auth-context";
 import { RetentionPanel } from "./retention-panel";
 
 // ─── Types ───────────────────────────────────────────────────────

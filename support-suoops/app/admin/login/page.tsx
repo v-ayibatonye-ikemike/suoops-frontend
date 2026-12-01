@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Mail, AlertCircle, ShieldCheck, ArrowLeft, Loader2 } from "lucide-react";
-import { useAdminAuth } from "../layout";
+import { useAdminAuth } from "../auth-context";
 
 type Step = "email" | "otp";
 

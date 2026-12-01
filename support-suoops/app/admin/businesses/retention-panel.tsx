@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useAdminAuth } from "../layout";
+import { useAdminAuth } from "../auth-context";
 
 type Rate = { numerator: number; denominator: number; percent: number | null };
 type Performance = {

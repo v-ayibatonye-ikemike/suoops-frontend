@@ -33,3 +33,6 @@ jobs:
       - run: npx tsc --noEmit
       - run: npm ci --prefix support-suoops
       - run: npx --prefix support-suoops tsc --noEmit --project support-suoops/tsconfig.json
+      - name: Build support site for Cloudflare Workers
+        working-directory: support-suoops
+        run: npm run build:cloudflare

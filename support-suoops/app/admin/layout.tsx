@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState, useCallback, createContext, useContext } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
+import { AdminAuthContext, useAdminAuth, type AdminUser } from "./auth-context";
 import {
   LayoutDashboard,
   Ticket,
@@ -23,35 +24,6 @@ import {
   Scale,
   BrainCircuit,
 } from "lucide-react";
-
-// Simple auth context for admin
-interface AdminUser {
-  id: number;
-  name: string;
-  email: string;
-  role: string;
-  is_super_admin: boolean;
-}
-
-interface AdminAuthContextType {
-  user: AdminUser | null;
-  token: string | null;
-  requestOtp: (email: string) => Promise<{ ok: boolean; message: string }>;
-  verifyOtp: (email: string, otp: string) => Promise<boolean>;
-  logout: () => void;
-  isLoading: boolean;
-  authFetch: (url: string, options?: RequestInit) => Promise<Response>;
-}
-
-const AdminAuthContext = createContext<AdminAuthContextType | null>(null);
-
-export function useAdminAuth() {
-  const context = useContext(AdminAuthContext);
-  if (!context) {
-    throw new Error("useAdminAuth must be used within AdminAuthProvider");
-  }
-  return context;
-}
 
 function AdminAuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AdminUser | null>(null);

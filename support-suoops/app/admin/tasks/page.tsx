@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 
 // Admin auth hook — use shared context from layout
-import { useAdminAuth } from "../layout";
+import { useAdminAuth } from "../auth-context";
 
 interface ScheduleEntry {
   name: string;

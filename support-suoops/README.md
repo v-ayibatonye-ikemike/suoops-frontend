@@ -1,0 +1,75 @@
+# Support site deployment
+
+The support/admin app supports both its existing Next.js deployment on
+DigitalOcean and a Cloudflare Workers pilot using OpenNext. The pilot does not
+change production DNS or replace the DigitalOcean service.
+
+## Cloudflare dashboard and GitHub builds
+
+Connect the frontend repository through **Workers & Pages > Create application >
+Import a repository**. For the pilot, select the reviewed infrastructure branch,
+not `main`, and configure:
+
+| Setting | Value |
+| --- | --- |
+| Worker name | `suoops-support-pilot` |
+| Root directory | `support-suoops` |
+| Build command | `npm run build:cloudflare` |
+| Deploy command | `npx opennextjs-cloudflare deploy` |
+| Build variable | `NEXT_PUBLIC_API_URL=https://api.suoops.com` |
+| Node.js version | `22.22.0` or a newer supported Node 22 release |
+
+Dependency installation and builds run in Cloudflare, not on the production
+Droplet. No local CLI login is required for this workflow. Do not put backend
+secrets in frontend variables; `NEXT_PUBLIC_*` values are public.
+
+The Worker configuration enables only the `workers.dev` address. Do not add a
+production domain or upgrade to a paid plan without operator approval. If the
+Free plan's script size or CPU limits are insufficient, stop and review the
+minimum paid plan and expected usage first.
+
+## Runtime requirements
+
+- Keep the middleware and Worker-first rules for `/admin` and `/admin/*`.
+  Static assets must use `html_handling: "none"` and
+  `not_found_handling: "none"` so asset routing cannot bypass middleware.
+- The backend remains responsible for authorization and its independent admin
+  IP allowlist. Preserve the real client IP forwarded by Cloudflare.
+- The incremental cache uses static assets and supports build-time prerendering
+  only. There are currently no ISR or tag/path revalidation calls in this app.
+  Adding those features requires reviewing the cache configuration first.
+- Keep generated `.open-next` and `.wrangler` directories out of Git and
+  TypeScript's source includes.
+- Admin context and hooks live outside the special Next.js layout module;
+  layouts may export only the fields supported by Next.js.
+
+## Acceptance and cutover
+
+Before any production cutover, check the deployed Worker for:
+
+1. Help pages, FAQ, articles, contact form rendering, mobile layout and genuine
+   404 responses.
+2. Static asset delivery and immutable caching for `/_next/static/*`.
+3. Admin IP rejection on `/admin`, `/admin/login` and nested admin paths, and
+   successful routing for an allowed IP.
+4. No middleware/cache bypass through direct assets or prefetched admin routes.
+5. Login, session refresh, logout and contact submission using controlled tests,
+   with no accidental production OTPs or support tickets.
+
+A `workers.dev` address is cross-site to `api.suoops.com`. Production credentialed
+API origins and cookie rules must not be weakened just to make a pilot login
+work. Public-page/IP-gate checks on that hostname do **not** prove production
+admin authentication works. Complete an approved same-site hostname test and
+confirm TLS, origin rules and authenticated flows before switching
+`support.suoops.com`.
+
+Preserve the existing DNS values and running DigitalOcean support container for
+rollback. After an approved cutover, validate the original production hostname
+and monitor Worker errors, CPU usage and request limits. Roll back the routing
+to DigitalOcean if checks fail. Do not remove the fallback until a successful
+observation period.
+
+Moving a frontend alone does not reduce a fixed-price Droplet bill. Measure
+post-migration peak memory, CPU and build load before resizing. Retain the API,
+database, Redis, Celery, storage and verified backup/restore paths on
+DigitalOcean until separately reviewed.

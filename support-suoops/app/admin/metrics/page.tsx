@@ -27,7 +27,7 @@ import {
   Building2,
   Landmark,
 } from "lucide-react";
-import { useAdminAuth } from "../layout";
+import { useAdminAuth } from "../auth-context";
 
 // ─── Types ───────────────────────────────────────────────────────
 

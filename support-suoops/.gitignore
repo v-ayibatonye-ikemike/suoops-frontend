@@ -4,10 +4,13 @@ node_modules/
 # Build output
 .next/
 out/
+.open-next/
+.wrangler/
 
 # Environment variables
 .env*.local
 .env
+.dev.vars*
 
 # TypeScript
 *.tsbuildinfo

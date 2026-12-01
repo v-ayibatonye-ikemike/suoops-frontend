@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { AlertCircle, Scale, RefreshCw, Undo2, CheckCircle2, Sparkles } from "lucide-react";
-import { useAdminAuth } from "../layout";
+import { useAdminAuth } from "../auth-context";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "https://api.suoops.com";
 
