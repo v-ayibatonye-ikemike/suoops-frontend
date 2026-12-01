@@ -26,6 +26,19 @@ unrelated branch pushes do not use the pilot's build allowance. The main fronten
 and support app are type-checked independently with their own dependencies and
 TypeScript configurations.
 
+Use a restricted user-owned build token with **Workers Scripts: Edit** and
+**Account Settings: Read**, limited to the target account. The pilot has no
+storage/database bindings or custom domain routes, so it does not need write
+access to those resources. Cloudflare's automatic token grants substantially
+broader permissions.
+
+A custom token must also be registered with Workers Builds using the
+[Create build token API](https://developers.cloudflare.com/api/resources/workers_builds/subresources/tokens/methods/create/)
+before it appears in the dashboard selector. Keep its one-time secret confined
+to the secure registration step; never log it, commit it, or add it as a public
+frontend variable. Select that registered token before connecting the
+repository, set an appropriate expiration, and arrange rotation before expiry.
+
 Dependency installation and builds run in Cloudflare, not on the production
 Droplet. No local CLI login is required for this workflow. Do not put backend
 secrets in frontend variables; `NEXT_PUBLIC_*` values are public.
