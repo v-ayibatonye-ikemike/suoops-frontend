@@ -6,9 +6,10 @@ change production DNS or replace the DigitalOcean service.
 
 ## Cloudflare dashboard and GitHub builds
 
-Connect the frontend repository through **Workers & Pages > Create application >
-Import a repository**. For the pilot, select the reviewed infrastructure branch,
-not `main`, and configure:
+To select a non-default branch before the first application build, create an
+isolated Worker named `suoops-support-pilot` through the dashboard's Hello World
+flow. That placeholder is not a successful support-site deployment. Open the
+Worker's **Settings > Builds**, connect the frontend repository, and configure:
 
 | Setting | Value |
 | --- | --- |
@@ -17,7 +18,13 @@ not `main`, and configure:
 | Build command | `npm run build:cloudflare` |
 | Deploy command | `npx opennextjs-cloudflare deploy` |
 | Build variable | `NEXT_PUBLIC_API_URL=https://api.suoops.com` |
-| Node.js version | `22.22.0` or a newer supported Node 22 release |
+| Node.js version | Latest supported Node 22 release, at least `22.12.0` |
+
+Set **Branch control > Production branch** to the reviewed infrastructure branch,
+not `main`, before triggering the application build. Disable preview builds so
+unrelated branch pushes do not use the pilot's build allowance. The main frontend
+and support app are type-checked independently with their own dependencies and
+TypeScript configurations.
 
 Dependency installation and builds run in Cloudflare, not on the production
 Droplet. No local CLI login is required for this workflow. Do not put backend
