@@ -41,24 +41,24 @@ function NavigationContent() {
             </Link>
           </div>
           <div className="flex items-center gap-1 md:gap-4">
-            <a
+            <Link
               href="/#features"
               className="hidden lg:block text-sm font-medium text-white/90 hover:text-white transition-colors"
             >
               Features
-            </a>
-            <a
+            </Link>
+            <Link
               href="/#how-it-works"
               className="hidden lg:block text-sm font-medium text-white/90 hover:text-white transition-colors"
             >
               How it works
-            </a>
-            <a
+            </Link>
+            <Link
               href="/#pricing"
               className="hidden lg:block text-sm font-medium text-white/90 hover:text-white transition-colors"
             >
               Pricing
-            </a>
+            </Link>
             <a
               href="https://support.suoops.com"
               target="_blank"
