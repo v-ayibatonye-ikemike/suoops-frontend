@@ -68,27 +68,27 @@ export function MobileMenu() {
           />
           <div id={menuId} className="fixed inset-x-0 top-[var(--landing-nav-height)] z-50 max-h-[calc(100dvh-var(--landing-nav-height))] overflow-y-auto border-b border-white/10 bg-brand-evergreen px-4 pb-6 pt-4 text-white shadow-xl">
             <div className="flex flex-col gap-3">
-              <a
+              <Link
                 href="/#features"
                 onClick={close}
                 className="rounded-lg px-4 py-3 text-base font-medium text-white/90 hover:bg-white/10 transition-colors"
               >
                 Features
-              </a>
-              <a
+              </Link>
+              <Link
                 href="/#how-it-works"
                 onClick={close}
                 className="rounded-lg px-4 py-3 text-base font-medium text-white/90 hover:bg-white/10 transition-colors"
               >
                 How it works
-              </a>
-              <a
+              </Link>
+              <Link
                 href="/#pricing"
                 onClick={close}
                 className="rounded-lg px-4 py-3 text-base font-medium text-white/90 hover:bg-white/10 transition-colors"
               >
                 Pricing
-              </a>
+              </Link>
               <Link
                 href="/about"
                 onClick={close}

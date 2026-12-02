@@ -49,7 +49,7 @@ type Storefront = {
 
 type RouteProps = { params: Promise<{ slug: string }> };
 
-// Cache the storefront HTML on Vercel's CDN for 60s so repeat visits render
+// Cache the storefront HTML in Next.js for 60s so repeat visits render
 // instantly instead of blocking on a fresh backend round-trip every time. Order
 // actions are client-side, so this only affects the catalog snapshot.
 export const revalidate = 60;

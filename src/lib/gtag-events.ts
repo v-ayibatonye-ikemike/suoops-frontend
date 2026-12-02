@@ -11,7 +11,7 @@
 /**
  * Google Ads account ID for conversion tracking (matches app/layout.tsx).
  * Conversion labels come from the conversion actions you create in Google
- * Ads; set them as Vercel env vars so no code change is needed when they
+ * Ads; set them as frontend build environment variables so no code change is needed when they
  * change. A conversion fires only when its label is present.
  */
 const GADS_ID = "AW-17976378572";

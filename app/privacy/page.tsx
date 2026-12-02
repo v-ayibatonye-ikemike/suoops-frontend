@@ -102,7 +102,7 @@ export default function PrivacyPage() {
               <li><strong>Paystack &amp; Flutterwave:</strong> For processing online payments, escrow and payouts</li>
               <li><strong>Shipbubble / GIG Logistics:</strong> For courier delivery of storefront orders (buyer name, phone and delivery address)</li>
               <li><strong>WhatsApp Cloud API (Meta), Brevo, Amazon SES:</strong> For sending messages, SMS and email notifications</li>
-              <li><strong>AWS, Render, Vercel:</strong> For cloud hosting, database and file storage</li>
+              <li><strong>AWS, DigitalOcean, Cloudflare:</strong> For cloud hosting, database, file storage and content delivery</li>
               <li><strong>Sentry:</strong> For error monitoring and reliability</li>
               <li><strong>Mapbox:</strong> For deriving your state/city from location for delivery and buyer protection</li>
               <li><strong>Google OAuth:</strong> For optional single sign-on</li>

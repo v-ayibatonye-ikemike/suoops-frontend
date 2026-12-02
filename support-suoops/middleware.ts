@@ -32,8 +32,8 @@ export async function middleware(req: NextRequest) {
     const res = await fetch(`${API_URL}/admin/auth/ip-allowed`, {
       method: "GET",
       // Forward the real visitor IP in X-Client-IP — a header the intermediary
-      // proxies (Cloudflare/Render) don't rewrite. X-Forwarded-For would get an
-      // extra Vercel→Cloudflare hop appended, so the backend would evaluate the
+      // proxies don't rewrite. X-Forwarded-For would get an
+      // extra proxy hop appended, so the backend would evaluate the
       // allowlist against a proxy IP and wrongly block the visitor.
       headers: clientIp ? { "x-client-ip": clientIp } : {},
       cache: "no-store",
