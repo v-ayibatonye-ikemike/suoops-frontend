@@ -23,7 +23,7 @@ jobs:
             package-lock.json
             support-suoops/package-lock.json
       - run: npm ci
-      - name: Verify acquisition, signup, pricing and payment UX
+      - name: Verify acquisition, shop discovery, signup, pricing and payment UX
         run: >-
           npx vitest run
           src/constants/pricing.test.ts
@@ -36,6 +36,8 @@ jobs:
           src/components/__tests__/cookie-consent.test.tsx
           src/features/auth/__tests__/auth-api.test.ts
           src/features/auth/__tests__/register-form.test.tsx
+          src/features/storefront/__tests__/store-directory.test.tsx
+          src/features/storefront/__tests__/store-directory-api.test.ts
       - run: npx tsc --noEmit
       - run: npm ci --prefix support-suoops
       - run: npx --prefix support-suoops tsc --noEmit --project support-suoops/tsconfig.json

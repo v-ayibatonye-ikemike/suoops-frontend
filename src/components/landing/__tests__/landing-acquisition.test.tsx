@@ -19,7 +19,25 @@ describe("merchant acquisition", () => {
     }
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Sell, get paid");
     expect(screen.getByText(/Illustrative example/)).toBeVisible();
-    expect(screen.getByRole("link", { name: "Browse shops" })).toHaveAttribute("href", "/stores");
+    for (const link of screen.getAllByRole("link", { name: "Browse shops" })) {
+      expect(link).toHaveAttribute("href", "/stores");
+    }
+  });
+
+  it("provides buyer links outside the menu for both desktop and mobile layouts", () => {
+    render(<Navigation />);
+
+    const nav = screen.getByRole("navigation", { name: "Main navigation" });
+    const buyerLinks = within(nav).getAllByRole("link", { name: "Browse shops" });
+    expect(buyerLinks).toHaveLength(2);
+    for (const link of buyerLinks) expect(link).toHaveAttribute("href", "/stores");
+    fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+    const menuId = screen.getByRole("button", { name: "Close menu" }).getAttribute("aria-controls");
+    const panel = document.getElementById(menuId!);
+    expect(panel).not.toBeNull();
+    for (const link of buyerLinks) expect(panel).not.toContainElement(link);
+    fireEvent.click(screen.getByRole("button", { name: "Close menu" }));
+    for (const link of buyerLinks) expect(link).toBeInTheDocument();
   });
 
   it("keeps sign in and signup outside the mobile menu and supports close and Escape", () => {
