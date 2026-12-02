@@ -41,7 +41,7 @@ export function MobileMenu() {
         ref={trigger}
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className="relative z-50 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg p-2 text-white hover:bg-white/10 transition-colors"
+        className="relative z-50 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-2 text-sm font-medium text-white hover:bg-white/10 transition-colors"
         aria-label={open ? "Close menu" : "Open menu"}
         aria-expanded={open}
         aria-controls={menuId}
@@ -55,17 +55,18 @@ export function MobileMenu() {
             <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
           </svg>
         )}
+        <span>{open ? "Close" : "Menu"}</span>
       </button>
 
       {/* Overlay */}
       {open && (
         <>
           <div
-            className="fixed inset-x-0 bottom-0 top-16 z-40 bg-black/50"
+            className="fixed inset-x-0 bottom-0 top-[var(--landing-nav-height)] z-40 bg-black/50"
             onClick={close}
             aria-hidden="true"
           />
-          <div id={menuId} className="fixed inset-x-0 top-16 z-50 max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-white/10 bg-brand-evergreen px-4 pb-6 pt-4 text-white shadow-xl">
+          <div id={menuId} className="fixed inset-x-0 top-[var(--landing-nav-height)] z-50 max-h-[calc(100dvh-var(--landing-nav-height))] overflow-y-auto border-b border-white/10 bg-brand-evergreen px-4 pb-6 pt-4 text-white shadow-xl">
             <div className="flex flex-col gap-3">
               <a
                 href="/#features"
@@ -105,13 +106,6 @@ export function MobileMenu() {
                 Support
               </a>
               <hr className="border-white/10" />
-              <Link
-                href="/stores"
-                onClick={close}
-                className="rounded-lg border border-brand-citrus/50 px-4 py-3 text-center text-base font-semibold text-brand-citrus transition-colors hover:bg-brand-citrus hover:text-brand-evergreen"
-              >
-                Browse shops
-              </Link>
               <Link
                 href={registerHref}
                 onClick={close}

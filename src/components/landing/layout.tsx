@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
+import { ShoppingBag } from "lucide-react";
 
 import { MobileMenu } from "./mobile-menu";
 import { useRegisterHref } from "@/hooks/use-tracking-params";
@@ -14,10 +15,11 @@ export function Navigation() {
 function NavigationContent() {
   const registerHref = useRegisterHref();
   return (
-    <nav aria-label="Main navigation" className="sticky top-0 z-50 border-b border-white/10 bg-brand-evergreen text-white">
+    <nav aria-label="Main navigation" className="sticky top-0 z-50 border-b border-white/10 bg-brand-evergreen text-white [--landing-nav-height:calc(6.75rem_+_1px)]">
       <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
         <div className="flex h-16 items-center justify-between">
-          <Link href="/" aria-label="SuoOps home" className="flex shrink-0 items-center gap-2">
+          <div className="flex items-center gap-6">
+            <Link href="/" aria-label="SuoOps home" className="flex shrink-0 items-center gap-2">
             <div className="hidden h-10 w-10 items-center justify-center rounded-xl bg-white/10 shadow-lg ring-1 ring-white/20 sm:flex">
               <Image
                 src="/icon.png"
@@ -29,7 +31,15 @@ function NavigationContent() {
               />
             </div>
             <span className="text-sm font-bold text-white sm:text-lg">SuoOps</span>
-          </Link>
+            </Link>
+            <Link
+              href="/stores"
+              className="hidden min-h-11 items-center gap-2 border-l border-white/20 pl-6 text-sm font-semibold text-brand-citrus transition-colors hover:text-white lg:inline-flex"
+            >
+              <ShoppingBag className="h-4 w-4" aria-hidden />
+              Browse shops
+            </Link>
+          </div>
           <div className="flex items-center gap-1 md:gap-4">
             <a
               href="/#features"
@@ -49,12 +59,6 @@ function NavigationContent() {
             >
               Pricing
             </a>
-            <Link
-              href="/stores"
-              className="hidden lg:block text-sm font-medium text-white/90 hover:text-white transition-colors"
-            >
-              Browse shops
-            </Link>
             <a
               href="https://support.suoops.com"
               target="_blank"
@@ -75,9 +79,17 @@ function NavigationContent() {
             >
               Create free account
             </Link>
-            {/* Mobile hamburger menu */}
-            <MobileMenu />
           </div>
+        </div>
+        <div className="flex h-11 items-center justify-between border-t border-white/10 lg:hidden">
+          <Link
+            href="/stores"
+            className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-brand-citrus transition-colors hover:text-white"
+          >
+            <ShoppingBag className="h-4 w-4" aria-hidden />
+            Browse shops
+          </Link>
+          <MobileMenu />
         </div>
       </div>
     </nav>

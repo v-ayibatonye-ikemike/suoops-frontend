@@ -1,68 +1,57 @@
 import type { Metadata } from "next";
-import { Lock, ShieldCheck, Truck } from "lucide-react";
+import Link from "next/link";
+import { ShieldCheck } from "lucide-react";
 
+import { Navigation } from "@/components/landing/layout";
 import { getConfig } from "@/lib/config";
 import { StoreDirectory } from "@/features/storefront/store-directory";
 import { BuyerProtectionNotice } from "@/features/storefront/buyer-protection-notice";
-
-type StoreCard = {
-  slug: string;
-  business_name: string | null;
-  logo_url: string | null;
-  description: string | null;
-  location?: string | null;
-  matched_products?: string[];
-};
-
-type Directory = {
-  page: number;
-  page_size: number;
-  total: number;
-  stores: StoreCard[];
-};
+import { directoryPage, fetchStoreDirectory, type StoreDirectoryResult } from "@/features/storefront/store-directory-api";
 
 export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
-  title: "Shops on Suoops — Browse Nigerian businesses",
-  description:
-    "Discover businesses selling on Suoops. Pay securely with buyer protection and get your order delivered nationwide by courier.",
+  title: "Shops on SuoOps — Discover Nigerian businesses",
+  description: "Find Nigerian shops, products and services on SuoOps. Search by business, product or location, explore each shop and order online.",
 };
 
-async function fetchStores(apiBaseUrl: string): Promise<Directory | null> {
-  try {
-    const res = await fetch(`${apiBaseUrl}/public/stores`, { cache: "no-store" });
-    if (!res.ok) return null;
-    return (await res.json()) as Directory;
-  } catch {
-    return null;
-  }
-}
-
-export default async function StoresDirectoryPage() {
+export default async function StoresDirectoryPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string | string[]; page?: string | string[] }>;
+}) {
+  const params = await searchParams;
+  const initialQuery = (Array.isArray(params.q) ? params.q[0] ?? "" : params.q ?? "").trim();
+  const initialPage = directoryPage(Array.isArray(params.page) ? params.page[0] : params.page);
   const { apiBaseUrl } = getConfig();
-  const data = await fetchStores(apiBaseUrl);
-  const stores = data?.stores ?? [];
-
+  let data: StoreDirectoryResult | null = null;
+  try {
+    data = await fetchStoreDirectory(apiBaseUrl, initialQuery, initialPage);
+  } catch (error: unknown) {
+    console.error("Initial shop directory request failed", error);
+  }
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-50 to-slate-100">
-      <header className="bg-brand-evergreen px-4 pb-10 pt-10">
-        <div className="mx-auto max-w-3xl text-center">
-          <h1 className="text-2xl font-bold text-white sm:text-3xl">Shops on Suoops</h1>
-          <p className="mt-2 text-sm text-emerald-200">
-            Search across every shop — pay securely and get it delivered nationwide.
-          </p>
-          <div className="mt-4 flex flex-wrap justify-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-white ring-1 ring-white/20"><ShieldCheck className="h-3.5 w-3.5" />Buyer protection</span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-white ring-1 ring-white/20"><Truck className="h-3.5 w-3.5" />Delivery nationwide</span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-white ring-1 ring-white/20"><Lock className="h-3.5 w-3.5" />Pay online</span>
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-3xl px-4 py-6">
-        <BuyerProtectionNotice className="mb-6" />
-        <StoreDirectory apiBaseUrl={apiBaseUrl} initialStores={stores} />
+    <div className="min-h-screen bg-[#f4f8f5]">
+      <Navigation />
+      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
+        <p className="text-xs font-bold uppercase tracking-widest text-brand-teal">Shops on SuoOps</p>
+        <h1 className="mt-3 text-3xl font-bold text-brand-evergreen sm:text-4xl">Find your next favourite shop.</h1>
+        <p className="mt-3 max-w-2xl text-base text-brand-charcoal/80">Explore independent Nigerian businesses. Find products and services, then visit a shop to order.</p>
+        <StoreDirectory apiBaseUrl={apiBaseUrl} initialData={data} initialQuery={initialQuery} initialPage={initialPage} />
+        <details className="mt-10 rounded-2xl border border-brand-teal/20 bg-white p-4 sm:p-5">
+          <summary className="cursor-pointer text-sm font-semibold text-brand-evergreen">
+            <ShieldCheck className="mr-2 inline h-5 w-5 align-middle text-brand-teal" aria-hidden />
+            Before you order: delivery and buyer protection
+          </summary>
+          <p className="mt-4 text-sm text-brand-charcoal/80">Protection applies to eligible online orders, not every transaction with a listed shop. Courier availability and prices depend on your order and route.</p>
+          <BuyerProtectionNotice className="mt-4" />
+          <p className="mt-4 text-sm text-brand-charcoal/80">Read the <Link href="/terms" className="font-semibold text-brand-teal underline">protection terms</Link> before ordering. Refunds follow review and are not automatic.</p>
+        </details>
+        <footer className="mt-8 flex flex-wrap gap-x-6 gap-y-3 border-t border-brand-teal/15 pt-5 text-sm text-brand-charcoal/80">
+          <Link href="/" className="font-semibold text-brand-teal hover:underline">SuoOps home</Link>
+          <a href="https://support.suoops.com" className="font-semibold text-brand-teal hover:underline">Get help</a>
+          <Link href="/privacy" className="hover:underline">Privacy</Link>
+          <Link href="/terms" className="hover:underline">Terms</Link>
+        </footer>
       </main>
     </div>
   );

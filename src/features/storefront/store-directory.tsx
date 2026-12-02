@@ -2,214 +2,252 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ShieldCheck } from "lucide-react";
+import { ArrowRight, MapPin, Search, Store, X } from "lucide-react";
 
-type StoreCard = {
-  slug: string;
-  business_name: string | null;
-  logo_url: string | null;
-  description: string | null;
-  location?: string | null;
-  matched_products?: string[];
-};
+import { directoryPage, fetchStoreDirectory, type DirectoryStore, type StoreDirectoryResult } from "./store-directory-api";
 
-// Jumia-style quick categories. Selecting one just seeds the search term — the
-// backend already matches product names/categories — so no new API is needed.
-const CATEGORIES: { label: string; term: string; emoji: string }[] = [
-  { label: "All", term: "", emoji: "🛍️" },
-  { label: "Fashion", term: "fashion", emoji: "👗" },
-  { label: "Food & Drinks", term: "food", emoji: "🍲" },
-  { label: "Beauty", term: "beauty", emoji: "💄" },
-  { label: "Electronics", term: "electronics", emoji: "📱" },
-  { label: "Home", term: "home", emoji: "🏠" },
-  { label: "Health", term: "health", emoji: "💊" },
-  { label: "Kids", term: "kids", emoji: "🧸" },
-  { label: "Services", term: "service", emoji: "🛠️" },
+const QUICK_SEARCHES = [
+  { label: "All shops", term: "" },
+  { label: "Fabrics", term: "fabric" },
+  { label: "Electronics", term: "electronics" },
+  { label: "Beauty", term: "beauty" },
+  { label: "Food & drinks", term: "food" },
+  { label: "Services", term: "service" },
 ];
+const LOAD_ERROR = "We couldn't load the shops. Please try again.";
 
-/**
- * Global marketplace search across every store on Suoops. Searches business
- * name, description, location and product names/categories — so a shopper can
- * find an item and pick which store to buy it from.
- */
 export function StoreDirectory({
   apiBaseUrl,
-  initialStores,
+  initialData,
+  initialQuery = "",
+  initialPage = 1,
 }: {
   apiBaseUrl: string;
-  initialStores: StoreCard[];
+  initialData: StoreDirectoryResult | null;
+  initialQuery?: string;
+  initialPage?: number;
 }) {
-  const [query, setQuery] = useState("");
-  const [stores, setStores] = useState<StoreCard[]>(initialStores);
+  const [filters, setFilters] = useState({ query: initialQuery, page: initialPage });
+  const [data, setData] = useState(initialData);
+  const [error, setError] = useState<string | null>(initialData ? null : LOAD_ERROR);
   const [loading, setLoading] = useState(false);
-  const debounce = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // The server already rendered the unfiltered list, so skip the redundant
-  // fetch on first mount (a real load-speed win) — only fetch on interaction.
-  const firstRun = useRef(true);
+  const [retry, setRetry] = useState(0);
+  const resultsHeading = useRef<HTMLHeadingElement>(null);
+  const focusResults = useRef(false);
 
-  // Pick up a search term deep-linked from the landing page (/stores?q=…).
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    const q = new URLSearchParams(window.location.search).get("q");
-    if (q) setQuery(q);
+    const restore = () => {
+      const params = new URLSearchParams(window.location.search);
+      setFilters({ query: params.get("q") ?? "", page: directoryPage(params.get("page")) });
+    };
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
   }, []);
 
   useEffect(() => {
-    if (firstRun.current && query.trim() === "") {
-      firstRun.current = false;
+    if (filters.query.trim() === initialQuery && filters.page === initialPage && retry === 0) {
+      setData(initialData);
+      setError(initialData ? null : LOAD_ERROR);
+      setLoading(false);
       return;
     }
-    firstRun.current = false;
-    if (debounce.current) clearTimeout(debounce.current);
-    debounce.current = setTimeout(async () => {
-      const q = query.trim();
-      setLoading(true);
-      try {
-        const url = q
-          ? `${apiBaseUrl}/public/stores?q=${encodeURIComponent(q)}`
-          : `${apiBaseUrl}/public/stores`;
-        const res = await fetch(url, { cache: "no-store" });
-        const data = (await res.json()) as { stores?: StoreCard[] };
-        setStores(data.stores ?? []);
-      } catch {
-        setStores([]);
-      } finally {
-        setLoading(false);
-      }
+    const controller = new AbortController();
+    setLoading(true);
+    setError(null);
+    const timer = setTimeout(() => {
+      fetchStoreDirectory(apiBaseUrl, filters.query, filters.page, controller.signal)
+        .then((result) => {
+          if (controller.signal.aborted) return;
+          setData(result);
+          if (focusResults.current) {
+            resultsHeading.current?.focus();
+            focusResults.current = false;
+          }
+        })
+        .catch((loadError: unknown) => {
+          if (controller.signal.aborted) return;
+          console.error("Shop directory request failed", loadError);
+          setError(LOAD_ERROR);
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setLoading(false);
+        });
     }, 300);
     return () => {
-      if (debounce.current) clearTimeout(debounce.current);
+      clearTimeout(timer);
+      controller.abort();
     };
-  }, [query, apiBaseUrl]);
+  }, [apiBaseUrl, filters, initialData, initialQuery, initialPage, retry]);
 
-  const activeCategory = query.trim().toLowerCase();
+  const navigate = (query: string, page = 1, push = false) => {
+    const url = new URL(window.location.href);
+    if (query.trim()) url.searchParams.set("q", query.trim());
+    else url.searchParams.delete("q");
+    if (page > 1) url.searchParams.set("page", String(page));
+    else url.searchParams.delete("page");
+    const target = `${url.pathname}${url.search}${url.hash}`;
+    if (push) window.history.pushState(null, "", target);
+    else window.history.replaceState(null, "", target);
+    setFilters({ query, page });
+  };
+
+  const query = filters.query.trim();
+  const total = data?.total ?? 0;
+  const pages = data ? Math.max(1, Math.ceil(data.total / data.page_size)) : 1;
+  const outsideRange = filters.page > pages;
 
   return (
-    <div>
-      <div className="relative mb-4">
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400"
-        >
-          <circle cx="11" cy="11" r="7" />
-          <path d="m21 21-4.3-4.3" />
-        </svg>
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search products, categories or shops…"
-          className="w-full rounded-2xl border border-slate-200 bg-white py-3.5 pl-12 pr-4 text-sm shadow-sm focus:border-brand-jade focus:outline-none focus:ring-2 focus:ring-brand-jade/20"
-        />
-      </div>
+    <div className="mt-6">
+      <form
+        role="search"
+        onSubmit={(event) => {
+          event.preventDefault();
+          setRetry((value) => value + 1);
+        }}
+      >
+        <label htmlFor="shop-search" className="text-sm font-semibold text-brand-evergreen">
+          Search shops, products or locations
+        </label>
+        <div className="mt-2 flex gap-2">
+          <div className="relative min-w-0 flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-brand-teal" aria-hidden />
+            <input
+              id="shop-search"
+              type="search"
+              value={filters.query}
+              onChange={(event) => navigate(event.target.value)}
+              placeholder="Try fabrics, phones or Lagos"
+              className="min-h-12 w-full rounded-xl border border-brand-teal/30 bg-white py-3 pl-10 pr-11 text-base text-brand-charcoal outline-none focus:border-brand-teal focus:ring-2 focus:ring-brand-teal/20 [&::-webkit-search-cancel-button]:appearance-none"
+            />
+            {query && (
+              <button
+                type="button"
+                aria-label="Clear search"
+                onClick={() => navigate("")}
+                className="absolute inset-y-0 right-0 inline-flex min-w-11 items-center justify-center rounded-r-xl text-brand-charcoal/70 hover:bg-brand-mint"
+              >
+                <X className="h-4 w-4" aria-hidden />
+              </button>
+            )}
+          </div>
+          <button type="submit" className="min-h-12 rounded-xl bg-brand-evergreen px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-teal">
+            Search
+          </button>
+        </div>
+      </form>
 
-      {/* Category chips (Jumia-style quick filters) */}
-      <div className="mb-6 flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {CATEGORIES.map((c) => {
-          const active =
-            c.term === "" ? activeCategory === "" : activeCategory === c.term;
-          return (
+      <div className="mt-4">
+        <p className="text-xs font-semibold text-brand-charcoal/70">Quick searches</p>
+        <div className="mt-2 flex gap-2 overflow-x-auto pb-2 sm:flex-wrap" role="group" aria-label="Quick searches">
+          {QUICK_SEARCHES.map(({ label, term }) => (
             <button
-              key={c.label}
+              key={label}
               type="button"
-              onClick={() => setQuery(c.term)}
-              className={`flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium transition ${
-                active
-                  ? "bg-brand-evergreen text-white shadow-sm"
-                  : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"
+              aria-pressed={query.toLowerCase() === term}
+              onClick={() => navigate(term)}
+              className={`min-h-11 shrink-0 whitespace-nowrap rounded-full border px-3 text-sm font-medium transition-colors ${
+                query.toLowerCase() === term
+                  ? "border-brand-evergreen bg-brand-evergreen text-white"
+                  : "border-brand-teal/20 bg-white text-brand-charcoal hover:border-brand-teal hover:bg-brand-mint"
               }`}
             >
-              <span aria-hidden>{c.emoji}</span>
-              {c.label}
+              {label}
             </button>
-          );
-        })}
-      </div>
-
-      {loading && stores.length === 0 ? (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="h-52 animate-pulse rounded-2xl bg-white/70" />
           ))}
         </div>
-      ) : stores.length === 0 ? (
-        <div className="rounded-2xl bg-white px-6 py-12 text-center shadow-sm">
-          <p className="text-sm text-slate-500">
-            {query.trim()
-              ? `No shops or products match “${query.trim()}”.`
-              : "No shops are listed yet. Check back soon."}
-          </p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-          {stores.map((s) => {
-            const name = s.business_name || "Store";
-            const initial = name[0]?.toUpperCase() ?? "S";
-            return (
-              <Link
-                key={s.slug}
-                href={`/store/${s.slug}`}
-                className="group flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-100 transition hover:-translate-y-0.5 hover:shadow-md"
-              >
-                {/* Card header — brand band + logo, marketplace look */}
-                <div className="relative h-20 bg-gradient-to-br from-brand-evergreen to-brand-teal">
-                  <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-bold text-brand-jade shadow-sm">
-                    <ShieldCheck className="h-3 w-3" />
-                    Protected
-                  </span>
-                  <div className="absolute -bottom-6 left-1/2 -translate-x-1/2">
-                    {s.logo_url ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={s.logo_url}
-                        alt={name}
-                        width={56}
-                        height={56}
-                        loading="lazy"
-                        className="h-14 w-14 rounded-2xl bg-white object-cover shadow-md ring-2 ring-white"
-                      />
-                    ) : (
-                      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-xl font-bold text-brand-evergreen shadow-md ring-2 ring-white">
-                        {initial}
-                      </div>
-                    )}
-                  </div>
-                </div>
+      </div>
 
-                <div className="flex flex-1 flex-col items-center gap-1 px-3 pb-4 pt-8 text-center">
-                  <span className="line-clamp-1 text-sm font-semibold text-slate-900">
-                    {name}
-                  </span>
-                  {s.location && (
-                    <span className="text-[11px] text-slate-400">📍 {s.location}</span>
-                  )}
-                  {s.matched_products && s.matched_products.length > 0 ? (
-                    <div className="mt-1.5 flex flex-wrap justify-center gap-1">
-                      {s.matched_products.slice(0, 3).map((p) => (
-                        <span
-                          key={p}
-                          className="line-clamp-1 rounded-full bg-brand-jade/10 px-2 py-0.5 text-[10px] font-medium text-brand-jade"
-                        >
-                          {p}
-                        </span>
-                      ))}
-                    </div>
-                  ) : (
-                    s.description && (
-                      <span className="mt-1 line-clamp-2 text-xs text-slate-500">
-                        {s.description}
-                      </span>
-                    )
-                  )}
-                </div>
-              </Link>
-            );
-          })}
+      <section className="mt-8 scroll-mt-32" aria-labelledby="shop-results-heading" aria-busy={loading}>
+        <div aria-live="polite" aria-atomic="true">
+          <h2 id="shop-results-heading" ref={resultsHeading} tabIndex={-1} className="text-xl font-bold text-brand-evergreen outline-none focus-visible:ring-2 focus-visible:ring-brand-teal">
+            {loading ? "Finding shops…" : error ? "Shops" : `${total} ${total === 1 ? "shop" : "shops"} ${query ? "found" : "to explore"}`}
+          </h2>
+          {!loading && !error && query && <p className="mt-1 break-words text-sm text-brand-charcoal/75">Results for &ldquo;{query}&rdquo;</p>}
+        </div>
+
+        {loading ? (
+          <div className="mt-5 grid gap-4 sm:grid-cols-2" aria-label="Loading shops">
+            {Array.from({ length: 4 }, (_, index) => <div key={index} className="h-56 rounded-2xl border border-brand-teal/10 bg-white motion-safe:animate-pulse" />)}
+          </div>
+        ) : error ? (
+          <div role="alert" className="mt-5 rounded-2xl border border-rose-200 bg-white p-6">
+            <p className="font-semibold text-brand-charcoal">{error}</p>
+            <p className="mt-2 text-sm text-brand-charcoal/75">Your search is still here. Check your connection or try again.</p>
+            <button type="button" onClick={() => setRetry((value) => value + 1)} className="mt-4 min-h-11 rounded-lg bg-brand-evergreen px-4 font-semibold text-white hover:bg-brand-teal">Try again</button>
+          </div>
+        ) : data?.stores.length === 0 ? (
+          <div className="mt-5 rounded-2xl border border-brand-teal/15 bg-white px-6 py-10 text-center">
+            <Store className="mx-auto h-8 w-8 text-brand-teal" aria-hidden />
+            <h3 className="mt-4 text-lg font-bold text-brand-evergreen">{outsideRange ? "This page has no shops" : query ? "No shops found" : "More shops are on the way"}</h3>
+            <p className="mt-2 text-sm text-brand-charcoal/75">{outsideRange ? "Go back to the first page to see the current results." : query ? "Try a different product, shop name or location." : "There are no shops to show here yet. Please check back soon."}</p>
+            {(query || outsideRange) && <button type="button" onClick={() => navigate(outsideRange ? filters.query : "")} className="mt-4 min-h-11 rounded-lg border border-brand-teal/30 px-4 font-semibold text-brand-teal hover:bg-brand-mint">{outsideRange ? "Back to first page" : "Browse all shops"}</button>}
+          </div>
+        ) : (
+          <div className="mt-5 grid gap-4 sm:grid-cols-2">
+            {data?.stores.map((store) => <ShopCard key={store.slug} store={store} />)}
+          </div>
+        )}
+
+        {!loading && !error && data && !outsideRange && pages > 1 && (
+          <nav aria-label="Shop result pages" className="mt-6 flex flex-wrap items-center justify-between gap-3">
+            <button
+              type="button"
+              disabled={filters.page <= 1}
+              onClick={() => {
+                focusResults.current = true;
+                navigate(filters.query, filters.page - 1, true);
+              }}
+              className="min-h-11 rounded-lg border border-brand-teal/30 bg-white px-4 text-sm font-semibold text-brand-evergreen disabled:cursor-not-allowed disabled:opacity-40"
+            >Previous</button>
+            <span className="text-sm text-brand-charcoal/80">Page {data.page} of {pages}</span>
+            <button
+              type="button"
+              disabled={filters.page >= pages}
+              onClick={() => {
+                focusResults.current = true;
+                navigate(filters.query, filters.page + 1, true);
+              }}
+              className="min-h-11 rounded-lg border border-brand-teal/30 bg-white px-4 text-sm font-semibold text-brand-evergreen disabled:cursor-not-allowed disabled:opacity-40"
+            >Next</button>
+          </nav>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function ShopCard({ store }: { store: DirectoryStore }) {
+  const [failedLogo, setFailedLogo] = useState<string | null>(null);
+  const name = store.business_name?.trim() || "Shop";
+  const initials = name.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
+  return (
+    <Link
+      href={`/store/${encodeURIComponent(store.slug)}`}
+      aria-label={`Visit ${name}`}
+      className="group flex min-w-0 flex-col rounded-2xl border border-brand-teal/15 bg-white p-5 shadow-sm transition-colors hover:border-brand-teal/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-teal sm:p-6"
+    >
+      <div className="flex items-start gap-4">
+        {store.logo_url && failedLogo !== store.logo_url ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={store.logo_url} alt="" width={56} height={56} loading="lazy" decoding="async" onError={() => setFailedLogo(store.logo_url)} className="h-14 w-14 shrink-0 rounded-xl border border-brand-teal/10 bg-brand-mint object-contain" />
+        ) : (
+          <span aria-hidden className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-brand-mint text-lg font-bold text-brand-evergreen">{initials}</span>
+        )}
+        <div className="min-w-0">
+          <h3 className="break-words text-lg font-bold leading-snug text-brand-evergreen">{name}</h3>
+          {store.location && <p className="mt-2 flex items-start gap-1 text-sm text-brand-charcoal/75"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-brand-teal" aria-hidden /><span className="break-words">{store.location}</span></p>}
+        </div>
+      </div>
+      {store.description && <p className="mt-4 line-clamp-3 break-words text-sm leading-relaxed text-brand-charcoal/80">{store.description}</p>}
+      {!!store.matched_products?.length && (
+        <div className="mt-3">
+          <p className="text-xs font-semibold text-brand-charcoal/70">Matching products</p>
+          <ul className="mt-2 flex flex-wrap gap-1.5">
+            {[...new Set(store.matched_products)].slice(0, 3).map((product) => <li key={product} className="max-w-full break-words rounded-lg bg-brand-mint px-2 py-1 text-xs text-brand-evergreen">{product}</li>)}
+          </ul>
         </div>
       )}
-    </div>
+      <span className="mt-auto flex items-center justify-between gap-2 pt-5 text-sm font-semibold text-brand-teal">Visit shop <ArrowRight className="h-4 w-4 shrink-0" aria-hidden /></span>
+    </Link>
   );
 }

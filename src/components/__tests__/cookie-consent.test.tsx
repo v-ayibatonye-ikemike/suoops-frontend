@@ -11,7 +11,7 @@ describe("cookie consent placement", () => {
     localStorage.clear();
   });
 
-  it.each(["/register", "/login"])("does not overlay the form on %s", (pathname) => {
+  it.each(["/register", "/login", "/stores"])("does not overlay page content on %s", (pathname) => {
     route.pathname = pathname;
     render(<CookieConsent />);
     expect(screen.getByRole("dialog", { name: "Cookie consent" })).toHaveClass("relative");
