@@ -2,6 +2,7 @@
 
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
+import Link from "next/link";
 
 import { LoginForm } from "@/features/auth/login-form";
 
@@ -42,8 +43,9 @@ function LoginContent() {
 
 export default function LoginPage() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-green-600 to-emerald-700 p-8">
-      <div className="flex w-full max-w-lg flex-col gap-6">
+    <main className="flex min-h-screen items-center justify-center bg-brand-evergreen px-4 py-6 sm:py-10">
+      <div className="flex w-full max-w-md flex-col gap-4">
+        <Link href="/" className="self-center text-lg font-bold text-white" aria-label="SuoOps home">SuoOps <span className="ml-2 text-sm font-normal text-white/80">Back to home</span></Link>
         <Suspense fallback={<div>Loading...</div>}>
           <LoginContent />
         </Suspense>

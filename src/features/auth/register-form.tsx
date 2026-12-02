@@ -152,7 +152,7 @@ export function RegisterForm() {
     }, 1000);
   }, []);
 
-  const handleRequestOTP = useCallback(
+  const handleContinueDetails = useCallback(
     async (event: React.FormEvent<HTMLFormElement>) => {
       event.preventDefault();
       const form = new FormData(event.currentTarget);
@@ -216,6 +216,34 @@ export function RegisterForm() {
         setError("Please provide your name.");
         return;
       }
+      setFormValues(payload);
+      setError(null);
+      setStep("bank");
+    },
+    [referralCode, referralValid, acceptTerms, signupSource]
+  );
+
+  const handleRequestOTP = useCallback(
+    async (event: React.FormEvent<HTMLFormElement>) => {
+      event.preventDefault();
+      if (!formValues) {
+        setError("Session expired. Please restart signup.");
+        setStep("details");
+        return;
+      }
+      if (!bankName) {
+        setError("Please select your bank.");
+        return;
+      }
+      if (!/^\d{10}$/.test(accountNumber)) {
+        setError("Please enter a valid 10-digit account number.");
+        return;
+      }
+      if (!accountName.trim()) {
+        setError("Please enter the account name.");
+        return;
+      }
+      const payload = { ...formValues };
       setLoading(true);
       setError(null);
       try {
@@ -268,26 +296,7 @@ export function RegisterForm() {
         setLoading(false);
       }
     },
-    [startResendCountdown, referralCode, referralValid, acceptTerms, signupSource]
-  );
-
-  const handleVerifyOTP = useCallback(
-    async (event: React.FormEvent<HTMLFormElement>) => {
-      event.preventDefault();
-      if (!formValues) {
-        setError("Session expired. Please restart signup.");
-        setStep("details");
-        return;
-      }
-      if (otp.length !== 6) {
-        setError(`Enter the 6-digit code sent to your ${otpChannel === "email" ? "email" : "WhatsApp"}.`);
-        return;
-      }
-      // OTP looks valid — move to bank details step
-      setError(null);
-      setStep("bank");
-    },
-    [formValues, otp, otpChannel]
+    [startResendCountdown, formValues, bankName, accountNumber, accountName]
   );
 
   const handleCompleteSignup = useCallback(
@@ -298,16 +307,8 @@ export function RegisterForm() {
         setStep("details");
         return;
       }
-      if (!bankName) {
-        setError("Please select your bank.");
-        return;
-      }
-      if (!accountNumber || accountNumber.length !== 10) {
-        setError("Please enter a valid 10-digit account number.");
-        return;
-      }
-      if (!accountName.trim()) {
-        setError("Please enter the account name.");
+      if (!/^\d{6}$/.test(otp)) {
+        setError(`Enter the 6-digit code sent to your ${otpChannel === "email" ? "email" : "WhatsApp"}.`);
         return;
       }
       setLoading(true);
@@ -332,11 +333,11 @@ export function RegisterForm() {
         const message = response?.data?.detail;
         
         if (message?.toLowerCase().includes("expired")) {
-          setError("OTP expired. Please go back and request a new one.");
+          setError("Your code has expired. Request a new one below.");
           setOtp("");
           setStep("otp");
         } else if (message?.toLowerCase().includes("invalid") || response?.status === 401) {
-          setError("Invalid OTP. Please go back and try again.");
+          setError("That code isn't correct. Check it and try again.");
           setOtp("");
           setStep("otp");
         } else {
@@ -346,7 +347,7 @@ export function RegisterForm() {
         setLoading(false);
       }
     },
-    [formValues, otp, bankName, accountNumber, accountName, router, setTokens]
+    [formValues, otp, otpChannel, bankName, accountNumber, accountName, router, setTokens]
   );
 
   const handleResend = useCallback(async () => {
@@ -415,8 +416,9 @@ export function RegisterForm() {
 
   if (step === "otp") {
     return (
-      <form className="flex w-full max-w-md flex-col gap-6 rounded-2xl bg-white p-10 shadow-xl" onSubmit={handleVerifyOTP}>
+      <form key="otp" className="flex w-full max-w-md flex-col gap-5 rounded-2xl bg-white p-5 shadow-xl sm:p-8" onSubmit={handleCompleteSignup}>
         <div className="space-y-2 text-center">
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Step 3 of 3</p>
           <h1 className="text-2xl font-semibold text-slate-900">
             Verify your {otpChannel === "email" ? "email" : "WhatsApp number"}
           </h1>
@@ -425,7 +427,7 @@ export function RegisterForm() {
             <span className="font-semibold text-slate-700">
               {otpChannel === "email" ? formValues?.email : formValues?.phone}
             </span>
-            {otpChannel === "email" ? ". You'll verify your WhatsApp number next." : "."}
+            . This verifies your code and creates your account.
           </p>
         </div>
         {error ? (
@@ -456,7 +458,7 @@ export function RegisterForm() {
             disabled={loading || otp.length !== 6}
             className="w-full rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-70"
           >
-            {loading ? "Verifying..." : "Verify & Continue"}
+            {loading ? "Creating account..." : "Verify & create account"}
           </button>
           <button
             type="button"
@@ -484,14 +486,15 @@ export function RegisterForm() {
 
   if (step === "bank") {
     return (
-      <form className="flex w-full max-w-md flex-col gap-6 rounded-2xl bg-white p-10 shadow-xl" onSubmit={handleCompleteSignup}>
+      <form key="bank" className="flex w-full max-w-md flex-col gap-5 rounded-2xl bg-white p-5 shadow-xl sm:p-8" onSubmit={handleRequestOTP}>
         <div className="space-y-2 text-center">
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Step 2 of 3</p>
           <div className="mx-auto mb-1 flex h-12 w-12 items-center justify-center rounded-full bg-green-100">
             <CreditCard className="h-6 w-6 text-green-600" />
           </div>
           <h1 className="text-2xl font-semibold text-slate-900">Add your bank details</h1>
           <p className="text-sm text-slate-500">
-            Your customers need to know where to pay. This is shown on your invoices.
+            Required for your invoices. Next, we&apos;ll send your verification code.
           </p>
         </div>
         {error ? (
@@ -548,20 +551,35 @@ export function RegisterForm() {
           disabled={loading}
           className="w-full rounded-lg bg-green-600 px-4 py-3 text-base font-semibold text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-70"
         >
-          {loading ? "Creating account..." : "Complete Registration"}
+          {loading ? "Sending code..." : "Send verification code"}
         </button>
         <p className="text-center text-xs text-slate-400">
           You can update bank details anytime in Settings
         </p>
+        <button
+          type="button"
+          onClick={() => {
+            setStep("details");
+            setError(null);
+          }}
+          disabled={loading}
+          className="min-h-11 text-sm font-medium text-green-700 hover:underline"
+        >
+          Back to business details
+        </button>
       </form>
     );
   }
 
   return (
-    <form className="flex w-full max-w-md flex-col gap-6 rounded-2xl bg-white p-10 shadow-xl" onSubmit={handleRequestOTP}>
+    <form key="details" className="flex w-full max-w-md flex-col gap-4 rounded-2xl bg-white p-5 shadow-xl sm:p-8" onSubmit={handleContinueDetails}>
       <div className="space-y-2 text-center">
-        <h1 className="text-2xl font-semibold text-slate-900">Create account</h1>
-        <p className="text-sm text-slate-500">Sign up with your WhatsApp number to start invoicing in seconds.</p>
+        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Step 1 of 3</p>
+        <h1 className="text-2xl font-semibold text-slate-900">Create your free account</h1>
+        <p className="text-sm text-slate-600">Business details, bank details, then a verification code. No monthly subscription; usage fees apply.</p>
+        <p className="text-sm text-slate-600">
+          Already registered? <Link href="/login" className="font-semibold text-green-700 underline">Sign in</Link>
+        </p>
       </div>
       {error ? (
         <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-600" role="alert">
@@ -572,6 +590,8 @@ export function RegisterForm() {
         Business name
         <input
           name="business-name"
+          defaultValue={formValues?.business_name}
+          autoComplete="organization"
           placeholder="e.g. Trendy Hair Empire"
           required
           className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-base font-normal text-slate-900 outline-none transition focus:border-green-600 focus:ring-2 focus:ring-green-600/20"
@@ -587,19 +607,23 @@ export function RegisterForm() {
         </span>
         <input
           name="phone"
+          defaultValue={formValues?.phone}
+          autoComplete="tel"
           type="tel"
           placeholder="08012345678"
           required
           className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-base font-normal text-slate-900 outline-none transition focus:border-green-600 focus:ring-2 focus:ring-green-600/20"
         />
         <span className="text-xs font-normal text-slate-400">
-          We&apos;ll use this number for the invoice bot and as a backup if email delivery fails
+          For WhatsApp invoicing and backup verification.
         </span>
       </label>
       <label className="flex flex-col gap-2 text-left text-sm font-semibold text-slate-700">
         Your name
         <input
           name="name"
+          defaultValue={formValues?.name}
+          autoComplete="name"
           placeholder="Jane Doe"
           required
           className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-base font-normal text-slate-900 outline-none transition focus:border-green-600 focus:ring-2 focus:ring-green-600/20"
@@ -609,6 +633,8 @@ export function RegisterForm() {
         Email address
         <input
           name="email"
+          defaultValue={formValues?.email ?? ""}
+          autoComplete="email"
           type="email"
           required
           placeholder="you@example.com"
@@ -618,7 +644,9 @@ export function RegisterForm() {
       </label>
       
       {/* Referral Code Input */}
-      <div className="flex flex-col gap-2 text-left text-sm font-semibold text-slate-700">
+      <details open={Boolean(searchParams.get("ref")) || undefined} className="text-left text-sm text-slate-700">
+        <summary className="cursor-pointer py-2 font-semibold text-green-700">Have a referral code?</summary>
+      <div className="mt-2 flex flex-col gap-2 text-left text-sm font-semibold text-slate-700">
         <label htmlFor="referral-code" className="flex items-center gap-2">
           <Gift className="w-4 h-4 text-emerald-600" />
           Referral code <span className="text-xs font-normal text-slate-400">Optional</span>
@@ -660,10 +688,12 @@ export function RegisterForm() {
           <p className="text-xs text-rose-500">Invalid referral code</p>
         )}
       </div>
+      </details>
       
       <label className="flex items-start gap-2.5 text-left text-sm text-slate-600">
         <input
           type="checkbox"
+          required
           checked={acceptTerms}
           onChange={(e) => setAcceptTerms(e.target.checked)}
           className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 text-green-600 focus:ring-green-600"
@@ -677,8 +707,7 @@ export function RegisterForm() {
           >
             Terms &amp; Conditions
           </Link>
-          , including the buyer-protection (escrow) policy that holds storefront
-          payments until the customer confirms delivery.
+          , including the protection policy for eligible storefront payments.
         </span>
       </label>
 
@@ -687,14 +716,8 @@ export function RegisterForm() {
         disabled={loading || !acceptTerms}
         className="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-70"
       >
-        {loading ? "Sending code..." : "Send verification code"}
+        Continue to bank details
       </button>
-      <p className="text-center text-sm text-slate-600">
-        Already have an account?{" "}
-        <Link href="/login" className="font-semibold text-green-600 hover:text-green-700 hover:underline">
-          Sign in
-        </Link>
-      </p>
     </form>
   );
 }

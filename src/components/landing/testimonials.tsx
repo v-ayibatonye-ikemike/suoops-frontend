@@ -73,15 +73,12 @@ export function Testimonials() {
   if (!loading && testimonials.length === 0) return null;
 
   return (
-    <section className="bg-white px-4 py-20 sm:px-6 lg:px-8">
+    <section className="bg-white px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
       <div className="mx-auto max-w-7xl">
         <div className="text-center">
           <h2 className="text-3xl font-bold text-brand-evergreen sm:text-4xl">
-            Trusted by businesses across Nigeria
+            From business owners using SuoOps
           </h2>
-          <p className="mt-3 text-lg text-brand-charcoal/70">
-            Hear from real business owners using SuoOps every day
-          </p>
         </div>
 
         {loading ? (

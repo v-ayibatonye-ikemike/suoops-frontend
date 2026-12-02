@@ -232,7 +232,7 @@ export function LoginForm() {
 
   if (step === "otp") {
     return (
-      <form className="flex w-full max-w-md flex-col gap-6 rounded-2xl bg-white p-10 shadow-xl" onSubmit={handleVerifyOTP}>
+      <form className="flex w-full max-w-md flex-col gap-5 rounded-2xl bg-white p-5 shadow-xl sm:p-8" onSubmit={handleVerifyOTP}>
         <div className="space-y-2 text-center">
           <h1 className="text-2xl font-semibold text-slate-900">Enter the code</h1>
           <p className="text-sm text-slate-500">
@@ -291,7 +291,7 @@ export function LoginForm() {
   }
 
   return (
-    <form className="flex w-full max-w-md flex-col gap-6 rounded-2xl bg-white p-10 shadow-xl" onSubmit={handleRequestOTP}>
+    <form className="flex w-full max-w-md flex-col gap-5 rounded-2xl bg-white p-5 shadow-xl sm:p-8" onSubmit={handleRequestOTP}>
       <div className="space-y-2 text-center">
         <h1 className="text-2xl font-semibold text-slate-900">Sign in</h1>
         <p className="text-sm text-slate-500">Enter your WhatsApp number or email to receive a one-time code.</p>

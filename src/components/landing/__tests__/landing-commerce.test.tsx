@@ -28,10 +28,10 @@ describe("landing commerce positioning", () => {
   it("covers operations beyond invoicing", () => {
     render(<Features />);
 
-    expect(screen.getByText("Sell anywhere")).toBeVisible();
-    expect(screen.getByText("Get paid and deliver safely")).toBeVisible();
-    expect(screen.getByText("Run the business")).toBeVisible();
-    expect(screen.getByText("Know what needs attention")).toBeVisible();
+    expect(screen.getByText("Sell beyond your DMs")).toBeVisible();
+    expect(screen.getByText("Know who has paid")).toBeVisible();
+    expect(screen.getByText("Stay on top of the business")).toBeVisible();
+    expect(screen.getByText(/Track stock and expenses/)).toBeVisible();
   });
 
   it("describes evidence-based buyer protection without promising an outcome", () => {

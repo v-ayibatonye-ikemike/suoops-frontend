@@ -1,84 +1,55 @@
 "use client";
 
-import Link from "next/link";
 import { Receipt, Store } from "lucide-react";
-import { FEE_TAGLINE_SHORT, MANUAL_FEE_CAP_DESCRIPTION } from "../../constants/pricing";
-import { useRegisterHref } from "@/hooks/use-tracking-params";
+import {
+  MANUAL_FEE_PERCENT,
+  MANUAL_INVOICE_MIN_FEE,
+  MANUAL_FEE_CAP_DESCRIPTION,
+  STOREFRONT_FEE_PERCENT,
+  STOREFRONT_MIN_FEE,
+  STOREFRONT_MAX_FEE,
+  FEE_CAP_TIER_NAIRA,
+  manualInvoiceFee,
+  storefrontFee,
+  formatPrice,
+} from "@/constants/pricing";
+
+const exampleAmount = 100_000;
 
 export function Pricing() {
-  const registerHref = useRegisterHref();
   return (
-    <section id="pricing" className="scroll-mt-20 bg-brand-mint px-4 py-20 sm:px-6 lg:px-8">
+    <section id="pricing" className="scroll-mt-20 bg-brand-mint px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
       <div className="mx-auto max-w-5xl">
         <div className="text-center">
-          <h2 className="text-3xl font-bold text-brand-evergreen sm:text-4xl">
-            {FEE_TAGLINE_SHORT}.
-          </h2>
-          <p className="mt-4 text-lg text-brand-charcoal/70 max-w-2xl mx-auto">
-            No subscriptions. No feature tiers. Access the full SuoOps toolkit
-            with no monthly subscription. Pay transaction-based fees when you
-            invoice or receive a storefront order:
-            <strong> 0.5% when you invoice</strong> (min ₦100; {MANUAL_FEE_CAP_DESCRIPTION}),
-            and 3% only on storefront orders paid online.
-          </p>
+          <h2 className="text-3xl font-bold text-brand-evergreen sm:text-4xl">No monthly subscription. Clear usage fees.</h2>
+          <p className="mx-auto mt-4 max-w-2xl text-lg text-brand-charcoal/80">Creating an account is free. Fees apply when you create invoices or customers pay through your shop.</p>
         </div>
-
-        <div className="mt-12 grid gap-6 md:grid-cols-2 max-w-3xl mx-auto">
-          {/* Storefront */}
-          <div className="rounded-2xl bg-white p-6 border border-brand-teal/10 shadow-sm">
-            <Store className="mb-2 h-8 w-8 text-brand-jade" />
-            <h3 className="text-lg font-bold text-brand-evergreen">Storefront orders</h3>
-            <p className="mt-2 text-sm text-brand-charcoal/70">
-              Share your store link. Customers order, pay online, and pick a
-              courier for delivery, with payment protection on eligible orders.
-            </p>
-            <p className="mt-4 text-3xl font-bold text-brand-evergreen">3%</p>
-            <p className="text-sm text-brand-charcoal/50">
-              taken only when the customer pays (capped at ₦2,000 for orders up to ₦500,000). Nothing upfront.
-            </p>
+        <div className="mt-8 grid gap-6 md:grid-cols-2">
+          <div className="rounded-2xl border border-brand-teal/20 bg-white p-6">
+            <Receipt className="h-7 w-7 text-brand-teal" aria-hidden />
+            <h3 className="mt-3 text-xl font-bold text-brand-evergreen">Manual invoices</h3>
+            <p className="mt-3 text-3xl font-bold text-brand-evergreen">{MANUAL_FEE_PERCENT}%</p>
+            <p className="mt-2 text-sm text-brand-charcoal/80">Minimum {formatPrice(MANUAL_INVOICE_MIN_FEE)}. Charged from your prepaid wallet when you create an invoice, not when it is paid.</p>
+            <p className="mt-4 rounded-lg bg-brand-mint p-3 text-sm font-semibold text-brand-evergreen">Example: a {formatPrice(exampleAmount)} invoice costs {formatPrice(manualInvoiceFee(exampleAmount))}.</p>
+            <details className="mt-4 text-sm text-brand-charcoal/80">
+              <summary className="cursor-pointer py-2 font-semibold text-brand-teal">See all invoice fee caps</summary>
+              <p className="mt-2">{MANUAL_FEE_CAP_DESCRIPTION}.</p>
+            </details>
           </div>
-
-          {/* Manual invoices */}
-          <div className="rounded-2xl bg-white p-6 border-2 border-brand-jade shadow-sm">
-            <Receipt className="mb-2 h-8 w-8 text-brand-jade" />
-            <h3 className="text-lg font-bold text-brand-evergreen">Manual invoices</h3>
-            <p className="mt-2 text-sm text-brand-charcoal/70">
-              Create and send invoices yourself, confirm payment your way.
-            </p>
-            <p className="mt-4 text-3xl font-bold text-brand-evergreen">0.5%</p>
-            <p className="text-sm text-brand-charcoal/50">
-              Min ₦100; {MANUAL_FEE_CAP_DESCRIPTION}, from your prepaid wallet.
-            </p>
+          <div className="rounded-2xl border border-brand-teal/20 bg-white p-6">
+            <Store className="h-7 w-7 text-brand-teal" aria-hidden />
+            <h3 className="mt-3 text-xl font-bold text-brand-evergreen">Online shop orders</h3>
+            <p className="mt-3 text-3xl font-bold text-brand-evergreen">{STOREFRONT_FEE_PERCENT}%</p>
+            <p className="mt-2 text-sm text-brand-charcoal/80">The customer pays this service fee at checkout, only on paid orders. Minimum {formatPrice(STOREFRONT_MIN_FEE)}; capped at {formatPrice(STOREFRONT_MAX_FEE)} for orders up to {formatPrice(FEE_CAP_TIER_NAIRA)}.</p>
+            <p className="mt-4 rounded-lg bg-brand-mint p-3 text-sm font-semibold text-brand-evergreen">Example: a {formatPrice(exampleAmount)} order adds a {formatPrice(storefrontFee(exampleAmount))} service fee.</p>
+            <details className="mt-4 text-sm text-brand-charcoal/80">
+              <summary className="cursor-pointer py-2 font-semibold text-brand-teal">What about larger orders?</summary>
+              <p className="mt-2">The cap increases by {formatPrice(STOREFRONT_MAX_FEE)} for each {formatPrice(FEE_CAP_TIER_NAIRA)} band, rounded up.</p>
+            </details>
           </div>
         </div>
-
-        {/* Free callout */}
-        <div className="mt-10 max-w-3xl mx-auto rounded-2xl bg-gradient-to-r from-brand-evergreen to-brand-jade p-6 text-center shadow-lg">
-          <div className="text-4xl mb-2">🎉</div>
-          <h3 className="text-xl font-bold text-white">
-            No subscriptions. No feature tiers.
-          </h3>
-          <p className="mt-2 text-brand-mint">
-            Custom branding, inventory, teams, tax reports, insights, commerce intelligence,
-            storefront, courier delivery &amp; buyer protection — included for
-            everyone. Pay transaction-based fees when you use invoicing or receive
-            a storefront order.
-          </p>
-          <Link
-            href={registerHref}
-            className="mt-4 inline-flex items-center justify-center rounded-lg bg-brand-citrus px-6 py-3 text-base font-semibold text-brand-evergreen shadow-lg transition-all hover:bg-white hover:scale-105"
-          >
-            Start free →
-          </Link>
-        </div>
-
-        {/* Closing reassurance */}
-        <p className="mt-12 text-center text-lg font-semibold text-brand-charcoal/80">
-          👉 No forced banking. No accounting setup. No hidden stress.
-        </p>
-        <p className="mt-2 text-center text-xs text-brand-charcoal/40">
-          A small payment-processing fee applies to online payments. Courier
-          prices are quoted separately based on route and availability.
+        <p className="mt-6 rounded-xl border border-brand-teal/20 bg-white p-4 text-sm text-brand-charcoal">
+          <strong>Other charges:</strong> online payments also carry a payment-processing fee. Courier delivery is priced separately by route and availability. These are additional to the service fees above.
         </p>
       </div>
     </section>

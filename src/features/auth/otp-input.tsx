@@ -81,7 +81,7 @@ export function OTPInput({ value, onChange, length = 6, disabled = false, hasErr
   );
 
   return (
-    <div className="flex items-center justify-center gap-2">
+    <div className="flex w-full items-center justify-center gap-1.5 sm:gap-2">
       {Array.from({ length }, (_, index) => (
         <input
           key={index}
@@ -89,6 +89,7 @@ export function OTPInput({ value, onChange, length = 6, disabled = false, hasErr
             inputsRef.current[index] = element;
           }}
           type="text"
+          aria-label={`Digit ${index + 1} of ${length}`}
           inputMode="numeric"
           maxLength={1}
           disabled={disabled}
@@ -97,7 +98,7 @@ export function OTPInput({ value, onChange, length = 6, disabled = false, hasErr
           onKeyDown={(event) => handleKeyDown(index, event)}
           onPaste={handlePaste}
           autoComplete="off"
-          className={`h-12 w-12 rounded-lg border-2 text-center text-lg font-semibold tracking-widest transition-colors focus:outline-none focus:ring-2 focus:ring-brand-primary/20 ${
+          className={`h-11 w-full min-w-0 max-w-12 rounded-lg border-2 text-center text-lg font-semibold tracking-widest transition-colors focus:outline-none focus:ring-2 focus:ring-brand-primary/20 sm:h-12 ${
             hasError ? "border-rose-400 focus:border-rose-500" : "border-slate-200 focus:border-brand-primary"
           } ${disabled ? "bg-slate-100 text-slate-400" : "bg-white text-slate-900"}`}
         />

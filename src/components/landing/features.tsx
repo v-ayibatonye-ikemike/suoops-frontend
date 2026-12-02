@@ -1,146 +1,81 @@
-import {
-  MessageCircle,
-  Package,
-  ShoppingBag,
-  Sparkles,
-  ShieldCheck,
-  type LucideIcon,
-} from "lucide-react";
+import Link from "next/link";
+import { Package, Receipt, ShoppingBag } from "lucide-react";
 
 export function Features() {
   return (
-    <>
-      {/* How It Works */}
-      <section id="features" className="scroll-mt-20 bg-brand-mint px-4 py-20 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-7xl">
-          <div className="text-center">
-            <h2 className="text-3xl font-bold text-brand-evergreen sm:text-4xl">
-              From scattered chats to one clear system
-            </h2>
-            <p className="mx-auto mt-4 max-w-2xl text-lg text-brand-charcoal/70">
-              Keep selling the way you already do. SuoOps records the orders,
-              payments, stock, expenses, and follow-ups you should not have to remember.
-            </p>
-          </div>
-
-          <div className="mt-16 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-            <StepCard
-              number={1}
-              title="Create by texting"
-              description='Message "Invoice John ₦50k for design" — or use the dashboard. We turn it into a payment-ready invoice instantly.'
-            />
-            <StepCard
-              number={2}
-              title="Send instantly"
-              description="Send on WhatsApp or download a PDF, with clear transfer details for any Nigerian bank."
-            />
-            <StepCard
-              number={3}
-              title="Customers order & pay online"
-              description="Share your storefront link — customers pay by transfer with protection on eligible orders and pick a courier for delivery at checkout."
-            />
-            <StepCard
-              number={4}
-              title="Ship & track everything"
-              description="Mark the order sent and book an available rider. See who's paid, what stock is low, what is overdue, and what needs attention next."
-            />
-          </div>
+    <section id="features" className="scroll-mt-20 bg-brand-mint px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+      <div className="mx-auto max-w-7xl">
+        <h2 className="text-center text-3xl font-bold text-brand-evergreen sm:text-4xl">
+          Less admin. More time for your business.
+        </h2>
+        <div className="mt-8 grid gap-5 md:grid-cols-3">
+          {[
+            { Icon: ShoppingBag, title: "Sell beyond your DMs", description: "Share your own shop link so customers can browse, order and pay online." },
+            { Icon: Receipt, title: "Know who has paid", description: "Send professional invoices from WhatsApp or your dashboard. Keep paid and unpaid records together." },
+            { Icon: Package, title: "Stay on top of the business", description: "Track stock and expenses, see your reports, and use AI suggestions to spot what needs attention." },
+          ].map(({ Icon, title, description }) => (
+            <div key={title} className="rounded-xl bg-white p-6">
+              <Icon className="h-7 w-7 text-brand-teal" aria-hidden />
+              <h3 className="mt-4 text-xl font-bold text-brand-evergreen">{title}</h3>
+              <p className="mt-3 text-brand-charcoal/80">{description}</p>
+            </div>
+          ))}
         </div>
-      </section>
-
-      {/* Features Section */}
-      <section className="bg-white px-4 py-20 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-7xl">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl font-bold text-brand-evergreen sm:text-4xl">
-              Sell, get paid, and run everything in one place
-            </h2>
-            <p className="mx-auto mt-4 max-w-2xl text-lg text-brand-charcoal/70">
-              Four connected workflows replace scattered tools, screenshots,
-              notebooks, and follow-up lists.
-            </p>
-          </div>
-
-          <div className="grid gap-8 md:grid-cols-2">
-            <FeatureCard
-              icon={ShoppingBag}
-              title="Sell anywhere"
-              description="Turn WhatsApp conversations into invoices, or sell through your storefront, QR codes, payment links, and online checkout."
-              detail="Keep selling the way you already do—SuoOps adds the structure."
-            />
-            <FeatureCard
-              icon={ShieldCheck}
-              title="Get paid and deliver safely"
-              description="Work from verified payments, protect eligible storefront orders, and quote, book, and track available couriers."
-              detail="Courier options, prices, and delivery times vary by route, parcel, and live availability."
-            />
-            <FeatureCard
-              icon={Package}
-              title="Run the business"
-              description="Manage inventory, expenses, purchasing, tax records, analytics, and team operations in one traceable workspace."
-              detail="Know what was sold, spent, received, and changed without reconstructing it later."
-            />
-            <FeatureCard
-              icon={Sparkles}
-              title="Know what needs attention"
-              description="See overdue collections, cash movement, low stock, margins, and grounded Copilot priorities before they become problems."
-              detail="Less guessing. More visible, traceable decisions."
-            />
-          </div>
-
-          <div className="mt-10 rounded-2xl border border-brand-jade/20 bg-brand-mint p-6 text-center">
-            <MessageCircle className="mx-auto h-7 w-7 text-brand-jade" />
-            <h3 className="mt-3 text-xl font-bold text-brand-evergreen">
-              WhatsApp is still your fastest way in
-            </h3>
-            <p className="mx-auto mt-2 max-w-2xl text-sm leading-relaxed text-brand-charcoal/70">
-              Create invoices, use voice notes, receive alerts, check what is
-              owed, and ask grounded business questions where your customer
-              conversations already happen.
-            </p>
-          </div>
-        </div>
-      </section>
-    </>
-  );
-}
-
-interface StepCardProps {
-  number: number;
-  title: string;
-  description: string;
-}
-
-function StepCard({ number, title, description }: StepCardProps) {
-  return (
-    <div className="relative text-center">
-      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-brand-jade text-lg font-bold text-white shadow-lg">
-        {number}
       </div>
-      <h3 className="mt-4 text-lg font-bold text-brand-evergreen">{title}</h3>
-      <p className="mt-2 text-sm text-brand-charcoal/70">{description}</p>
-    </div>
+    </section>
   );
 }
 
-interface FeatureCardProps {
-  icon: LucideIcon;
-  title: string;
-  description: string;
-  detail: string;
+export function HowItWorks() {
+  return (
+    <section id="how-it-works" className="scroll-mt-20 bg-white px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+      <div className="mx-auto max-w-5xl">
+        <h2 className="text-center text-3xl font-bold text-brand-evergreen sm:text-4xl">Your next steps are simple</h2>
+        <ol className="mt-8 grid gap-8 sm:grid-cols-3">
+          {[
+            { title: "Create your account", description: "Add your business and bank details, then verify the code we send you." },
+            { title: "Set up your business", description: "Create an invoice or add products to your online shop." },
+            { title: "Start selling", description: "Share with customers and track orders, payments and stock." },
+          ].map(({ title, description }, index) => (
+            <li key={title}>
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-evergreen font-bold text-white">{index + 1}</span>
+              <h3 className="mt-4 text-lg font-bold text-brand-evergreen">{title}</h3>
+              <p className="mt-2 text-sm text-brand-charcoal/80">{description}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
 }
 
-function FeatureCard({ icon: Icon, title, description, detail }: FeatureCardProps) {
+export function FAQ() {
   return (
-    <div className="p-6 bg-brand-mint rounded-xl">
-      <h3 className="mb-4 flex items-center gap-2 text-xl font-bold text-brand-evergreen">
-        <Icon className="h-5 w-5 shrink-0 text-brand-jade" />
-        {title}
-      </h3>
-      <p className="leading-relaxed text-brand-charcoal/80">{description}</p>
-      <p className="mt-4 text-sm font-semibold leading-relaxed text-brand-jade">
-        {detail}
-      </p>
-    </div>
+    <section id="faq" className="scroll-mt-20 bg-white px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+      <div className="mx-auto max-w-3xl">
+        <h2 className="text-center text-3xl font-bold text-brand-evergreen">A few things to know</h2>
+        <div className="mt-8 divide-y divide-brand-teal/15">
+          <details className="py-4">
+            <summary className="cursor-pointer py-2 font-semibold text-brand-evergreen">What do I need to register?</summary>
+            <p className="mt-2 text-brand-charcoal/80">Your name, business name, email, WhatsApp number and bank details. Verification codes usually arrive by email; the screen tells you where to look.</p>
+          </details>
+          <details className="py-4">
+            <summary className="cursor-pointer py-2 font-semibold text-brand-evergreen">Can I use SuoOps without an online shop?</summary>
+            <p className="mt-2 text-brand-charcoal/80">Yes. Create invoices for products or services, track payments and expenses, and manage your records without setting up a storefront.</p>
+          </details>
+          <details className="py-4">
+            <summary className="cursor-pointer py-2 font-semibold text-brand-evergreen">How do delivery and buyer protection work?</summary>
+            <p className="mt-2 text-brand-charcoal/80">Eligible storefront payments are held through delivery or the applicable protection window. Issues receive evidence-based review; refunds are not automatic. Courier prices and availability vary. Read the <Link href="/terms" className="font-semibold text-brand-teal underline">protection terms</Link>.</p>
+          </details>
+          <details id="ai-commerce" className="scroll-mt-20 py-4">
+            <summary className="cursor-pointer py-2 font-semibold text-brand-evergreen">What can the AI assistant do?</summary>
+            <p className="mt-2 text-brand-charcoal/80">It uses your business records to suggest follow-ups and highlight stock or cash issues. You stay in control: suggestions do not automatically send reminders, change stock or move money.</p>
+          </details>
+          <p className="pt-6 text-sm text-brand-charcoal/80">
+            Here to shop? <Link href="/stores" className="font-semibold text-brand-teal underline">Browse shops on SuoOps.</Link>
+          </p>
+        </div>
+      </div>
+    </section>
   );
 }

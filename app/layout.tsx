@@ -13,11 +13,11 @@ const poppins = Poppins({ subsets: ["latin"], weight: ["600", "700"], display: "
 export const metadata: Metadata = {
   metadataBase: new URL("https://suoops.com"),
   title: {
-    default: "SuoOps — The Operating System for African Commerce",
+    default: "SuoOps — Sell, Get Paid and Manage Your Business",
     template: "%s | SuoOps",
   },
   description:
-    "Stop running your business from memory. SuoOps organizes storefronts, payments, orders, delivery, inventory, invoices, and expenses into one traceable system for every African business, big or small.",
+    "Business tools for Nigerian business owners. Create invoices, run your online shop, and track payments, stock and expenses in one place. No monthly subscription; usage fees apply.",
   keywords: [
     "commerce operating system",
     "marketplace Nigeria",
@@ -41,15 +41,15 @@ export const metadata: Metadata = {
     locale: "en_NG",
     url: "https://suoops.com",
     siteName: "SuoOps",
-    title: "SuoOps — Stop running your business from memory",
+    title: "SuoOps — Sell, Get Paid and Manage Your Business",
     description:
-      "Move orders, payment screenshots, inventory, invoices, and expenses out of scattered chats and notebooks into one organized, traceable system.",
+      "Create invoices, run your online shop, and track payments and stock in one place. No monthly subscription; usage fees apply.",
   },
   twitter: {
     card: "summary_large_image",
-    title: "SuoOps — The Operating System for African Commerce",
+    title: "SuoOps — Sell, Get Paid and Manage Your Business",
     description:
-      "Every business deserves structure, visibility, trust, and control — whether big or small.",
+      "Invoices, online selling and everyday business management for Nigerian businesses. No monthly subscription; usage fees apply.",
   },
 };
 

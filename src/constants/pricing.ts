@@ -19,6 +19,8 @@
 export const MANUAL_FEE_PERCENT = 0.5;
 /** Storefront / online commission. */
 export const STOREFRONT_FEE_PERCENT = 3;
+export const STOREFRONT_MIN_FEE = 20;
+export const STOREFRONT_MAX_FEE = 2000;
 /** Back-compat alias (headline rate historically referenced as 3%). */
 export const PLATFORM_FEE_PERCENT = STOREFRONT_FEE_PERCENT;
 /** Minimum fee (₦) charged per manual invoice. */
@@ -83,8 +85,8 @@ export function manualInvoiceFee(amount: number): number {
 export function storefrontFee(amount: number): number {
   if (amount <= 0) return 0;
   const feeKobo = Math.round(amount * STOREFRONT_FEE_PERCENT); // amount(₦) * 3 = kobo
-  const floorKobo = 2000; // ₦20
-  const capKobo = 200_000 * Math.max(1, Math.ceil(amount / FEE_CAP_TIER_NAIRA));
+  const floorKobo = STOREFRONT_MIN_FEE * 100;
+  const capKobo = STOREFRONT_MAX_FEE * 100 * Math.max(1, Math.ceil(amount / FEE_CAP_TIER_NAIRA));
   return Math.min(Math.max(feeKobo, floorKobo), capKobo) / 100;
 }
 

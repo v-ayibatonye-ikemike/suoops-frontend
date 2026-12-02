@@ -2,18 +2,23 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Store } from "lucide-react";
+import { Suspense } from "react";
 
 import { MobileMenu } from "./mobile-menu";
 import { useRegisterHref } from "@/hooks/use-tracking-params";
 
 export function Navigation() {
+  return <Suspense><NavigationContent /></Suspense>;
+}
+
+function NavigationContent() {
+  const registerHref = useRegisterHref();
   return (
-    <nav className="sticky top-0 z-50 border-b border-white/10 bg-brand-evergreen/95 backdrop-blur-md">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <nav aria-label="Main navigation" className="sticky top-0 z-50 border-b border-white/10 bg-brand-evergreen text-white">
+      <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
         <div className="flex h-16 items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 shadow-lg ring-1 ring-white/20">
+          <Link href="/" aria-label="SuoOps home" className="flex shrink-0 items-center gap-2">
+            <div className="hidden h-10 w-10 items-center justify-center rounded-xl bg-white/10 shadow-lg ring-1 ring-white/20 sm:flex">
               <Image
                 src="/icon.png"
                 alt="SuoOps"
@@ -23,53 +28,52 @@ export function Navigation() {
                 priority
               />
             </div>
-            <span className="text-lg font-bold text-white">SuoOps</span>
-          </div>
-          <div className="flex items-center gap-4">
+            <span className="text-sm font-bold text-white sm:text-lg">SuoOps</span>
+          </Link>
+          <div className="flex items-center gap-1 md:gap-4">
             <a
-              href="#features"
-              className="hidden sm:block text-sm font-medium text-white/80 hover:text-white transition-colors"
+              href="/#features"
+              className="hidden lg:block text-sm font-medium text-white/90 hover:text-white transition-colors"
             >
               Features
             </a>
             <a
-              href="#ai-commerce"
-              className="hidden sm:block text-sm font-medium text-white/80 hover:text-white transition-colors"
+              href="/#how-it-works"
+              className="hidden lg:block text-sm font-medium text-white/90 hover:text-white transition-colors"
             >
-              AI Commerce
+              How it works
             </a>
             <a
-              href="#pricing"
-              className="hidden sm:block text-sm font-medium text-white/80 hover:text-white transition-colors"
+              href="/#pricing"
+              className="hidden lg:block text-sm font-medium text-white/90 hover:text-white transition-colors"
             >
               Pricing
             </a>
             <Link
-              href="/about"
-              className="hidden sm:block text-sm font-medium text-white/80 hover:text-white transition-colors"
-            >
-              About
-            </Link>
-            <Link
               href="/stores"
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-brand-jade/60 px-3 py-1.5 text-sm font-semibold text-brand-jade transition-colors hover:bg-brand-jade hover:text-white"
+              className="hidden lg:block text-sm font-medium text-white/90 hover:text-white transition-colors"
             >
-              <Store className="h-4 w-4" />
-              Browse Shops
+              Browse shops
             </Link>
             <a
               href="https://support.suoops.com"
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden sm:block text-sm font-medium text-white/80 hover:text-white transition-colors"
+              className="hidden lg:block text-sm font-medium text-white/90 hover:text-white transition-colors"
             >
               Support
             </a>
             <Link
               href="/login"
-              className="hidden sm:block rounded-lg bg-brand-jade px-4 py-2 text-sm font-semibold text-white shadow-lg transition-colors hover:bg-brand-teal"
+              className="inline-flex min-h-11 items-center px-1 text-sm font-semibold text-white hover:underline md:px-2"
             >
-              Login
+              Sign in
+            </Link>
+            <Link
+              href={registerHref}
+              className="inline-flex min-h-11 items-center justify-center rounded-lg bg-brand-citrus px-3 py-2 text-xs font-semibold text-brand-evergreen transition-colors hover:bg-white sm:text-sm"
+            >
+              Create free account
             </Link>
             {/* Mobile hamburger menu */}
             <MobileMenu />
@@ -88,21 +92,22 @@ export function CTASection() {
     <section className="relative bg-brand-evergreen px-4 py-20 sm:px-6 lg:px-8 text-white">
       <div className="mx-auto max-w-3xl text-center">
         <h2 className="text-3xl font-bold sm:text-4xl">
-          Ready to run your whole business in one place?
+          Give your business a clearer way to run.
         </h2>
         <p className="mt-4 text-lg text-white/80">
-          Set up your storefront, take payments, manage stock and expenses,
-          recover overdue revenue, and get grounded AI guidance—with buyer
-          protection built in. Free to start, in minutes.
+          Start with an invoice or your online shop. Keep the rest organised as you grow.
         </p>
         <Link
           href={registerHref}
-          className="mt-8 inline-flex items-center justify-center rounded-lg bg-brand-jade px-8 py-4 text-base font-semibold text-white shadow-lg transition-all hover:scale-105 hover:bg-brand-teal"
+          className="mt-6 inline-flex min-h-12 items-center justify-center rounded-lg bg-brand-citrus px-6 py-3 text-base font-semibold text-brand-evergreen transition-colors hover:bg-white"
         >
-          Get Started Free
+          Create free account
         </Link>
-        <p className="mt-6 text-sm text-white/60">
-          ✓ Free to start · ✓ No credit card required
+        <p className="mt-4 text-sm text-white/80">
+          No monthly subscription. Usage fees apply.
+        </p>
+        <p className="mt-4 text-sm text-white/90">
+          Already registered? <Link href="/login" className="font-semibold underline">Sign in</Link>
         </p>
       </div>
     </section>
@@ -129,8 +134,7 @@ export function Footer() {
               <span className="text-lg font-bold text-brand-evergreen">SuoOps</span>
             </div>
             <p className="mt-4 text-sm text-brand-charcoal/70">
-              The commerce operating system for African business — sell, get paid,
-              manage operations, and grow.
+              Invoices, online selling and everyday business management for Nigerian businesses.
             </p>
             {/* Social media links */}
             <div className="mt-5 flex items-center gap-3">
@@ -246,7 +250,7 @@ export function Footer() {
               </li>
               <li>
                 <Link href="/login" className="hover:text-brand-jade transition-colors">
-                  Login
+                  Sign in
                 </Link>
               </li>
             </ul>

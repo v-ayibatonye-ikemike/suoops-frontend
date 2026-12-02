@@ -23,13 +23,19 @@ jobs:
             package-lock.json
             support-suoops/package-lock.json
       - run: npm ci
-      - name: Verify invoice pricing and payment UX
+      - name: Verify acquisition, signup, pricing and payment UX
         run: >-
           npx vitest run
           src/constants/pricing.test.ts
           src/features/invoices/status-map.test.ts
           src/features/invoices/__tests__/invoice-form-messages.test.tsx
           src/features/invoices/__tests__/use-update-invoice-status.test.tsx
+          app/__tests__/page.test.tsx
+          src/components/landing/__tests__/landing-commerce.test.tsx
+          src/components/landing/__tests__/landing-acquisition.test.tsx
+          src/components/__tests__/cookie-consent.test.tsx
+          src/features/auth/__tests__/auth-api.test.ts
+          src/features/auth/__tests__/register-form.test.tsx
       - run: npx tsc --noEmit
       - run: npm ci --prefix support-suoops
       - run: npx --prefix support-suoops tsc --noEmit --project support-suoops/tsconfig.json

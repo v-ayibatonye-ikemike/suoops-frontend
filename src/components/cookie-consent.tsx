@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 const STORAGE_KEY = "suoops_cookie_consent";
@@ -30,6 +31,8 @@ function applyConsent(choice: Choice) {
  */
 export function CookieConsent() {
   const [visible, setVisible] = useState(false);
+  const pathname = usePathname();
+  const isAuthPage = pathname === "/login" || pathname === "/register";
 
   useEffect(() => {
     let stored: string | null = null;
@@ -64,7 +67,7 @@ export function CookieConsent() {
     <div
       role="dialog"
       aria-label="Cookie consent"
-      className="fixed inset-x-0 bottom-0 z-50 p-4 sm:p-6"
+      className={`${isAuthPage ? "relative" : "fixed inset-x-0 bottom-0"} z-50 p-4 sm:p-6`}
     >
       <div className="mx-auto flex max-w-3xl flex-col gap-3 rounded-2xl border border-brand-border bg-white p-4 shadow-card-hover sm:flex-row sm:items-center sm:justify-between sm:gap-4">
         <p className="text-sm text-brand-text">

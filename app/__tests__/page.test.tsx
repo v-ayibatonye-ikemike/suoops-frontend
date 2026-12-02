@@ -9,6 +9,8 @@ vi.mock("@/components/landing/marketplace", () => ({
 }));
 vi.mock("@/components/landing/features", () => ({
   Features: () => <div data-testid="features" />,
+  HowItWorks: () => <div data-testid="how-it-works" />,
+  FAQ: () => <div data-testid="faq" />,
 }));
 vi.mock("@/components/landing/commerce-ai", () => ({
   CommerceAI: () => <div data-testid="commerce-ai" />,
@@ -32,14 +34,19 @@ vi.mock("@/components/landing/layout", () => ({
 import HomePage from "../page";
 
 describe("landing page", () => {
-  it("shows the storefront immediately after navigation", () => {
+  it("leads with merchant value and keeps the page focused", () => {
     render(<HomePage />);
 
     const navigation = screen.getByTestId("navigation");
-    const marketplace = screen.getByTestId("marketplace");
+    const main = screen.getByRole("main");
     const hero = screen.getByTestId("hero");
 
-    expect(navigation.nextElementSibling).toBe(marketplace);
-    expect(marketplace.nextElementSibling).toBe(hero);
+    expect(navigation.nextElementSibling).toBe(main);
+    expect(main.firstElementChild).toBe(hero);
+    expect(screen.queryByTestId("marketplace")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("commerce-ai")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("protection")).not.toBeInTheDocument();
+    expect(Array.from(main.children).map((child) => child.getAttribute("data-testid")))
+      .toEqual(["hero", "features", "how-it-works", "testimonials", "pricing", "faq", "cta"]);
   });
 });
