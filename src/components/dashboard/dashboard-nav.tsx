@@ -191,7 +191,7 @@ export function DashboardNav() {
           <WhatsAppQuickCreate>
             {({ onClick, href, target, rel }) => {
               const cls =
-                "hidden items-center gap-1.5 rounded-lg bg-[#25D366] px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1ebe5a] sm:inline-flex";
+                "hidden items-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-800 sm:inline-flex";
               return href ? (
                 <a href={href} target={target} rel={rel} className={cls} title="Create on WhatsApp">
                   <MessageCircle className="h-4 w-4" />
@@ -219,7 +219,7 @@ export function DashboardNav() {
           <WhatsAppQuickCreate>
             {({ onClick, href, target, rel }) => {
               const cls =
-                "inline-flex items-center justify-center rounded-lg bg-[#25D366] p-2 text-white shadow-sm transition hover:bg-[#1ebe5a] sm:hidden";
+                "inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg bg-emerald-700 p-2 text-white shadow-sm transition hover:bg-emerald-800 sm:hidden";
               return href ? (
                 <a href={href} target={target} rel={rel} aria-label="Create on WhatsApp" className={cls}>
                   <MessageCircle className="h-5 w-5" />

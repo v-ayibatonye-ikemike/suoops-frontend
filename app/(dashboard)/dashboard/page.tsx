@@ -53,7 +53,7 @@ function DashboardHero() {
         <WhatsAppQuickCreate>
           {({ onClick, href, target, rel }) => {
             const cls =
-              "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand-jade px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-jadeHover";
+              "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand-evergreen px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-teal";
             return href ? (
               <a href={href} target={target} rel={rel} className={cls}>
                 <MessageCircle className="h-5 w-5" />

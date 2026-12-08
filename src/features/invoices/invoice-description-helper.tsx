@@ -48,7 +48,7 @@ export function InvoiceDescriptionHelper({ currency, onApply }: Props) {
   }
 
   return (
-    <section aria-labelledby={`${id}-title`} className="space-y-3 rounded-xl border border-brand-border bg-brand-background p-4">
+    <section aria-labelledby={`${id}-title`} className="space-y-3 rounded-xl border border-brand-border bg-brand-background p-4 [overflow-wrap:anywhere]">
       <h3 id={`${id}-title`} className="text-sm font-semibold text-brand-text">Start with a description</h3>
       <p id={`${id}-help`} className="text-xs text-brand-textMuted">
         Try: Invoice Ada, 4 shirts at 6000 each. Draft only; nothing is saved or sent.
