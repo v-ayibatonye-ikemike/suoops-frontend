@@ -13,7 +13,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       <NewInvoiceProvider>
         <div className="min-h-screen bg-brand-background">
           <DashboardNav />
-          {/* WhatsApp number must be verified before ANY dashboard page opens. */}
+          {/* Support remains available while phone verification is incomplete. */}
           <PhoneRequiredGate>
             {children}
             <WebAssistant />

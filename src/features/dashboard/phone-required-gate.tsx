@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { usePathname } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Phone, ArrowRight, Shield } from "lucide-react";
 import { apiClient } from "@/api/client";
@@ -14,13 +15,15 @@ interface UserData {
 }
 
 /**
- * Gate that blocks the dashboard until user has a verified phone number.
+ * Gate that blocks business operations until the user has a verified phone.
+ * Support stays reachable for customers having verification problems.
  * Catches Google OAuth users who signed up without a phone.
  *
  * Returns null if phone is verified (dashboard renders normally).
  * Returns a full-screen prompt if phone is missing or unverified.
  */
 export function PhoneRequiredGate({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
   const [phone, setPhone] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -35,6 +38,10 @@ export function PhoneRequiredGate({ children }: { children: React.ReactNode }) {
     },
     staleTime: 60000,
   });
+
+  if (pathname === "/dashboard/support" || pathname.startsWith("/dashboard/support/")) {
+    return <>{children}</>;
+  }
 
   // Loading state
   if (isLoading) return <>{children}</>;
