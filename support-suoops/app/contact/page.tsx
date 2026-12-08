@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ChevronRight, Send, Mail, MessageCircle, Clock, CheckCircle } from "lucide-react";
 
@@ -24,6 +24,14 @@ export default function ContactPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [error, setError] = useState("");
+  const [ticketId, setTicketId] = useState<number | null>(null);
+
+  useEffect(() => {
+    const reference = new URLSearchParams(window.location.search).get("reference");
+    if (reference && /^(?:WEB|BOT)-\d{1,12}$/.test(reference)) {
+      setFormData((current) => ({ ...current, category: "technical", subject: `Follow-up: ${reference}`, message: `Reference: ${reference}\nWhat I was trying to do:\nWhat happened:\n` }));
+    }
+  }, []);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -41,6 +49,7 @@ export default function ContactPage() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(formData),
+          signal: AbortSignal.timeout(15000),
         }
       );
 
@@ -48,6 +57,11 @@ export default function ContactPage() {
         throw new Error("Failed to submit. Please try again.");
       }
 
+      const receipt = await response.json() as { success?: boolean; ticket_id?: number };
+      if (!receipt.success || !Number.isInteger(receipt.ticket_id)) {
+        throw new Error("Submission was not confirmed. Your details are still here; please retry.");
+      }
+      setTicketId(receipt.ticket_id!);
       setIsSubmitted(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
@@ -64,11 +78,10 @@ export default function ContactPage() {
             <CheckCircle className="h-8 w-8 text-emerald-600" />
           </div>
           <h1 className="text-2xl font-bold text-slate-900 mb-3">
-            Message Sent!
+            Request recorded: #{ticketId}
           </h1>
           <p className="text-slate-600 mb-8">
-            Thank you for contacting us. We&apos;ve received your message and will 
-            respond within 24 hours.
+            Keep this reference. We&apos;ll respond to the email address you provided. Public requests do not appear in private account tickets.
           </p>
           <Link
             href="/"
@@ -98,8 +111,9 @@ export default function ContactPage() {
           </h1>
           <p className="text-lg text-slate-600 max-w-2xl mx-auto">
             Have a question or need help? Fill out the form below and our team 
-            will get back to you as soon as possible.
+            will get back to you as soon as possible. Never include a password, OTP, PIN or card details.
           </p>
+          <a href="https://suoops.com/dashboard/support" className="mt-4 inline-block font-semibold text-emerald-800 underline">Signed in? Use account help &amp; track your tickets</a>
         </div>
 
         <div className="grid lg:grid-cols-3 gap-12">
@@ -107,7 +121,7 @@ export default function ContactPage() {
           <div className="lg:col-span-2">
             <form onSubmit={handleSubmit} className="space-y-6">
               {error && (
-                <div className="rounded-lg bg-red-50 border border-red-200 p-4 text-sm text-red-700">
+                <div role="alert" className="rounded-lg bg-red-50 border border-red-200 p-4 text-sm text-red-700">
                   {error}
                 </div>
               )}

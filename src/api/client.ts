@@ -69,6 +69,13 @@ apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
 apiClient.interceptors.response.use(
   (response: AxiosResponse) => response,
   async (error: AxiosError) => {
+    if (typeof window !== "undefined" && (error.response?.status ?? 0) >= 500 &&
+        !error.config?.url?.startsWith("/support/")) {
+      const body = error.response?.data as { support_reference?: unknown; cid?: unknown } | undefined;
+      const reference = typeof body?.support_reference === "string" ? body.support_reference
+        : typeof body?.cid === "string" ? body.cid : "";
+      window.dispatchEvent(new CustomEvent("suoops:support-error", { detail: reference }));
+    }
     const config = error.config as RetriableRequestConfig | undefined;
     if (
       error.response?.status === 401 &&

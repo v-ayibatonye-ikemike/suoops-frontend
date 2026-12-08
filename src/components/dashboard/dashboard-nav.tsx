@@ -26,6 +26,7 @@ import { apiClient } from "@/api/client";
 import { components } from "@/api/types.generated";
 import { useNewInvoiceDrawer } from "@/features/dashboard/new-invoice-provider";
 import { WhatsAppQuickCreate } from "@/features/dashboard/whatsapp-quick-create";
+import { SupportErrorBanner } from "@/features/support/support-error-banner";
 
 type CurrentUser = components["schemas"]["UserOut"];
 
@@ -113,6 +114,7 @@ export function DashboardNav() {
 
   return (
     <nav className="sticky top-0 z-30 border-b border-brand-teal/30 bg-brand-evergreen text-white shadow-sm">
+      <SupportErrorBanner />
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
         {/* Brand + desktop nav */}
         <div className="flex items-center gap-6">
@@ -274,6 +276,12 @@ export function DashboardNav() {
             )}
           </div>
         </div>
+      </div>
+      <div className="border-t border-white/20 bg-emerald-50 px-4 py-2 text-center">
+        <Link href="/dashboard/support" className="inline-flex min-h-9 items-center rounded-lg px-3 text-sm font-bold text-emerald-950 underline underline-offset-4 focus-visible:outline focus-visible:outline-2">
+          Help &amp; tickets
+        </Link>
+        <span className="ml-2 hidden text-sm text-emerald-900 sm:inline">Ask SuoOps, report a problem, or follow a support request</span>
       </div>
     </nav>
   );

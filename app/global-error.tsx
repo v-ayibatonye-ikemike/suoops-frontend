@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect } from "react";
 import * as Sentry from "@sentry/nextjs";
+import { ErrorSupportNotice } from "@/features/dashboard/error-support-notice";
 
 export default function GlobalError({
   error,
@@ -26,9 +27,9 @@ export default function GlobalError({
             We hit a snag
           </h1>
           <p className="mt-3 text-sm text-white/80">
-            Our team has been notified and is looking into it. You can try
-            again, or head back to the previous screen.
+            Check whether your last action completed before retrying. If you were charged, do not pay again.
           </p>
+          <ErrorSupportNotice error={error} />
           {error.digest && (
             <p className="mt-4 text-xs text-white/60">
               Reference: {error.digest}

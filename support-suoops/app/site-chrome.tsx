@@ -41,10 +41,10 @@ function Header() {
               Sign In
             </Link>
             <Link
-              href="https://suoops.com/register"
+              href="https://suoops.com/dashboard/support"
               className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700"
             >
-              Get Started
+              My tickets
             </Link>
           </div>
         </div>
@@ -77,6 +77,7 @@ function Footer() {
               <li><Link href="/articles" className="text-slate-600 hover:text-emerald-600">Knowledge Base</Link></li>
               <li><Link href="/faq" className="text-slate-600 hover:text-emerald-600">FAQ</Link></li>
               <li><Link href="/contact" className="text-slate-600 hover:text-emerald-600">Contact Us</Link></li>
+              <li><a href="https://suoops.com/dashboard/support" className="text-slate-600 hover:text-emerald-600">My tickets &amp; account help</a></li>
             </ul>
           </div>
 

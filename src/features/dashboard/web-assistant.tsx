@@ -226,6 +226,14 @@ export function WebAssistant() {
             <div className="space-y-3" aria-live="polite">
               <p className="text-sm leading-relaxed text-brand-text">{response.message}</p>
               {response.notice && <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">{response.notice}</p>}
+              {response.sources?.filter((href) => href.startsWith("https://support.suoops.com/articles/")).map((href) => (
+                <a key={href} href={href} target="_blank" rel="noopener noreferrer" className="block text-sm font-semibold text-emerald-800 underline">Read the SuoOps guide</a>
+              ))}
+              {response.support_url === "/dashboard/support" && (
+                <a href="/dashboard/support" className="block rounded-lg bg-emerald-50 p-3 text-sm font-semibold text-emerald-950">
+                  {response.support_reference ? `Open ticket ${response.support_reference}` : "Still stuck? Open Help & tickets"}
+                </a>
+              )}
               {response.ai_assisted && <p className="text-xs text-slate-600">AI-matched to supported SuoOps workflows.</p>}
               <div className="space-y-2">
                 {visibleActions.map((action) => (
