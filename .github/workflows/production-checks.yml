@@ -39,6 +39,7 @@ jobs:
           src/components/landing/__tests__/landing-commerce.test.tsx
           src/components/landing/__tests__/landing-acquisition.test.tsx
           src/components/__tests__/cookie-consent.test.tsx
+          src/components/__tests__/branding-metadata.test.tsx
           src/features/auth/__tests__/auth-api.test.ts
           src/features/auth/__tests__/register-form.test.tsx
           src/features/storefront/__tests__/store-directory.test.tsx

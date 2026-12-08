@@ -11,6 +11,16 @@ import { FAQ, HowItWorks } from "../features";
 import { Pricing } from "../pricing";
 
 describe("merchant acquisition", () => {
+  it("keeps the real logo visible at mobile widths as well as desktop", () => {
+    render(<Navigation />);
+    const logo = within(screen.getByRole("link", { name: "SuoOps home" }))
+      .getByRole("img", { name: "SuoOps" });
+    expect(logo.getAttribute("src")).toContain("icon.png");
+    for (let element: Element | null = logo; element; element = element.parentElement) {
+      expect(element.classList.contains("hidden")).toBe(false);
+    }
+  });
+
   it("preserves referral and campaign attribution on every registration link", () => {
     render(<><Navigation /><Hero onWatchDemo={vi.fn()} /><CTASection /></>);
 

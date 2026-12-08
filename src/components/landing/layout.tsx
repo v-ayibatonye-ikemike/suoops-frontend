@@ -20,13 +20,13 @@ function NavigationContent() {
         <div className="flex h-16 items-center justify-between">
           <div className="flex items-center gap-6">
             <Link href="/" aria-label="SuoOps home" className="flex shrink-0 items-center gap-2">
-            <div className="hidden h-10 w-10 items-center justify-center rounded-xl bg-white/10 shadow-lg ring-1 ring-white/20 sm:flex">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl sm:h-10 sm:w-10">
               <Image
                 src="/icon.png"
                 alt="SuoOps"
                 width={40}
                 height={40}
-                className="h-8 w-8 object-contain"
+                className="h-full w-full object-contain"
                 priority
               />
             </div>
