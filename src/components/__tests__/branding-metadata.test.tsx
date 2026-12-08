@@ -17,9 +17,14 @@ vi.mock("@/features/auth/auth-provider", () => ({
 }));
 vi.mock("@/components/cookie-consent", () => ({ CookieConsent: () => null }));
 vi.mock("react-hot-toast", () => ({ Toaster: () => null }));
+vi.mock("next/navigation", () => ({
+  permanentRedirect: vi.fn(() => { throw new Error("NEXT_REDIRECT"); }),
+}));
 
+import { permanentRedirect } from "next/navigation";
 import RootLayout, { metadata } from "../../../app/layout";
 import manifest from "../../../app/manifest";
+import { GET as redirectSocialImage } from "../../../app/opengraph-image/route";
 
 function asset(name: string) {
   return readFileSync(resolve(process.cwd(), "app", name));
@@ -63,4 +68,9 @@ it("ships a conventional favicon and declares the actual app icon dimensions", (
     const png = asset(icon.src.replace("/", ""));
     expect(icon.sizes).toBe(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`);
   }
+});
+
+it("preserves old social image URLs through an application-level permanent redirect", () => {
+  expect(() => redirectSocialImage()).toThrow("NEXT_REDIRECT");
+  expect(permanentRedirect).toHaveBeenCalledWith("/opengraph-image.png");
 });

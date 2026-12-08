@@ -3,13 +3,6 @@ import { withSentryConfig } from "@sentry/nextjs/config";
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  async redirects() {
-    return [{
-      source: "/opengraph-image",
-      destination: "/opengraph-image.png",
-      permanent: true,
-    }];
-  },
   experimental: {
     serverActions: {
       bodySizeLimit: '1mb'
