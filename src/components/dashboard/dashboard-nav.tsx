@@ -10,12 +10,14 @@ import {
   FileText,
   HandCoins,
   Landmark,
+  LifeBuoy,
   LogOut,
   MessageCircle,
   Package,
   Plus,
   Receipt,
   Settings as SettingsIcon,
+  Store,
   TrendingUp,
   User as UserIcon,
   Wallet,
@@ -44,6 +46,7 @@ const allNavItems: NavItem[] = [
   { href: "/dashboard/analytics", label: "Insights", Icon: BarChart3, gate: "CASH_DASHBOARD" },
   { href: "/dashboard/expenses", label: "Expenses", Icon: Receipt, gate: null },
   { href: "/dashboard/tax", label: "Tax", Icon: Landmark, gate: "TAX_REPORTS" },
+  { href: "/dashboard/settings#storefront", label: "Storefront", Icon: Store, gate: null },
   { href: "/dashboard/earnings", label: "Earnings", Icon: TrendingUp, gate: "INFLUENCER" },
   { href: "/dashboard/settings", label: "Settings", Icon: SettingsIcon, gate: null },
 ];
@@ -54,6 +57,7 @@ export function DashboardNav() {
   const newInvoice = useNewInvoiceDrawer();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const moreRef = useRef<HTMLDetailsElement>(null);
 
   const { data: user } = useQuery<CurrentUser>({
     queryKey: ["currentUser"],
@@ -66,14 +70,22 @@ export function DashboardNav() {
 
   // Close menu on outside click or Escape
   useEffect(() => {
-    if (!menuOpen) return;
     function onClick(e: MouseEvent) {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
         setMenuOpen(false);
       }
+      if (moreRef.current && !moreRef.current.contains(e.target as Node)) {
+        moreRef.current.open = false;
+      }
     }
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") setMenuOpen(false);
+      if (e.key === "Escape") {
+        setMenuOpen(false);
+        if (moreRef.current?.open) {
+          moreRef.current.open = false;
+          moreRef.current.querySelector("summary")?.focus();
+        }
+      }
     }
     document.addEventListener("mousedown", onClick);
     document.addEventListener("keydown", onKey);
@@ -81,11 +93,12 @@ export function DashboardNav() {
       document.removeEventListener("mousedown", onClick);
       document.removeEventListener("keydown", onKey);
     };
-  }, [menuOpen]);
+  }, []);
 
   // Close menu when route changes
   useEffect(() => {
     setMenuOpen(false);
+    if (moreRef.current) moreRef.current.open = false;
   }, [pathname]);
 
   // Global ⌘N / Ctrl+N → open new invoice drawer (Mac & Windows users alike)
@@ -115,10 +128,10 @@ export function DashboardNav() {
   return (
     <nav className="sticky top-0 z-30 border-b border-brand-teal/30 bg-brand-evergreen text-white shadow-sm">
       <SupportErrorBanner />
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3 sm:px-6 lg:px-8">
         {/* Brand + desktop nav */}
-        <div className="flex items-center gap-6">
-          <Link href="/dashboard" className="flex shrink-0 items-center gap-2">
+        <div className="flex min-w-0 items-center gap-3">
+          <Link href="/dashboard" aria-label="SuoOps dashboard" className="flex shrink-0 items-center gap-2">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white shadow-lg">
               <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5">
                 <path
@@ -130,21 +143,21 @@ export function DashboardNav() {
                 <path d="M16 4v4M8 4v4" stroke="#2e7d4e" strokeWidth="2" strokeLinecap="round" />
               </svg>
             </div>
-            <span className="text-lg font-semibold tracking-tight sm:text-xl">SuoOps</span>
+            <span className="hidden text-lg font-semibold tracking-tight min-[360px]:inline">SuoOps</span>
           </Link>
 
           {/* Desktop tabs — hidden on small screens (mobile uses bottom bar) */}
           <div className="hidden items-center gap-1 md:flex">
-            {navItems.map(({ href, label, Icon }) => {
+            {navItems.slice(0, 3).map(({ href, label, Icon }) => {
               const active = isActive(href);
               return (
                 <Link
                   key={href}
                   href={href}
                   aria-current={active ? "page" : undefined}
-                  className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition ${
+                  className={`flex items-center gap-1.5 rounded-lg px-2 py-2 text-sm font-medium transition ${
                     active
-                      ? "bg-brand-jade text-white shadow-sm"
+                      ? "bg-brand-teal text-white shadow-sm"
                       : "text-white/75 hover:bg-white/10 hover:text-white"
                   }`}
                 >
@@ -153,24 +166,43 @@ export function DashboardNav() {
                 </Link>
               );
             })}
+            <details ref={moreRef} className="relative">
+              <summary className="cursor-pointer rounded-lg px-2 py-2 text-sm font-medium text-white/90">
+                More
+              </summary>
+              <div className="absolute left-0 z-50 mt-2 w-52 rounded-xl border border-slate-200 bg-white p-2 text-slate-800 shadow-xl">
+                {navItems.slice(3).map(({ href, label, Icon }) => (
+                  <Link key={href} href={href} aria-current={isActive(href) ? "page" : undefined}
+                    className="flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-slate-100">
+                    <Icon className="h-4 w-4" aria-hidden />
+                    {label}
+                  </Link>
+                ))}
+              </div>
+            </details>
           </div>
         </div>
 
         {/* Right cluster: WhatsApp primary CTA + web fallback + profile */}
         <div className="flex items-center gap-2">
+          <Link href="/dashboard/support" aria-label="Help & tickets"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-white hover:bg-white/10 focus-visible:outline focus-visible:outline-2">
+            <LifeBuoy className="h-4 w-4" aria-hidden />
+            Help
+          </Link>
           <WhatsAppQuickCreate>
             {({ onClick, href, target, rel }) => {
               const cls =
-                "hidden items-center gap-1.5 rounded-lg bg-[#25D366] px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1ebe5a] sm:inline-flex";
+                "hidden items-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-800 sm:inline-flex";
               return href ? (
                 <a href={href} target={target} rel={rel} className={cls} title="Create on WhatsApp">
                   <MessageCircle className="h-4 w-4" />
-                  <span>Create on WhatsApp</span>
+                  <span className="hidden xl:inline">WhatsApp</span>
                 </a>
               ) : (
                 <button type="button" onClick={onClick} className={cls} title="Create on WhatsApp">
                   <MessageCircle className="h-4 w-4" />
-                  <span>Create on WhatsApp</span>
+                  <span className="hidden xl:inline">WhatsApp</span>
                 </button>
               );
             }}
@@ -183,13 +215,13 @@ export function DashboardNav() {
             aria-label="Create with web form"
           >
             <Plus className="h-4 w-4" />
-            <span>Web</span>
+            <span className="hidden lg:inline">New invoice</span>
           </button>
           {/* Mobile: icon-only WhatsApp; the bottom bar's "+" handles the chooser */}
           <WhatsAppQuickCreate>
             {({ onClick, href, target, rel }) => {
               const cls =
-                "inline-flex items-center justify-center rounded-lg bg-[#25D366] p-2 text-white shadow-sm transition hover:bg-[#1ebe5a] sm:hidden";
+                "inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg bg-emerald-700 p-2 text-white shadow-sm transition hover:bg-emerald-800 sm:hidden";
               return href ? (
                 <a href={href} target={target} rel={rel} aria-label="Create on WhatsApp" className={cls}>
                   <MessageCircle className="h-5 w-5" />
@@ -218,7 +250,7 @@ export function DashboardNav() {
               <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-jade text-xs font-bold uppercase">
                 {initial}
               </span>
-              <span className="hidden max-w-[140px] truncate sm:inline">
+              <span className="hidden max-w-24 truncate xl:inline">
                 {user?.name || "Account"}
               </span>
               <ChevronDown className={`h-4 w-4 transition-transform ${menuOpen ? "rotate-180" : ""}`} />
@@ -276,12 +308,6 @@ export function DashboardNav() {
             )}
           </div>
         </div>
-      </div>
-      <div className="border-t border-white/20 bg-emerald-50 px-4 py-2 text-center">
-        <Link href="/dashboard/support" className="inline-flex min-h-9 items-center rounded-lg px-3 text-sm font-bold text-emerald-950 underline underline-offset-4 focus-visible:outline focus-visible:outline-2">
-          Help &amp; tickets
-        </Link>
-        <span className="ml-2 hidden text-sm text-emerald-900 sm:inline">Ask SuoOps, report a problem, or follow a support request</span>
       </div>
     </nav>
   );

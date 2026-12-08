@@ -64,7 +64,7 @@ export default function TaxProfileSettings() {
   const [withholdingVat, setWithholdingVat] = useState(false);
   const [rcNumber, setRcNumber] = useState("");
 
-  const { data: profile, isLoading } = useQuery<TaxProfileData>({
+  const { data: profile, isLoading, error, refetch, isFetching } = useQuery<TaxProfileData>({
     queryKey: ["taxProfile"],
     queryFn: async () => (await apiClient.get("/tax/profile")).data,
   });
@@ -156,6 +156,13 @@ export default function TaxProfileSettings() {
       </Card>
     );
   }
+
+  if (error || !profile) return (
+    <Card className="mb-6"><CardContent className="p-6">
+      <p role="alert" className="text-sm text-red-800">Could not load your tax profile. Your registration status is not confirmed.</p>
+      <button type="button" disabled={isFetching} onClick={() => void refetch()} className="min-h-11 text-sm font-semibold text-brand-teal underline">Retry tax profile</button>
+    </CardContent></Card>
+  );
 
   const isVatEnabled = vatStatus === "registered";
   const hasChanges =

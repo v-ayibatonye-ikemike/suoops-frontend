@@ -46,6 +46,7 @@ export function PaymentsStorefrontSection() {
   const queryClient = useQueryClient();
   const [copied, setCopied] = useState(false);
   const [showQr, setShowQr] = useState(false);
+  const [showAdvice, setShowAdvice] = useState(false);
 
   const storefront = useQuery({
     queryKey: ["storefrontStatus"],
@@ -247,8 +248,22 @@ export function PaymentsStorefrontSection() {
     if (await copyText(link)) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
+    } else {
+      toast.error("Could not copy the link. Select and copy the store link instead.");
     }
   };
+
+  if (storefront.isLoading || bankDetails.isLoading) return (
+    <div id="storefront" role="status" className="rounded-xl bg-white p-6 text-brand-textMuted">Loading storefront & payment settings...</div>
+  );
+  if (storefront.isError || bankDetails.isError) return (
+    <div id="online-payments" className="rounded-xl bg-white p-6">
+      <p id="storefront" role="alert" className="text-sm text-red-800">Could not load storefront & payment settings. Their status is not confirmed.</p>
+      <button type="button" disabled={storefront.isFetching || bankDetails.isFetching}
+        onClick={() => { void storefront.refetch(); void bankDetails.refetch(); }}
+        className="mt-3 min-h-11 text-sm font-semibold text-brand-teal underline">Retry storefront settings</button>
+    </div>
+  );
 
   return (
     <div className="space-y-6">
@@ -346,7 +361,9 @@ export function PaymentsStorefrontSection() {
           Instagram, or your bio.
         </p>
 
-        <StorefrontSetupGuide
+        <details open={!storeEnabled || !hasLogo || !savedDetailsComplete || !hasListableProduct || !payEnabled} className="mt-3 rounded-lg border border-brand-border p-3">
+          <summary className="cursor-pointer text-sm font-semibold text-brand-text">Storefront setup checklist</summary>
+          <StorefrontSetupGuide
           storeEnabled={storeEnabled}
           hasLogo={hasLogo}
           detailsComplete={savedDetailsComplete}
@@ -359,13 +376,17 @@ export function PaymentsStorefrontSection() {
           onEnableStore={() => enableShop.mutate()}
           onEnablePayments={() => enablePayments.mutate()}
         />
+        </details>
 
-        {storeEnabled && <StorefrontAdviser />}
+        {storeEnabled && <details onToggle={(event) => setShowAdvice(event.currentTarget.open)} className="mt-3 rounded-lg border border-brand-border p-3">
+          <summary className="cursor-pointer text-sm font-semibold text-brand-text">Storefront insights & improvement tips</summary>
+          {showAdvice && <div className="mt-3"><StorefrontAdviser /></div>}
+        </details>}
 
         {storeEnabled && link ? (
           <div className="mt-3 space-y-2">
-            <div className="flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2">
-              <span className="flex-1 truncate text-sm text-brand-text">{link}</span>
+            <div className="flex flex-wrap items-center gap-2 rounded-lg bg-slate-50 px-3 py-2">
+              <span className="min-w-0 flex-1 basis-full truncate text-sm text-brand-text sm:basis-auto">{link}</span>
               <button
                 type="button"
                 onClick={copyLink}
@@ -595,6 +616,7 @@ export function PaymentsStorefrontSection() {
               <button
                 type="button"
                 role="switch"
+                aria-label="Feature my products on SuoOps social media"
                 aria-checked={Boolean(storefront.data?.social_promotion_opt_in)}
                 onClick={() =>
                   toggleSocialPromotion.mutate(!storefront.data?.social_promotion_opt_in)

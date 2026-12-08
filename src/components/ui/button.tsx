@@ -7,13 +7,13 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className = "", variant = "primary", size = "md", children, ...props }, ref) => {
-    const baseStyles = "inline-flex items-center justify-center rounded-lg font-bold uppercase tracking-wide transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-jade focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed";
+    const baseStyles = "inline-flex min-h-11 items-center justify-center rounded-lg font-semibold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-jade focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed";
     
     const variants = {
-      primary: "bg-brand-jade text-white hover:bg-brand-jadeHover shadow-md",
-      secondary: "border border-brand-jade bg-brand-jade text-white hover:bg-brand-jadeHover shadow-sm",
+      primary: "bg-brand-evergreen text-white hover:bg-brand-teal shadow-md",
+      secondary: "border border-brand-teal bg-brand-teal text-white hover:bg-brand-evergreen shadow-sm",
       outline: "border border-brand-jade bg-brand-jade/10 text-brand-evergreen hover:bg-brand-jade/20",
-      ghost: "border border-brand-jade/60 bg-brand-jade/15 text-brand-evergreen hover:bg-brand-jade hover:text-white",
+      ghost: "border border-brand-jade/60 bg-brand-jade/15 text-brand-evergreen hover:bg-brand-teal hover:text-white",
       danger: "bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-600",
     };
     

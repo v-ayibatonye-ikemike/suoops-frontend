@@ -8,12 +8,12 @@ import { CategoryQrModal } from "./category-qr-modal";
 import type { ProductCategory } from "./types";
 import { toast } from "react-hot-toast";
 
-export function CategoryManager() {
+export function CategoryManager({ canEdit = true }: { canEdit?: boolean }) {
   const [showForm, setShowForm] = useState(false);
   const [editingCategory, setEditingCategory] = useState<ProductCategory | null>(null);
   const [qrCategory, setQrCategory] = useState<ProductCategory | null>(null);
   
-  const { data: categories, isLoading } = useCategories(false);
+  const { data: categories, isLoading, error, refetch, isFetching } = useCategories(false);
   const deleteCategory = useDeleteCategory();
 
   const handleEdit = (category: ProductCategory) => {
@@ -56,11 +56,18 @@ export function CategoryManager() {
     );
   }
 
+  if (error) return (
+    <div className="rounded-xl bg-red-50 p-4">
+      <p role="alert" className="text-sm text-red-800">Could not load product categories.</p>
+      <button type="button" disabled={isFetching} onClick={() => void refetch()} className="min-h-11 text-sm font-semibold text-brand-teal underline">Retry categories</button>
+    </div>
+  );
+
   return (
     <>
       <div className="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 border-b border-gray-200 dark:border-gray-700">
           <div>
             <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
               Product Categories
@@ -69,7 +76,7 @@ export function CategoryManager() {
               Organize your products into categories
             </p>
           </div>
-          <button
+          {canEdit && <button
             onClick={() => {
               setEditingCategory(null);
               setShowForm(true);
@@ -78,7 +85,7 @@ export function CategoryManager() {
           >
             <Plus className="h-4 w-4" />
             Add Category
-          </button>
+          </button>}
         </div>
 
         {/* Category List */}
@@ -91,13 +98,13 @@ export function CategoryManager() {
               <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
                 No categories yet. Create one to organize your products.
               </p>
-              <button
+              {canEdit && <button
                 onClick={() => setShowForm(true)}
                 className="inline-flex items-center gap-2 rounded-lg bg-brand-jade px-4 py-2 text-sm font-semibold text-white hover:bg-brand-jade/90 transition-colors"
               >
                 <Plus className="h-4 w-4" />
                 Add First Category
-              </button>
+              </button>}
             </div>
           ) : (
             <div className="grid gap-3">
@@ -135,7 +142,7 @@ export function CategoryManager() {
                     >
                       <QrCode className="h-4 w-4" />
                     </button>
-                    <button
+                    {canEdit && <><button
                       onClick={() => handleEdit(category)}
                       className="p-1.5 rounded-lg text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
                       title="Edit category"
@@ -149,7 +156,7 @@ export function CategoryManager() {
                       title="Delete category"
                     >
                       <Trash2 className="h-4 w-4" />
-                    </button>
+                    </button></>}
                   </div>
                 </div>
               ))}

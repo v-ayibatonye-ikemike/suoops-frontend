@@ -5,11 +5,14 @@ import { InvoiceCreateForm } from "../invoice-create-form";
 import type { InvoiceCreatePayload } from "../use-create-invoice";
 import { NewInvoiceProvider, useNewInvoiceDrawer } from "@/features/dashboard/new-invoice-provider";
 import type { AssistantInvoiceDraft } from "@/api/web-assistant";
+import type { InterpretedInvoice } from "../invoice-interpretation";
 
-const { mutateAsync } = vi.hoisted(() => ({
+const { mutateAsync, interpretInvoice } = vi.hoisted(() => ({
   mutateAsync: vi.fn<(payload: InvoiceCreatePayload) => Promise<{ pdf_url: null }>>(),
+  interpretInvoice: vi.fn(),
 }));
 
+vi.mock("../invoice-interpretation", () => ({ interpretInvoice }));
 vi.mock("../use-create-invoice", () => ({
   useCreateInvoice: () => ({ mutateAsync, isPending: false }),
 }));
@@ -45,13 +48,114 @@ const assistantDraft: AssistantInvoiceDraft = {
   lines: [{ description: "Design", quantity: 1, unit_price: 50000 }],
 };
 
+const interpretedDraft: InterpretedInvoice = {
+  draft: {
+    customer_name: "Ada",
+    customer_phone: "+2348162088344",
+    customer_email: "ada@example.test",
+    currency: "NGN",
+    due_date: "2027-01-15",
+    lines: [{ description: "Shirts", quantity: 4, unit_price: "1500.25", line_total: "6001.00" }],
+    total: "6001.00",
+  },
+  ambiguities: [],
+  missing_fields: [],
+  guidance: ["Review before creating. Nothing saved or sent."],
+};
+
+async function prepareDescription() {
+  fireEvent.change(screen.getByRole("textbox", { name: "Invoice description" }), {
+    target: { value: "Invoice Ada, 4 shirts for 6001" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Prepare draft" }));
+  await screen.findByText("Draft total: NGN 6001.00");
+}
+
+describe("Described invoice integration", () => {
+  beforeEach(() => {
+    mutateAsync.mockReset().mockResolvedValue({ pdf_url: null });
+    interpretInvoice.mockReset().mockResolvedValue(interpretedDraft);
+  });
+
+  it("prefills empty native fields and submits only the normal reviewed form", async () => {
+    render(<InvoiceCreateForm />);
+    await prepareDescription();
+    expect(mutateAsync).not.toHaveBeenCalled();
+    expect(screen.getByRole("textbox", { name: "Customer name" })).toHaveValue("");
+    fireEvent.click(screen.getByRole("button", { name: "Use draft in empty fields" }));
+    expect(screen.getByRole("textbox", { name: "Customer name" })).toHaveValue("Ada");
+    expect(screen.getByRole("textbox", { name: "Customer phone" })).toHaveValue("+2348162088344");
+    expect(screen.getByRole("textbox", { name: "Customer email" })).toHaveValue("ada@example.test");
+    expect(screen.getByRole("textbox", { name: "Description" })).toHaveValue("Shirts");
+    expect(screen.getByRole("spinbutton", { name: "Qty" })).toHaveValue(4);
+    expect(screen.getByRole("spinbutton", { name: "Unit Price (₦)" })).toHaveValue(1500.25);
+    expect(mutateAsync).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByRole("textbox", { name: "Description" }), { target: { value: "Reviewed shirts" } });
+    submit();
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalledOnce());
+    expect(mutateAsync.mock.calls[0][0]).toMatchObject({
+      customer_name: "Ada",
+      due_date: "2027-01-15",
+      amount: 6001,
+      lines: [{ description: "Reviewed shirts", quantity: 4, unit_price: 1500.25 }],
+    });
+    expect(screen.getByRole("textbox", { name: "Invoice description" })).toHaveValue("");
+    expect(screen.queryByText("Draft total: NGN 6001.00")).not.toBeInTheDocument();
+  });
+
+  it("preserves edits made while interpretation is pending, including complete manual item rows", async () => {
+    let resolve!: (draft: InterpretedInvoice) => void;
+    interpretInvoice.mockReturnValue(new Promise<InterpretedInvoice>((done) => { resolve = done; }));
+    setup();
+    fireEvent.change(screen.getByRole("textbox", { name: "Invoice description" }), {
+      target: { value: "Invoice Ada 4 shirts for 6001" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Prepare draft" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Customer name" }), { target: { value: "Manual buyer" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Customer phone" }), { target: { value: "08012345678" } });
+    line(0, "Manual item", "1250", "2");
+    await act(async () => resolve(interpretedDraft));
+    fireEvent.click(screen.getByRole("button", { name: "Use draft in empty fields" }));
+    expect(screen.getByRole("textbox", { name: "Customer name" })).toHaveValue("Manual buyer");
+    expect(screen.getByRole("textbox", { name: "Customer phone" })).toHaveValue("08012345678");
+    expect(screen.getByRole("textbox", { name: "Customer email" })).toHaveValue("ada@example.test");
+    expect(screen.getByRole("textbox", { name: "Description" })).toHaveValue("Manual item");
+    expect(screen.getByRole("spinbutton", { name: "Qty" })).toHaveValue(2);
+    expect(screen.getByRole("spinbutton", { name: "Unit Price (₦)" })).toHaveValue(1250);
+    expect(mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("keeps existing details when the interpretation is partial and still requires normal validation", async () => {
+    interpretInvoice.mockResolvedValue({
+      ...interpretedDraft,
+      draft: {
+        ...interpretedDraft.draft,
+        customer_name: null, customer_phone: null, customer_email: null, due_date: null,
+        lines: [{ description: "Shirts", quantity: 4, unit_price: null, line_total: null }],
+        total: null,
+      },
+      missing_fields: ["customer_name", "lines.0.unit_price"],
+    });
+    setup();
+    fireEvent.change(screen.getByRole("textbox", { name: "Invoice description" }), { target: { value: "4 shirts" } });
+    fireEvent.click(screen.getByRole("button", { name: "Prepare draft" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Use draft in empty fields" }));
+    expect(screen.getByRole("textbox", { name: "Customer name" })).toHaveValue("  Buyer  ");
+    expect(screen.getByRole("textbox", { name: "Description" })).toHaveValue("Shirts");
+    expect(screen.getByRole("spinbutton", { name: "Unit Price (₦)" })).toHaveValue(0);
+    submit();
+    expect(mutateAsync).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert")).toHaveTextContent(/price must be greater than 0/);
+  });
+});
+
 describe("Assistant invoice drawer integration", () => {
-  beforeEach(() => mutateAsync.mockClear());
+  beforeEach(() => { mutateAsync.mockClear(); });
 
   it("reviews assistant details without submitting, protects edits and clears the next normal form", () => {
     render(<NewInvoiceProvider><InvoiceActions /></NewInvoiceProvider>);
     act(() => { invoiceDrawer.openDraft(assistantDraft); });
-    expect(screen.getAllByRole("textbox")[0]).toHaveValue("Ada");
+    expect(screen.getByRole("textbox", { name: "Customer name" })).toHaveValue("Ada");
     expect(screen.getByPlaceholderText("0.00")).toHaveValue(50000);
     expect(screen.queryByText("WhatsApp shortcut")).not.toBeInTheDocument();
     expect(screen.queryByText("WhatsApp form tip")).not.toBeInTheDocument();
@@ -59,15 +163,15 @@ describe("Assistant invoice drawer integration", () => {
     expect(mutateAsync).not.toHaveBeenCalled();
     expect(document.body.style.overflow).toBe("hidden");
 
-    fireEvent.change(screen.getAllByRole("textbox")[0], { target: { value: "Reviewed Ada" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Customer name" }), { target: { value: "Reviewed Ada" } });
     act(() => { expect(invoiceDrawer.openDraft({ ...assistantDraft, customer_name: "Other" })).toBe(false); });
-    expect(screen.getAllByRole("textbox")[0]).toHaveValue("Reviewed Ada");
+    expect(screen.getByRole("textbox", { name: "Customer name" })).toHaveValue("Reviewed Ada");
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(document.body.style.overflow).not.toBe("hidden");
     fireEvent.click(screen.getByRole("button", { name: "New invoice" }));
-    expect(screen.getAllByRole("textbox")[0]).toHaveValue("");
+    expect(screen.getByRole("textbox", { name: "Customer name" })).toHaveValue("");
     expect(screen.getByText("WhatsApp shortcut")).toBeVisible();
-    expect(screen.getByText("WhatsApp form tip")).toBeVisible();
+    expect(screen.queryByText("WhatsApp form tip")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Walk-in sale (paid)" })).toBeVisible();
     expect(mutateAsync).not.toHaveBeenCalled();
   });
@@ -80,14 +184,14 @@ describe("Assistant invoice drawer integration", () => {
       accepted.push(invoiceDrawer.openDraft({ ...assistantDraft, customer_name: "Other" }));
     });
     expect(accepted).toEqual([true, false]);
-    expect(screen.getAllByRole("textbox")[0]).toHaveValue("Ada");
+    expect(screen.getByRole("textbox", { name: "Customer name" })).toHaveValue("Ada");
     expect(mutateAsync).not.toHaveBeenCalled();
   });
 });
 
 function setup() {
   render(<InvoiceCreateForm />);
-  fireEvent.change(screen.getAllByRole("textbox")[0], { target: { value: "  Buyer  " } });
+  fireEvent.change(screen.getByRole("textbox", { name: "Customer name" }), { target: { value: "  Buyer  " } });
 }
 
 function line(index: number, description: string, price: string, quantity = "1") {
@@ -161,7 +265,7 @@ describe("Invoice creation line consistency", () => {
   it("rejects whitespace-only customer names", () => {
     setup();
     line(0, "Design", "100");
-    fireEvent.change(screen.getAllByRole("textbox")[0], { target: { value: "   " } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Customer name" }), { target: { value: "   " } });
     submit();
     expect(mutateAsync).not.toHaveBeenCalled();
     expect(screen.getByText(/Customer name.*required/)).toBeVisible();
@@ -196,7 +300,7 @@ describe("Invoice creation line consistency", () => {
     }} />);
     expect(screen.getByRole("textbox", { name: "Customer name" })).toHaveValue("Ada");
     expect(screen.getByRole("spinbutton", { name: "Unit Price ($)" })).toHaveValue(25.5);
-    expect(screen.getByRole("status")).toHaveTextContent("No invoice has been saved or sent");
+    expect(screen.getByRole("status")).toHaveTextContent("Nothing has been saved or sent");
     expect(mutateAsync).not.toHaveBeenCalled();
     line(0, "Reviewed design", "26.75");
     submit();

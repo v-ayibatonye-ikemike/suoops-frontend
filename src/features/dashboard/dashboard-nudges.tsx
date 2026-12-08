@@ -6,7 +6,6 @@ import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/api/client";
 import { isDismissed } from "@/lib/dismissals";
 
-import { FeatureDiscoveryTips } from "./feature-discovery-tips";
 import { LowBalanceBanner } from "./low-balance-banner";
 
 interface UserData {
@@ -21,12 +20,8 @@ interface UserData {
  * exactly one — the highest-priority one that still applies and hasn't
  * been dismissed within its TTL window.
  *
- * Activation tasks live in ActivationJourney. This coordinator is reserved
- * for unrelated operational alerts and lightweight feature discovery.
- *
- * The referral banner is rendered separately on the dashboard so every
- * user always sees the earn-cash opportunity, not just those past the
- * activation funnel.
+ * Activation tasks live in ActivationJourney. Only operational alerts belong
+ * above invoices; feature discovery must not displace the customer's work.
  */
 export function DashboardNudges() {
   const [hydrated, setHydrated] = useState(false);
@@ -56,6 +51,5 @@ export function DashboardNudges() {
     return <LowBalanceBanner />;
   }
 
-  // Feature tip — last priority, exploratory.
-  return <FeatureDiscoveryTips />;
+  return null;
 }

@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { getTopCustomers } from "@/api/analytics";
+import { QueryError } from "@/components/common/query-error";
 
 interface TopCustomersCardProps {
   period: "7d" | "30d" | "90d" | "1y" | "all";
@@ -7,7 +8,7 @@ interface TopCustomersCardProps {
 }
 
 export function TopCustomersCard({ period, currency }: TopCustomersCardProps) {
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, error, refetch, isFetching } = useQuery({
     queryKey: ["topCustomers", period, currency],
     queryFn: () => getTopCustomers(period, 10, currency),
     staleTime: 60000,
@@ -38,7 +39,7 @@ export function TopCustomersCard({ period, currency }: TopCustomersCardProps) {
         </span>
       </div>
 
-      {isLoading ? (
+      {error ? <QueryError message="Could not load top customers." onRetry={() => void refetch()} retrying={isFetching} /> : isLoading ? (
         <div className="space-y-3">
           {[...Array(5)].map((_, i) => (
             <div key={i} className="animate-pulse flex items-center gap-3">

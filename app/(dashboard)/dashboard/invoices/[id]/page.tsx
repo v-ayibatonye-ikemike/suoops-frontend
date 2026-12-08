@@ -14,7 +14,7 @@ export default function InvoiceDetailPage() {
         {/* Header with back button */}
         <div className="mb-6">
           <Link
-            href="/dashboard"
+            href="/dashboard/invoices"
             className="inline-flex items-center gap-2 text-sm font-medium text-brand-textMuted hover:text-brand-text transition"
           >
             <svg
@@ -30,12 +30,12 @@ export default function InvoiceDetailPage() {
                 d="M15 19l-7-7 7-7"
               />
             </svg>
-            Back to Dashboard
+            Back to invoices
           </Link>
-          <h1 className="mt-3 text-2xl font-bold text-white sm:text-3xl">
+          <h1 className="mt-3 text-2xl font-bold text-brand-text sm:text-3xl">
             Invoice Details
           </h1>
-          <p className="mt-1 text-sm text-brand-mint">
+          <p className="mt-1 text-sm text-brand-textMuted">
             Review and manage this invoice
           </p>
         </div>

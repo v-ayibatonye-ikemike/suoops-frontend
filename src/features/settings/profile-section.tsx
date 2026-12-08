@@ -61,20 +61,21 @@ export function ProfileSection({ currentName }: ProfileSectionProps) {
 
   return (
     <div>
-      <label className="block text-sm font-medium text-brand-textMuted mb-1.5">
+      <label htmlFor="profile-full-name" className="block text-sm font-medium text-brand-textMuted mb-1.5">
         Full Name
       </label>
       
       {isEditing ? (
         <div className="flex items-center gap-2">
           <input
+            id="profile-full-name"
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder="Enter your name"
             disabled={updateMutation.isPending}
-            className="flex-1 rounded-lg border border-brand-border/60 bg-brand-bg px-3 py-2 text-sm text-brand-text placeholder:text-brand-textMuted focus:border-brand-accent focus:outline-none focus:ring-1 focus:ring-brand-accent disabled:opacity-50"
+            className="min-w-0 flex-1 rounded-lg border border-brand-border/60 bg-brand-card px-3 py-2 text-sm text-brand-text placeholder:text-brand-textMuted focus:border-brand-accent focus:outline-none focus:ring-1 focus:ring-brand-accent disabled:opacity-50"
             autoFocus
           />
           
@@ -107,7 +108,7 @@ export function ProfileSection({ currentName }: ProfileSectionProps) {
           </div>
           
           <button
-            onClick={() => setIsEditing(true)}
+            onClick={() => { setName(currentName || ""); setIsEditing(true); }}
             className="rounded-lg border border-brand-border/60 bg-brand-card px-3 py-2 text-sm font-medium text-brand-textMuted transition hover:bg-brand-border/20 hover:text-brand-text"
             title="Edit name"
           >

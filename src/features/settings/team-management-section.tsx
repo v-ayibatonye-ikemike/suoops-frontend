@@ -70,10 +70,12 @@ export function TeamManagementSection() {
   const [inviting, setInviting] = useState(false);
   const [teamName, setTeamName] = useState("");
   const [creating, setCreating] = useState(false);
+  const [loadError, setLoadError] = useState(false);
 
   const loadTeamData = useCallback(async () => {
     try {
       setLoading(true);
+      setLoadError(false);
       const [roleData, teamData] = await Promise.all([
         getTeamRole(),
         getTeam(),
@@ -82,6 +84,7 @@ export function TeamManagementSection() {
       setTeam(teamData);
     } catch (error) {
       console.error("Failed to load team data:", error);
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -170,6 +173,13 @@ export function TeamManagementSection() {
         </CardContent>
       </Card>
     );
+  }
+
+  if (loadError) {
+    return <Card><CardContent className="p-6">
+      <p role="alert" className="text-sm text-red-800">Could not load your team. Team permissions have not been confirmed.</p>
+      <Button variant="outline" className="mt-3" onClick={() => void loadTeamData()}>Retry team</Button>
+    </CardContent></Card>;
   }
 
   // If user is a member (not admin), show limited view

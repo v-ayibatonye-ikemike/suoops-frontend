@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { MessageCircle, Plus } from "lucide-react";
 
@@ -17,6 +17,7 @@ import { DashboardNudges } from "@/features/dashboard/dashboard-nudges";
 import { useNewInvoiceDrawer } from "@/features/dashboard/new-invoice-provider";
 import { WhatsAppQuickCreate } from "@/features/dashboard/whatsapp-quick-create";
 import { ActivationJourney } from "@/features/dashboard/activation-journey";
+import { FeatureDiscoveryTips } from "@/features/dashboard/feature-discovery-tips";
 
 type CurrentUser = components["schemas"]["UserOut"];
 
@@ -41,21 +42,18 @@ function DashboardHero() {
   return (
     <div className="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <p className="text-xs font-medium uppercase tracking-wider text-brand-mint/80">
+        <p className="text-sm font-medium text-brand-muted">
           {greeting()}, {firstName}
         </p>
-        <h1 className="mt-1 text-2xl font-bold text-white sm:text-3xl">
-          Here&apos;s your money snapshot
+        <h1 className="mt-1 text-2xl font-bold text-brand-text sm:text-3xl">
+          Your business at a glance
         </h1>
-        <p className="mt-1 text-xs text-brand-mint sm:text-sm">
-          Track invoices, cash flow, and what to action next.
-        </p>
       </div>
       <div className="flex flex-col items-stretch gap-2 sm:items-end">
         <WhatsAppQuickCreate>
           {({ onClick, href, target, rel }) => {
             const cls =
-              "inline-flex items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 py-2.5 text-sm font-semibold text-white shadow-lg transition hover:bg-[#1ebe5a] sm:text-base";
+              "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand-evergreen px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-teal";
             return href ? (
               <a href={href} target={target} rel={rel} className={cls}>
                 <MessageCircle className="h-5 w-5" />
@@ -72,10 +70,10 @@ function DashboardHero() {
         <button
           type="button"
           onClick={() => newInvoice.open()}
-          className="inline-flex items-center justify-center gap-1 self-start text-xs font-medium text-brand-mint underline-offset-2 transition hover:text-white hover:underline sm:self-end"
+          className="inline-flex min-h-11 items-center justify-center gap-1 self-start text-sm font-medium text-brand-jadeText underline-offset-2 transition hover:underline sm:self-end"
         >
           <Plus className="h-3.5 w-3.5" />
-          or use the web form
+          Create here instead
         </button>
       </div>
     </div>
@@ -96,6 +94,7 @@ function InvoiceListWrapper() {
 }
 
 export default function DashboardPage() {
+  const [insightsOpen, setInsightsOpen] = useState(false);
   return (
     <BankDetailsRequiredGate>
       <NewUserOnboarding>
@@ -103,20 +102,14 @@ export default function DashboardPage() {
             <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-10">
               <DashboardHero />
 
-              <ActivationJourney />
-
-              {/* Operational nudges only; activation is coordinated above. */}
-              <DashboardNudges />
-
               <div className="space-y-4 sm:space-y-6">
-                <CommerceCopilot />
-
-                {/* Cash-First Position Cards — the numbers that matter most */}
                 <CashPositionCard />
 
-                {/* 12-col grid: status (4) + invoice list (8) */}
+                <DashboardNudges />
+                <ActivationJourney />
+
                 <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-12">
-                  <div className="lg:col-span-4">
+                  <div className="order-2 lg:order-1 lg:col-span-4">
                     <div className="space-y-4">
                       <Suspense
                         fallback={
@@ -125,15 +118,28 @@ export default function DashboardPage() {
                       >
                         <InvoiceStatusCard />
                       </Suspense>
-
-                      <ProfessionalismScoreCard />
                     </div>
                   </div>
 
-                  <div id="invoices" className="scroll-mt-20 lg:col-span-8">
+                  <div id="invoices" className="order-1 scroll-mt-20 lg:order-2 lg:col-span-8">
                     <InvoiceListWrapper />
                   </div>
                 </div>
+                <details
+                  className="rounded-xl border border-brand-border bg-white p-4 sm:p-5"
+                  onToggle={(event) => setInsightsOpen(event.currentTarget.open)}
+                >
+                  <summary className="cursor-pointer text-sm font-semibold text-brand-text">
+                    Business insights &amp; account health
+                  </summary>
+                  {insightsOpen && (
+                    <div className="mt-4 grid items-start gap-4 lg:grid-cols-[2fr_1fr]">
+                      <CommerceCopilot />
+                      <ProfessionalismScoreCard />
+                      <div className="lg:col-span-2"><FeatureDiscoveryTips /></div>
+                    </div>
+                  )}
+                </details>
               </div>
             </div>
           </main>

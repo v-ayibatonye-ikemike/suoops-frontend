@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { getConversionFunnel } from "@/api/analytics";
+import { QueryError } from "@/components/common/query-error";
 import {
   BarChart,
   Bar,
@@ -16,12 +17,13 @@ interface ConversionFunnelCardProps {
 }
 
 export function ConversionFunnelCard({ period }: ConversionFunnelCardProps) {
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, error, refetch, isFetching } = useQuery({
     queryKey: ["conversionFunnel", period],
     queryFn: () => getConversionFunnel(period),
     staleTime: 60000,
   });
 
+  if (error) return <QueryError message="Could not load invoice conversion data." onRetry={() => void refetch()} retrying={isFetching} />;
   if (!data || isLoading) {
     return (
       <div className="rounded-lg border border-brand-border bg-white p-4 sm:p-6 shadow-card">

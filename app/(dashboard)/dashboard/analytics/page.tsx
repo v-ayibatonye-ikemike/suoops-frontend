@@ -19,6 +19,7 @@ type Period = "7d" | "30d" | "90d" | "1y" | "all";
 
 export default function AnalyticsPage() {
   const [period, setPeriod] = useState<Period>("30d");
+  const [showSnapshot, setShowSnapshot] = useState(false);
   const currency = useCurrencyStore((s) => s.currency);
   const setCurrency = useCurrencyStore((s) => s.setCurrency);
   const { rateDescription, refreshRate, isRefreshing } = useCurrency();
@@ -27,6 +28,8 @@ export default function AnalyticsPage() {
     data: analytics,
     isLoading,
     error,
+    refetch,
+    isFetching,
   } = useQuery({
     queryKey: ["analytics", period, currency],
     queryFn: () => getAnalyticsDashboard(period, currency),
@@ -47,10 +50,10 @@ export default function AnalyticsPage() {
         {/* Header */}
         <div className="mb-6 sm:mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-white">
+            <h1 className="text-2xl sm:text-3xl font-bold text-brand-text">
               Insights
             </h1>
-            <p className="mt-1 text-sm text-brand-mint">
+            <p className="mt-1 text-sm text-brand-textMuted">
               Track your business performance and insights
             </p>
           </div>
@@ -58,6 +61,7 @@ export default function AnalyticsPage() {
           {/* Filters */}
           <div className="flex flex-wrap gap-3">
             <select
+              aria-label="Insights period"
               value={period}
               onChange={(e) => setPeriod(e.target.value as Period)}
               className="rounded-lg border border-brand-border bg-white px-4 py-2 text-sm font-medium text-brand-text shadow-sm transition focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/20"
@@ -70,6 +74,7 @@ export default function AnalyticsPage() {
             </select>
 
             <select
+              aria-label="Insights currency"
               value={currency}
               onChange={(e) => setCurrency(e.target.value as "NGN" | "USD")}
               className="rounded-lg border border-brand-border bg-white px-4 py-2 text-sm font-medium text-brand-text shadow-sm transition focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/20"
@@ -110,24 +115,16 @@ export default function AnalyticsPage() {
         {/* Error State */}
         {error && (
           <div className="rounded-lg border border-rose-200 bg-rose-50 p-4 sm:p-6">
-            <p className="text-sm font-medium text-rose-900">
+            <p role="alert" className="text-sm font-medium text-rose-900">
               Failed to load analytics data. Please try again.
             </p>
+            <button type="button" disabled={isFetching} onClick={() => void refetch()} className="mt-2 min-h-11 text-sm font-semibold text-brand-teal underline">Retry insights</button>
           </div>
         )}
 
         {/* Analytics Content */}
-        {analytics && (
+        {analytics && !error && (
           <div className="space-y-8">
-            {/* Business Snapshot — for sharing with a financial institution */}
-            <section className="space-y-4">
-              <SectionHeading
-                title="Business Snapshot"
-                subtitle="A shareable activity summary — for financial institution conversations"
-              />
-              <BusinessSnapshotCard />
-            </section>
-
             {/* Revenue */}
             <section className="space-y-4">
               <SectionHeading
@@ -174,6 +171,11 @@ export default function AnalyticsPage() {
               </div>
               <TopCustomersCard period={period} currency={currency} />
             </section>
+            <details onToggle={(event) => setShowSnapshot(event.currentTarget.open)}
+              className="rounded-xl border border-brand-border bg-white p-4">
+              <summary className="cursor-pointer font-semibold text-brand-text">Shareable business snapshot</summary>
+              {showSnapshot && <div className="mt-4"><BusinessSnapshotCard /></div>}
+            </details>
           </div>
         )}
       </div>
@@ -189,9 +191,9 @@ function SectionHeading({
   subtitle?: string;
 }) {
   return (
-    <div className="border-b border-white/10 pb-2">
-      <h2 className="text-lg sm:text-xl font-semibold text-white">{title}</h2>
-      {subtitle && <p className="text-xs text-brand-mint">{subtitle}</p>}
+    <div className="border-b border-brand-border pb-2">
+      <h2 className="text-lg sm:text-xl font-semibold text-brand-text">{title}</h2>
+      {subtitle && <p className="text-xs text-brand-textMuted">{subtitle}</p>}
     </div>
   );
 }

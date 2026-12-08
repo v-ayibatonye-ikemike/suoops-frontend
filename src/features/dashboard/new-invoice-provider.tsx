@@ -30,8 +30,8 @@ type DrawerTab = "invoice" | "quick-sale";
  * bottom-bar, "+" FAB, keyboard shortcut, etc.) without each page embedding
  * its own form.
  *
- * The Invoice tab leads with a WhatsApp shortcut — that's our headline
- * value prop — and the web form acts as the fallback.
+ * The invoice tab keeps a compact WhatsApp alternative without duplicating
+ * the form's heading or promotional prompts.
  */
 export function NewInvoiceProvider({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -111,22 +111,15 @@ export function NewInvoiceProvider({ children }: { children: React.ReactNode }) 
               {({ onClick, href, target, rel }) => {
                 const inner = (
                   <>
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#25D366] text-white">
-                      <MessageCircle className="h-5 w-5" />
-                    </span>
-                    <span className="flex-1 min-w-0">
-                      <span className="block text-sm font-semibold text-emerald-900">
-                        Even faster — create on WhatsApp
-                      </span>
-                      <span className="mt-0.5 block text-xs text-emerald-700">
-                        Text our bot &ldquo;Invoice John 50k for design&rdquo; — done in seconds.
-                      </span>
+                    <MessageCircle className="h-4 w-4 shrink-0 text-emerald-700" />
+                    <span className="flex-1 text-sm font-medium text-emerald-900">
+                      Prefer WhatsApp? Open the bot
                     </span>
                     <ExternalLink className="h-4 w-4 shrink-0 text-emerald-600" />
                   </>
                 );
                 const cls =
-                  "mb-5 flex items-center gap-3 rounded-xl border border-emerald-300 bg-emerald-50 p-3 transition hover:border-emerald-400 hover:bg-emerald-100 group w-full text-left";
+                  "mb-4 flex min-h-11 w-full items-center gap-2 rounded-lg px-2 py-2 text-left transition hover:bg-emerald-50";
                 return href ? (
                   <a
                     href={href}
@@ -151,10 +144,7 @@ export function NewInvoiceProvider({ children }: { children: React.ReactNode }) 
                 );
               }}
             </WhatsAppQuickCreate>}
-            {!initialDraft && <p className="mb-3 text-xs font-medium uppercase tracking-wider text-slate-500">
-              Or use the web form
-            </p>}
-            <InvoiceCreateForm initialDraft={initialDraft} />
+            <InvoiceCreateForm initialDraft={initialDraft} embedded />
           </>
         ) : (
           <QuickSaleForm />

@@ -47,7 +47,7 @@ function StatCard({ title, value, subtitle, icon, variant = "default" }: StatCar
 }
 
 export function InventorySummaryCards() {
-  const { data: summary, isLoading } = useInventorySummary();
+  const { data: summary, isLoading, error, refetch, isFetching } = useInventorySummary();
   const { formatAmount } = useCurrency();
 
   if (isLoading) {
@@ -60,7 +60,12 @@ export function InventorySummaryCards() {
     );
   }
 
-  if (!summary) return null;
+  if (error || !summary) return (
+    <div className="rounded-xl bg-red-50 p-4">
+      <p role="alert" className="text-sm text-red-800">Could not load inventory totals.</p>
+      <button type="button" disabled={isFetching} onClick={() => void refetch()} className="min-h-11 text-sm font-semibold text-brand-teal underline">Retry totals</button>
+    </div>
+  );
 
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -96,7 +101,7 @@ export function InventorySummaryCards() {
 }
 
 export function LowStockAlertsList() {
-  const { data: alerts, isLoading } = useLowStockAlerts();
+  const { data: alerts, isLoading, error, refetch, isFetching } = useLowStockAlerts();
   const { data: summary } = useInventorySummary();
   const [showAll, setShowAll] = useState(false);
 
@@ -112,7 +117,14 @@ export function LowStockAlertsList() {
     );
   }
 
-  if (!alerts || alerts.length === 0) {
+  if (error || !alerts) return (
+    <div className="rounded-xl bg-red-50 p-4">
+      <p role="alert" className="text-sm text-red-800">Could not load stock alerts. Stock availability is not confirmed.</p>
+      <button type="button" disabled={isFetching} onClick={() => void refetch()} className="min-h-11 text-sm font-semibold text-brand-teal underline">Retry alerts</button>
+    </div>
+  );
+
+  if (alerts.length === 0) {
     // Don't claim "well stocked" if the summary cards show items needing
     // attention — that direct contradiction confuses users. Fall back to a
     // truthful message that matches the counts above.

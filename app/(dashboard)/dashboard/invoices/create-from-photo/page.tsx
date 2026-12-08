@@ -8,8 +8,10 @@
 import Link from "next/link";
 import { Camera } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useNewInvoiceDrawer } from "@/features/dashboard/new-invoice-provider";
 
 export default function OcrRemovedPage() {
+  const newInvoice = useNewInvoiceDrawer();
   return (
     <div className="min-h-screen bg-slate-50 py-8">
       <div className="mx-auto max-w-2xl px-4">
@@ -39,11 +41,9 @@ export default function OcrRemovedPage() {
           </p>
 
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
-            <Link href="/dashboard/invoices/create">
-              <Button className="w-full sm:w-auto">
+              <Button onClick={() => newInvoice.open()} className="w-full sm:w-auto">
                 Create Invoice Manually
               </Button>
-            </Link>
             <Link href="/dashboard/invoices">
               <Button variant="outline" className="w-full sm:w-auto">
                 View All Invoices

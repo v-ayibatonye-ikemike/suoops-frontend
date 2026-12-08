@@ -16,7 +16,7 @@ export default function TopUpWalletPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const { data: user } = useQuery({
+  const { data: user, isLoading: userLoading, isError: userError, refetch } = useQuery({
     queryKey: ["currentUser"],
     queryFn: async () => {
       const response = await apiClient.get("/users/me");
@@ -50,25 +50,30 @@ export default function TopUpWalletPage() {
         </div>
 
         {/* Current wallet balance */}
-        <WalletBalanceCard
+        {userError ? <div className="mb-6 rounded-lg bg-red-50 p-4">
+          <p role="alert" className="text-sm text-red-800">Could not load your wallet balance.</p>
+          <button type="button" onClick={() => void refetch()} className="min-h-11 text-sm font-semibold text-brand-teal underline">Retry wallet</button>
+        </div> : userLoading ? <p role="status" className="mb-6 text-brand-textMuted">Loading wallet...</p> : <WalletBalanceCard
           label="Wallet balance"
           naira={walletBalance}
           className="mb-6"
-        />
+        />}
 
         {/* Tier selection */}
         <div className="mb-6 grid grid-cols-3 gap-3">
           {WALLET_TOPUP_TIERS.map((tier) => (
             <button
               key={tier}
+              type="button"
+              aria-pressed={amount === tier}
               onClick={() => setAmount(tier)}
-              className={`rounded-xl border-2 p-4 text-center transition ${
+              className={`rounded-xl border-2 p-2 text-center transition sm:p-4 ${
                 amount === tier
                   ? "border-brand-jade bg-emerald-50 shadow-sm"
                   : "border-slate-200 bg-white hover:border-slate-300"
               }`}
             >
-              <p className="text-lg font-bold text-brand-jadeText">₦{tier.toLocaleString()}</p>
+              <p className="text-base font-bold text-brand-text sm:text-lg">₦{tier.toLocaleString()}</p>
               <p className="mt-1 text-[10px] text-brand-textMuted">added to wallet</p>
             </button>
           ))}
@@ -85,7 +90,7 @@ export default function TopUpWalletPage() {
               <div className="flex justify-between border-t border-brand-border pt-2">
                 <span className="text-brand-textMuted">New wallet balance</span>
                 <span className="font-bold text-brand-jade">
-                  ₦{(walletBalance + amount).toLocaleString()}
+                  {userLoading || userError ? "Balance unavailable" : `₦${(walletBalance + amount).toLocaleString()}`}
                 </span>
               </div>
             </div>
@@ -98,12 +103,12 @@ export default function TopUpWalletPage() {
           </div>
 
           {error && (
-            <div className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-600">{error}</div>
+            <div role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</div>
           )}
 
           <Button
             onClick={handleTopUp}
-            disabled={isLoading}
+            disabled={isLoading || userLoading || userError}
             className="w-full bg-brand-primary py-3 text-white hover:bg-brand-primary/90"
             size="lg"
           >

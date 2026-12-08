@@ -32,6 +32,8 @@ jobs:
           src/features/invoices/__tests__/invoice-form-messages.test.tsx
           src/features/invoices/__tests__/invoice-whatsapp-delivery.test.tsx
           src/features/invoices/__tests__/invoice-detail-panel.test.tsx
+          src/features/invoices/__tests__/invoice-create-form.test.tsx
+          src/features/invoices/__tests__/invoice-description-helper.test.tsx
           src/features/invoices/__tests__/use-update-invoice-status.test.tsx
           app/__tests__/page.test.tsx
           src/components/landing/__tests__/landing-commerce.test.tsx
@@ -43,6 +45,11 @@ jobs:
           src/features/storefront/__tests__/store-directory-api.test.ts
           src/features/support/__tests__/smart-support.test.tsx
           src/features/support/__tests__/support-navigation.test.tsx
+          src/features/dashboard/__tests__/dashboard-layout.test.tsx
+          src/features/dashboard/__tests__/cash-position-card.test.tsx
+          src/features/dashboard/__tests__/activation-journey.test.tsx
+          src/features/dashboard/__tests__/dashboard-page-states.test.tsx
+          src/features/settings/__tests__/settings-navigation.test.tsx
       - run: npx tsc --noEmit
       - run: npm ci --prefix support-suoops
       - run: npx --prefix support-suoops tsc --noEmit --project support-suoops/tsconfig.json

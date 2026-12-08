@@ -11,13 +11,6 @@ import toast from "react-hot-toast";
 import { useCurrency } from "@/hooks/use-currency";
 import TaxProfileSettings from "./tax-profile-settings";
 
-interface TaxProfile {
-  business_size: string;
-  annual_turnover: number;
-  fixed_assets: number;
-  tax_rates: { PIT: number; VAT: number };
-}
-
 interface ComplianceSummary {
   business_size: string;
 }
@@ -109,24 +102,20 @@ export default function TaxPage() {
   const [reportDay, setReportDay] = useState(1);
   const [reportWeek, setReportWeek] = useState(1);
   const [basis, setBasis] = useState<"paid" | "all">("paid");
-
-  const { isLoading } = useQuery<TaxProfile>({
-    queryKey: ["taxProfile"],
-    queryFn: async () => (await apiClient.get("/tax/profile")).data,
-  });
+  const selectedDay = Math.min(reportDay, new Date(reportYear, reportMonth, 0).getDate());
 
   const { data: compliance } = useQuery<ComplianceSummary>({
     queryKey: ["taxCompliance"],
     queryFn: async () => (await apiClient.get("/tax/compliance")).data,
   });
 
-  const { data: report, isFetching: reportLoading } = useQuery<MonthlyReport>({
+  const { data: report, isFetching: reportLoading, error: reportError, refetch: retryReport } = useQuery<MonthlyReport>({
     queryKey: [
       "taxReport",
       periodType,
       reportYear,
       reportMonth,
-      reportDay,
+      selectedDay,
       reportWeek,
       basis,
     ],
@@ -141,7 +130,7 @@ export default function TaxPage() {
         params.month = reportMonth;
       } else if (periodType === "day") {
         params.month = reportMonth;
-        params.day = reportDay;
+        params.day = selectedDay;
       } else if (periodType === "week") {
         params.week = reportWeek;
       }
@@ -157,7 +146,7 @@ export default function TaxPage() {
   // total. GET /invoices/ returns a paginated envelope { items, total, ... },
   // so we read `.items` (not the raw body). Only paid expenses are counted —
   // matching the tax computation (compute_expenses_by_date_range).
-  const { data: expenses } = useQuery<ExpenseRecord[]>({
+  const { data: expenses, error: expensesError, refetch: retryExpenses } = useQuery<ExpenseRecord[]>({
     queryKey: ["taxExpenses", report?.start_date, report?.end_date],
     enabled: !!report?.start_date && !!report?.end_date,
     queryFn: async () => {
@@ -192,14 +181,6 @@ export default function TaxPage() {
       toast.error("Failed to download report. Please try again.");
     }
   };
-
-  if (isLoading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <div className="h-12 w-12 animate-spin rounded-full border-4 border-brand-border border-t-brand-primary" />
-      </div>
-    );
-  }
 
   return (
     <div className="min-h-screen">
@@ -246,6 +227,7 @@ export default function TaxPage() {
               <div className="flex flex-wrap items-center gap-2">
                 {/* Period Type Selector */}
                 <select
+                  aria-label="Tax report period"
                   value={periodType}
                   onChange={(e) =>
                     setPeriodType(e.target.value as TaxPeriodType)
@@ -260,6 +242,7 @@ export default function TaxPage() {
 
                 {/* Year Selector (for all period types) */}
                 <select
+                  aria-label="Tax report year"
                   value={reportYear}
                   onChange={(e) => setReportYear(Number(e.target.value))}
                   className="rounded-lg border border-brand-border bg-white px-3 py-1.5 text-sm text-brand-text focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/20"
@@ -274,6 +257,7 @@ export default function TaxPage() {
                 {/* Month Selector (for month and day periods) */}
                 {(periodType === "month" || periodType === "day") && (
                   <select
+                    aria-label="Tax report month"
                     value={reportMonth}
                     onChange={(e) => setReportMonth(Number(e.target.value))}
                     className="rounded-lg border border-brand-border bg-white px-3 py-1.5 text-sm text-brand-text focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/20"
@@ -291,11 +275,12 @@ export default function TaxPage() {
                 {/* Day Selector (for day period) */}
                 {periodType === "day" && (
                   <select
-                    value={reportDay}
+                    aria-label="Tax report day"
+                    value={selectedDay}
                     onChange={(e) => setReportDay(Number(e.target.value))}
                     className="rounded-lg border border-brand-border bg-white px-3 py-1.5 text-sm text-brand-text focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/20"
                   >
-                    {Array.from({ length: 31 }, (_, i) => (
+                    {Array.from({ length: new Date(reportYear, reportMonth, 0).getDate() }, (_, i) => (
                       <option key={i + 1} value={i + 1}>
                         {i + 1}
                       </option>
@@ -306,6 +291,7 @@ export default function TaxPage() {
                 {/* Week Selector (for week period) */}
                 {periodType === "week" && (
                   <select
+                    aria-label="Tax report week"
                     value={reportWeek}
                     onChange={(e) => setReportWeek(Number(e.target.value))}
                     className="rounded-lg border border-brand-border bg-white px-3 py-1.5 text-sm text-brand-text focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/20"
@@ -323,6 +309,7 @@ export default function TaxPage() {
                   {(["paid", "all"] as const).map((opt) => (
                     <button
                       key={opt}
+                      aria-pressed={basis === opt}
                       onClick={() => setBasis(opt)}
                       className={`px-3 py-1.5 text-xs font-semibold uppercase tracking-wide transition-colors ${
                         basis === opt
@@ -345,7 +332,12 @@ export default function TaxPage() {
             </div>
           </CardHeader>
           <CardContent className="pt-6">
-            {reportLoading ? (
+            {reportError ? (
+              <div>
+                <p role="alert" className="text-sm text-red-800">Could not load this tax report. Tax totals are not confirmed.</p>
+                <button type="button" disabled={reportLoading} onClick={() => void retryReport()} className="min-h-11 text-sm font-semibold text-brand-teal underline">Retry tax report</button>
+              </div>
+            ) : reportLoading ? (
               <div className="flex justify-center py-8">
                 <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-border border-t-brand-primary" />
               </div>
@@ -539,7 +531,12 @@ export default function TaxPage() {
             </div>
           </CardHeader>
           <CardContent className="pt-4 sm:pt-6 px-4 sm:px-6">
-            {expenses && expenses.length > 0 ? (
+            {expensesError ? (
+              <div>
+                <p role="alert" className="text-sm text-red-800">Could not load the expenses for this report.</p>
+                <button type="button" onClick={() => void retryExpenses()} className="min-h-11 text-sm font-semibold text-brand-teal underline">Retry report expenses</button>
+              </div>
+            ) : !expenses ? <p role="status" className="py-6 text-sm text-brand-textMuted">{reportError ? "Expenses are unavailable until the report is loaded." : "Loading report expenses..."}</p> : expenses.length > 0 ? (
               <div className="space-y-3">
                 {expenses.map((exp) => (
                   <div

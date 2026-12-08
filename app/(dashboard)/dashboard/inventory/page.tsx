@@ -27,6 +27,7 @@ export default function InventoryPage() {
   const [guided, setGuided] = useState(false);
   const [initialType, setInitialType] = useState<"physical" | "service">("physical");
   const [entryError, setEntryError] = useState<string | null>(null);
+  const [showAdvice, setShowAdvice] = useState(false);
   const role = useTeamRole();
   const canEdit = !role.loading && !role.error && role.canEditInventory;
   const searchParams = useSearchParams();
@@ -114,7 +115,7 @@ export default function InventoryPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-10">
       {entryError && <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{entryError}</p>}
       {role.error && (
         <div role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-800">
@@ -130,14 +131,12 @@ export default function InventoryPage() {
           <Package className="h-6 w-6 text-brand-jade" />
         </div>
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Inventory that supports your sales</h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            Track stock to invoice faster and avoid payment delays
+          <h1 className="text-2xl font-bold text-brand-text">Inventory</h1>
+          <p className="text-sm text-brand-textMuted">
+            Manage products, services and stock.
           </p>
         </div>
       </div>
-
-      <InventoryAdviser />
 
       {/* Summary Cards */}
       <InventorySummaryCards />
@@ -155,10 +154,16 @@ export default function InventoryPage() {
 
         {/* Sidebar - Categories & Low Stock Alerts */}
         <div className="space-y-6">
-          <CategoryManager />
+          <CategoryManager canEdit={canEdit} />
           <LowStockAlertsList />
         </div>
       </div>
+
+      <details onToggle={(event) => setShowAdvice(event.currentTarget.open)}
+        className="rounded-xl border border-brand-border bg-white p-4">
+        <summary className="cursor-pointer font-semibold text-brand-text">Stock insights & purchase planning</summary>
+        {showAdvice && <div className="mt-4"><InventoryAdviser /></div>}
+      </details>
 
       {/* Product Form Modal */}
       {showProductForm && (
@@ -177,6 +182,6 @@ export default function InventoryPage() {
           onClose={() => setAdjustingProduct(null)}
         />
       )}
-    </div>
+    </main>
   );
 }

@@ -22,7 +22,7 @@ export function ProductList({ onSelectProduct, onCreateProduct, onEditProduct }:
   const pageSize = 20;
 
   const { data: categories } = useCategories();
-  const { data: productData, isLoading } = useProducts({
+  const { data: productData, isLoading, error, refetch, isFetching } = useProducts({
     page,
     page_size: pageSize,
     search: search || undefined,
@@ -45,7 +45,7 @@ export function ProductList({ onSelectProduct, onCreateProduct, onEditProduct }:
     <div className="space-y-4">
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <h2 className="text-xl font-bold text-gray-900 dark:text-white">Products</h2>
+        <h2 className="text-xl font-bold text-brand-text">Products & services</h2>
         {onCreateProduct && (
           <button
             onClick={onCreateProduct}
@@ -64,6 +64,7 @@ export function ProductList({ onSelectProduct, onCreateProduct, onEditProduct }:
           <input
             type="text"
             placeholder="Search your items..."
+            aria-label="Search products and services"
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
@@ -74,6 +75,7 @@ export function ProductList({ onSelectProduct, onCreateProduct, onEditProduct }:
         </div>
 
         <select
+          aria-label="Product category"
           value={categoryFilter ?? ""}
           onChange={(e) => {
             setCategoryFilter(e.target.value ? Number(e.target.value) : undefined);
@@ -90,6 +92,7 @@ export function ProductList({ onSelectProduct, onCreateProduct, onEditProduct }:
         </select>
 
         <select
+          aria-label="Stock level"
           value={stockFilter}
           onChange={(e) => {
             setStockFilter(e.target.value as typeof stockFilter);
@@ -104,17 +107,25 @@ export function ProductList({ onSelectProduct, onCreateProduct, onEditProduct }:
       </div>
 
       {/* Product Table */}
+      {deleteProduct.isError && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">Could not delete this product. Please try again.</p>}
       <div className="overflow-hidden rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
-        {isLoading ? (
+        {error ? (
+          <div className="p-6">
+            <p role="alert" className="text-sm text-red-800">Could not load products. Your catalogue has not been changed.</p>
+            <button type="button" disabled={isFetching} onClick={() => void refetch()} className="mt-3 min-h-11 font-semibold text-brand-teal underline">Retry products</button>
+          </div>
+        ) : isLoading ? (
           <div className="p-8 text-center">
             <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-brand-jade border-t-transparent" />
           </div>
         ) : !productData?.products.length ? (
           <div className="p-8 text-center text-gray-500">
             <Package className="mx-auto h-12 w-12 mb-4 text-gray-300" />
-            <p className="font-medium text-gray-700 dark:text-gray-300">No items yet</p>
+            <p className="font-medium text-gray-700 dark:text-gray-300">{search || categoryFilter || stockFilter !== "all" ? "No matching items" : "No items yet"}</p>
             <p className="text-sm text-gray-500 mt-1">
-              Add your products or services once, then add them to invoices in one tap — and sell them on your storefront.
+              {search || categoryFilter || stockFilter !== "all"
+                ? "Try another search or clear the filters."
+                : "Add products or services to use on invoices and your storefront."}
             </p>
             {onCreateProduct && (
               <button
