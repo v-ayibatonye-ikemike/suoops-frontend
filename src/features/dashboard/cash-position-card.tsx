@@ -42,28 +42,28 @@ export function CashPositionCard() {
       value: formatCompact(data.cash_collected_today),
       sub: `Last 7 days: ${formatCompact(data.cash_collected_this_week)}`,
       Icon: Coins,
-      color: "text-emerald-400",
+      color: "text-emerald-700",
     },
     {
       label: "Outstanding",
       value: formatCompact(data.total_outstanding),
       sub: `${data.outstanding_count === undefined ? "" : `${data.outstanding_count} invoices · `}${data.overdue_count} overdue`,
       Icon: Hourglass,
-      color: data.total_outstanding > 0 ? "text-amber-400" : "text-emerald-400",
+      color: data.total_outstanding > 0 ? "text-amber-800" : "text-emerald-700",
     },
     {
       label: "Overdue",
       value: formatCompact(data.total_overdue),
       sub: data.overdue_count > 0 ? "Send reminders →" : "All clear ✓",
       Icon: AlertTriangle,
-      color: data.total_overdue > 0 ? "text-red-400" : "text-emerald-400",
+      color: data.total_overdue > 0 ? "text-red-700" : "text-emerald-700",
     },
     {
       label: "Expected (7 days)",
       value: formatCompact(data.expected_inflow_7_days),
       sub: `${data.invoices_created_today} invoices today`,
       Icon: TrendingUp,
-      color: "text-blue-400",
+      color: "text-blue-700",
     },
   ];
 
@@ -88,9 +88,12 @@ export function CashPositionCard() {
           </p>
         </div>
       ))}
-      <p className="col-span-2 text-[11px] text-brand-muted sm:col-span-4">
-        Outstanding covers all dates and includes payments awaiting confirmation. Unpaid storefront checkouts are excluded.
-      </p>
+      <details className="col-span-2 text-xs text-brand-muted sm:col-span-4">
+        <summary className="cursor-pointer">How totals work</summary>
+        <p className="mt-2">
+          Outstanding covers all dates and includes payments awaiting confirmation. Unpaid storefront checkouts are excluded.
+        </p>
+      </details>
     </div>
   );
 }

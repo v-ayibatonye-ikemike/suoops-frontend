@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { DashboardNav } from "@/components/dashboard/dashboard-nav";
@@ -46,5 +46,22 @@ it("preserves the phone verification gate for business operations", () => {
   render(<QueryClientProvider client={client}><PhoneRequiredGate>Business operations</PhoneRequiredGate></QueryClientProvider>);
   expect(screen.queryByText("Business operations")).not.toBeInTheDocument();
   expect(screen.getByRole("heading", { name: /connect your whatsapp/i })).toBeInTheDocument();
+  client.clear();
+});
+
+it("keeps secondary destinations in More and closes it with Escape", async () => {
+  const client = new QueryClient();
+  client.setQueryData(["currentUser"], { name: "Test business", is_influencer: false });
+  render(<QueryClientProvider client={client}><DashboardNav /></QueryClientProvider>);
+  const more = screen.getByText("More").closest("details");
+  expect(more).not.toHaveAttribute("open");
+  fireEvent.click(screen.getByText("More"));
+  await waitFor(() => expect(more).toHaveAttribute("open"));
+  expect(screen.getByRole("link", { name: "Insights" })).toHaveAttribute("href", "/dashboard/analytics");
+  expect(screen.getByRole("link", { name: "Expenses" })).toHaveAttribute("href", "/dashboard/expenses");
+  expect(screen.getByRole("link", { name: "Tax" })).toHaveAttribute("href", "/dashboard/tax");
+  expect(screen.queryByRole("link", { name: "Earnings" })).not.toBeInTheDocument();
+  fireEvent.keyDown(document, { key: "Escape" });
+  await waitFor(() => expect(more).not.toHaveAttribute("open"));
   client.clear();
 });

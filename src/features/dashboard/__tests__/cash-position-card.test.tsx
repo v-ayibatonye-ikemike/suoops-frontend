@@ -29,6 +29,8 @@ describe("Reconciled dashboard snapshot", () => {
     expect(screen.getByText("₦1500")).toBeVisible();
     expect(screen.getByText("Cash In Today (WAT)")).toBeVisible();
     expect(screen.getByText("Last 7 days: ₦1000")).toBeVisible();
+    expect(screen.getByText(/Unpaid storefront checkouts are excluded/)).not.toBeVisible();
+    fireEvent.click(screen.getByText("How totals work"));
     expect(screen.getByText(/Unpaid storefront checkouts are excluded/)).toBeVisible();
   });
 

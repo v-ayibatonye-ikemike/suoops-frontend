@@ -10,6 +10,8 @@ import {
 import { useInvoiceQuota } from "./use-invoice-quota";
 import { parseFeatureGateError } from "@/lib/feature-gate";
 import { PlanSelectionModal } from "../settings/plan-selection-modal";
+import { InvoiceDescriptionHelper } from "./invoice-description-helper";
+import type { InterpretedInvoice } from "./invoice-interpretation";
 
 // Components
 import { WhatsAppTip } from "./whatsapp-tip";
@@ -33,7 +35,9 @@ const emptyLine = (): LineDraft => ({
   unit_price: 0,
 });
 
-export function InvoiceCreateForm({ initialDraft }: { initialDraft?: AssistantInvoiceDraft }) {
+export function InvoiceCreateForm({
+  initialDraft, embedded = false,
+}: { initialDraft?: AssistantInvoiceDraft; embedded?: boolean }) {
   // Customer Fields
   const [customerName, setCustomerName] = useState(initialDraft?.customer_name ?? "");
   const [customerPhone, setCustomerPhone] = useState("");
@@ -48,6 +52,7 @@ export function InvoiceCreateForm({ initialDraft }: { initialDraft?: AssistantIn
       : [emptyLine()],
   );
   const [reviewingDraft, setReviewingDraft] = useState(Boolean(initialDraft));
+  const [helperKey, setHelperKey] = useState(0);
 
   // UI State
   const [lastPdfUrl, setLastPdfUrl] = useState<string | null>(null);
@@ -86,7 +91,28 @@ export function InvoiceCreateForm({ initialDraft }: { initialDraft?: AssistantIn
     setLines((current) => [...current, emptyLine()]);
   }
 
+  function applyInterpretedDraft(draft: InterpretedInvoice["draft"]) {
+    if (draft.currency !== currency) return;
+    setCustomerName((current) => current.trim() ? current : draft.customer_name ?? current);
+    setCustomerPhone((current) => current.trim() ? current : draft.customer_phone ?? current);
+    setCustomerEmail((current) => current.trim() ? current : draft.customer_email ?? current);
+    setDueDate((current) => current || draft.due_date || "");
+    setLines((current) => {
+      const untouched = current.length === 1 && !current[0].description.trim()
+        && current[0].unit_price === 0 && current[0].quantity === 1;
+      if (!untouched || !draft.lines.length) return current;
+      return draft.lines.map((line) => ({
+        id: makeId(),
+        description: line.description ?? "",
+        quantity: line.quantity,
+        unit_price: line.unit_price === null ? 0 : Number(line.unit_price),
+      }));
+    });
+    setReviewingDraft(true);
+  }
+
   function resetForm() {
+    setHelperKey((current) => current + 1);
     setReviewingDraft(false);
     setCustomerName("");
     setCustomerPhone("");
@@ -231,32 +257,22 @@ export function InvoiceCreateForm({ initialDraft }: { initialDraft?: AssistantIn
     <form className="flex flex-col gap-6" onSubmit={handleSubmit}>
       {reviewingDraft && (
         <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-          Prepared from your request. Review the customer, currency and every line before creating.
-          No invoice has been saved or sent. Add contact details only if you want delivery to that customer.
+          Prepared from your request. Review the customer, currency and items.
+          Nothing has been saved or sent.
         </p>
       )}
       {/* Header */}
-      <div className="space-y-2">
+      {!embedded && <div className="space-y-2">
         <h2 className="text-[22px] font-semibold text-brand-text">
-          Create an invoice & get paid
+          Create an invoice
         </h2>
         <p className="text-sm text-brand-textMuted">
-          Enter customer details and what they&apos;re paying for — we&apos;ll handle the rest.
+          Describe it below, or enter the details yourself.
         </p>
-      </div>
+      </div>}
 
       {/* WhatsApp Tip */}
-      {!reviewingDraft && <WhatsAppTip />}
-
-      {/* Customer Fields */}
-      <RevenueFields
-        customerName={customerName}
-        customerPhone={customerPhone}
-        customerEmail={customerEmail}
-        onCustomerNameChange={setCustomerName}
-        onCustomerPhoneChange={setCustomerPhone}
-        onCustomerEmailChange={setCustomerEmail}
-      />
+      {!embedded && !reviewingDraft && <WhatsAppTip />}
 
       {/* Currency Selector */}
       <div className="space-y-1">
@@ -268,6 +284,7 @@ export function InvoiceCreateForm({ initialDraft }: { initialDraft?: AssistantIn
             <button
               key={c}
               type="button"
+              aria-pressed={currency === c}
               onClick={() => setCurrency(c)}
               className={`rounded-lg border px-4 py-2 text-sm font-semibold transition ${
                 currency === c
@@ -280,9 +297,19 @@ export function InvoiceCreateForm({ initialDraft }: { initialDraft?: AssistantIn
           ))}
         </div>
         <p className="text-xs text-brand-textMuted">
-          Changing currency does not convert prices already entered. Review each price before sending.
+          Changing currency does not convert prices. Review before sending.
         </p>
       </div>
+
+      <InvoiceDescriptionHelper key={helperKey} currency={currency} onApply={applyInterpretedDraft} />
+      <RevenueFields
+        customerName={customerName}
+        customerPhone={customerPhone}
+        customerEmail={customerEmail}
+        onCustomerNameChange={setCustomerName}
+        onCustomerPhoneChange={setCustomerPhone}
+        onCustomerEmailChange={setCustomerEmail}
+      />
 
       {/* Line Items with Inventory Product Picker (free for all — flat 3% model) */}
       <InvoiceLineItems
