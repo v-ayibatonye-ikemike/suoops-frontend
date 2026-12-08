@@ -16,6 +16,8 @@ import { useState } from "react";
 import { apiClient } from "@/api/client";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import { StatCard } from "@/components/ui/stat-card";
+import { copyText } from "@/lib/download";
+import toast from "react-hot-toast";
 
 interface EarningsData {
   total_earned: number;
@@ -64,7 +66,7 @@ export default function EarningsPage() {
     account_name: "",
   });
 
-  const { data: earnings, isLoading } = useQuery<EarningsData>({
+  const { data: earnings, isLoading, error: earningsError, refetch: retryEarnings, isFetching: earningsFetching } = useQuery<EarningsData>({
     queryKey: ["influencerEarnings"],
     queryFn: async () => {
       const res = await apiClient.get<EarningsData>("/referrals/earnings");
@@ -73,7 +75,7 @@ export default function EarningsPage() {
     staleTime: 60_000,
   });
 
-  const { data: bank } = useQuery<PayoutBank>({
+  const { data: bank, error: bankError, refetch: retryBank, isFetching: bankFetching } = useQuery<PayoutBank>({
     queryKey: ["payoutBank"],
     queryFn: async () => {
       const res = await apiClient.get<PayoutBank>("/referrals/payout-bank");
@@ -82,9 +84,12 @@ export default function EarningsPage() {
     staleTime: 60_000,
   });
 
-  const copyLink = () => {
+  const copyLink = async () => {
     if (!earnings?.custom_link) return;
-    navigator.clipboard.writeText(earnings.custom_link);
+    if (!await copyText(earnings.custom_link)) {
+      toast.error("Could not copy the link. Select and copy the referral link instead.");
+      return;
+    }
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -201,17 +206,14 @@ export default function EarningsPage() {
     );
   }
 
-  const e = earnings ?? {
-    total_earned: 0,
-    online_earned: 0,
-    topup_earned: 0,
-    total_signups: 0,
-    total_conversions: 0,
-    pending_payout: 0,
-    custom_link: null,
-    commission_pct: 20,
-    recent_earnings: [],
-  };
+  if (earningsError || !earnings) return (
+    <main className="mx-auto max-w-5xl space-y-4 px-4 py-6 sm:px-6">
+      <h1 className="text-2xl font-bold text-brand-text">Earnings</h1>
+      <p role="alert" className="text-sm text-red-800">Could not load your earnings. Your balances are not confirmed.</p>
+      <button type="button" disabled={earningsFetching} onClick={() => void retryEarnings()} className="min-h-11 font-semibold text-brand-teal underline">Retry earnings</button>
+    </main>
+  );
+  const e = earnings;
 
   const conversionRate =
     e.total_signups > 0
@@ -222,10 +224,10 @@ export default function EarningsPage() {
     <div className="mx-auto max-w-5xl px-4 sm:px-6 py-6 sm:py-10">
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-2xl font-bold text-white sm:text-3xl">
+        <h1 className="text-2xl font-bold text-brand-text sm:text-3xl">
           Earnings Dashboard
         </h1>
-        <p className="mt-1 text-sm text-white/60">
+        <p className="mt-1 text-sm text-brand-textMuted">
           Track your referral commissions and payouts
         </p>
       </div>
@@ -361,7 +363,12 @@ export default function EarningsPage() {
           </h2>
         </CardHeader>
         <CardContent>
-          {editingPayout ? (
+          {bankError ? (
+            <div>
+              <p role="alert" className="text-sm text-red-800">Could not load your payout account.</p>
+              <button type="button" disabled={bankFetching} onClick={() => void retryBank()} className="min-h-11 text-sm font-semibold text-brand-teal underline">Retry payout account</button>
+            </div>
+          ) : bankFetching && !bank ? <p role="status">Loading payout account...</p> : editingPayout ? (
             <div className="space-y-3">
               <div>
                 <label className="mb-1 block text-xs font-medium uppercase tracking-wide text-brand-textMuted">

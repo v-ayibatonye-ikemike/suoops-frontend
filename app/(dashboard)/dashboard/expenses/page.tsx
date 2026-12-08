@@ -60,7 +60,7 @@ export default function ExpensesPage() {
     merchant: "",
   });
 
-  const { data: expenses } = useQuery<Expense[]>({
+  const { data: expenses, isLoading: expensesLoading, error: expensesError, refetch: retryExpenses, isFetching: expensesFetching } = useQuery<Expense[]>({
     queryKey: ["expenses", year, month],
     queryFn: async () => {
       const start = `${year}-${String(month).padStart(2, "0")}-01`;
@@ -76,7 +76,7 @@ export default function ExpensesPage() {
     },
   });
 
-  const { data: stats } = useQuery<ExpenseStats>({
+  const { data: stats, error: statsError, refetch: retryStats, isFetching: statsFetching } = useQuery<ExpenseStats>({
     queryKey: ["expenseStats", year, month],
     queryFn: async () => {
       return (await apiClient.get("/expenses/stats/overview", {
@@ -141,10 +141,10 @@ export default function ExpensesPage() {
       <Card>
         <CardContent className="px-4 pt-4 sm:px-6 sm:pt-6">
           <div className="flex flex-wrap gap-3 sm:gap-4">
-            <select className="flex-1 rounded border px-3 py-2 text-sm sm:flex-none sm:text-base" value={year} onChange={(e) => setYear(Number(e.target.value))}>
-              {[2024, 2025, 2026].map(y => <option key={y} value={y}>{y}</option>)}
+            <select aria-label="Expense year" className="flex-1 rounded border px-3 py-2 text-sm sm:flex-none sm:text-base" value={year} onChange={(e) => setYear(Number(e.target.value))}>
+              {Array.from({ length: Math.max(now.getFullYear(), 2026) - 2024 + 1 }, (_, index) => 2024 + index).map(y => <option key={y} value={y}>{y}</option>)}
             </select>
-            <select className="flex-1 rounded border px-3 py-2 text-sm sm:flex-none sm:text-base" value={month} onChange={(e) => setMonth(Number(e.target.value))}>
+            <select aria-label="Expense month" className="flex-1 rounded border px-3 py-2 text-sm sm:flex-none sm:text-base" value={month} onChange={(e) => setMonth(Number(e.target.value))}>
               {Array.from({ length: 12 }, (_, i) => i + 1).map(m => (
                 <option key={m} value={m}>{new Date(2025, m - 1).toLocaleString("default", { month: "long" })}</option>
               ))}
@@ -154,7 +154,11 @@ export default function ExpensesPage() {
       </Card>
 
       {/* Stats */}
-      {stats && (
+      {statsError && <div className="rounded-lg bg-red-50 p-4">
+        <p role="alert" className="text-sm text-red-800">Could not load expense totals.</p>
+        <button type="button" disabled={statsFetching} onClick={() => void retryStats()} className="min-h-11 text-sm font-semibold text-brand-teal underline">Retry totals</button>
+      </div>}
+      {stats && !statsError && (
         <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
           <StatCard label="Total Expenses" value={formatWhole(stats.total_expenses)} />
           <StatCard label="Total Revenue" value={formatWhole(stats.total_revenue)} />
@@ -178,10 +182,12 @@ export default function ExpensesPage() {
             <form onSubmit={(e) => { e.preventDefault(); createExpense.mutate(form); }} className="space-y-4">
               <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                 <div>
-                  <label className="block text-sm font-medium mb-1">Amount ({symbol}) *</label>
+                  <label htmlFor="expense-amount" className="block text-sm font-medium mb-1">Amount ({symbol}) *</label>
                   <input
+                    id="expense-amount"
                     type="number"
                     step="0.01"
+                    min="0.01"
                     className="w-full border rounded px-3 py-2"
                     value={form.amount}
                     onChange={(e) => setForm({ ...form, amount: e.target.value })}
@@ -190,12 +196,12 @@ export default function ExpensesPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1">What was it for?</label>
-                  <input type="text" className="w-full border rounded px-3 py-2" placeholder="Transport, data, supplies..." value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+                  <label htmlFor="expense-description" className="block text-sm font-medium mb-1">What was it for?</label>
+                  <input id="expense-description" type="text" className="w-full border rounded px-3 py-2" placeholder="Transport, data, supplies..." value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1">Category *</label>
-                  <select className="w-full border rounded px-3 py-2" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
+                  <label htmlFor="expense-category" className="block text-sm font-medium mb-1">Category *</label>
+                  <select id="expense-category" className="w-full border rounded px-3 py-2" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
                     {CATEGORIES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
                   </select>
                 </div>
@@ -204,16 +210,16 @@ export default function ExpensesPage() {
                 <summary className="cursor-pointer text-sm font-medium text-gray-600">Date and merchant</summary>
                 <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2">
                   <div>
-                    <label className="block text-sm font-medium mb-1">Date *</label>
-                    <input type="date" className="w-full border rounded px-3 py-2" value={form.expense_date} onChange={(e) => setForm({ ...form, expense_date: e.target.value })} required />
+                    <label htmlFor="expense-date" className="block text-sm font-medium mb-1">Date *</label>
+                    <input id="expense-date" type="date" className="w-full border rounded px-3 py-2" value={form.expense_date} onChange={(e) => setForm({ ...form, expense_date: e.target.value })} required />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium mb-1">Merchant</label>
-                    <input type="text" className="w-full border rounded px-3 py-2" placeholder="Optional" value={form.merchant} onChange={(e) => setForm({ ...form, merchant: e.target.value })} />
+                    <label htmlFor="expense-merchant" className="block text-sm font-medium mb-1">Merchant</label>
+                    <input id="expense-merchant" type="text" className="w-full border rounded px-3 py-2" placeholder="Optional" value={form.merchant} onChange={(e) => setForm({ ...form, merchant: e.target.value })} />
                   </div>
                 </div>
               </details>
-              {createExpense.isError && <p className="text-sm text-red-600">Could not save this expense. Please try again.</p>}
+              {createExpense.isError && <p role="alert" className="text-sm text-red-800">Could not save this expense. Please try again.</p>}
               <div className="flex gap-2 justify-end">
                 <Button type="button" onClick={() => setShowForm(false)}>Cancel</Button>
                 <Button type="submit" disabled={createExpense.isPending} className="gap-2">
@@ -230,12 +236,20 @@ export default function ExpensesPage() {
       <Card>
         <CardHeader><h3 className="text-xl font-semibold">Recent Expenses</h3></CardHeader>
         <CardContent>
-          {expenses && expenses.length > 0 ? (
+          {deleteExpense.isError && <p role="alert" className="mb-3 text-sm text-red-800">Could not delete this expense. Please try again.</p>}
+          {expensesError ? (
+            <div className="py-6">
+              <p role="alert" className="text-sm text-red-800">Could not load expenses. Your records have not been changed.</p>
+              <button type="button" disabled={expensesFetching} onClick={() => void retryExpenses()} className="mt-2 min-h-11 text-sm font-semibold text-brand-teal underline">Retry expenses</button>
+            </div>
+          ) : expensesLoading ? (
+            <p role="status" className="py-6 text-sm text-brand-textMuted">Loading expenses...</p>
+          ) : expenses && expenses.length > 0 ? (
             <div className="space-y-2">
               {expenses.map((exp) => (
                 <div key={exp.id} className="flex justify-between items-start p-3 border rounded hover:bg-gray-50">
                   <div className="flex-1">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="font-medium">{formatWhole(exp.amount)}</span>
                       <span className="text-xs bg-gray-200 px-2 py-1 rounded">{catLabel(exp.category)}</span>
                       {exp.record_status === "flagged" ? (
@@ -274,7 +288,7 @@ export default function ExpensesPage() {
                 </div>
                 <div className="rounded-lg border border-blue-100 bg-blue-50/50 p-3">
                   <p className="text-xs font-semibold text-blue-800 mb-1">📝 Via Dashboard</p>
-                  <p className="text-xs text-blue-700">Tap &quot;Add Expense&quot; above to log one</p>
+                  <p className="text-xs text-blue-700">Tap &quot;Quick add&quot; above to log one</p>
                 </div>
               </div>
             </div>

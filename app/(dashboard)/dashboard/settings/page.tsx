@@ -45,6 +45,7 @@ const TABS: { key: TabKey; label: string; icon: React.ComponentType<{ className?
 export default function SettingsPage() {
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<TabKey>("profile");
+  const [hashTarget, setHashTarget] = useState("");
 
   // Sync active tab with URL hash so deep-links keep working
   useEffect(() => {
@@ -57,12 +58,15 @@ export default function SettingsPage() {
       storefront: "business",
       "online-payments": "business",
       subscription: "billing",
+      billing: "billing",
       team: "team",
       "ai-controls": "advanced",
+      advanced: "advanced",
     };
     const apply = () => {
       const hash = window.location.hash.replace("#", "");
-      if (hash && map[hash]) setActiveTab(map[hash]);
+      setActiveTab(map[hash] ?? "profile");
+      setHashTarget(hash);
     };
     apply();
     window.addEventListener("hashchange", apply);
@@ -70,9 +74,14 @@ export default function SettingsPage() {
   }, []);
 
   useEffect(() => {
-    const target = window.location.hash.slice(1);
-    if (target) document.getElementById(target)?.scrollIntoView({ block: "start" });
-  }, [activeTab]);
+    if (hashTarget) document.getElementById(hashTarget)?.scrollIntoView({ block: "start" });
+  }, [activeTab, hashTarget]);
+
+  const selectTab = (tab: TabKey) => {
+    setActiveTab(tab);
+    window.history.replaceState(window.history.state, "", `#${tab}`);
+    setHashTarget("");
+  };
 
   const { data: user } = useQuery<CurrentUser>({
     queryKey: ["currentUser"],
@@ -119,7 +128,7 @@ export default function SettingsPage() {
 
         {/* Tabs */}
         <div className="mb-6 overflow-x-auto">
-          <div className="flex min-w-max gap-1 rounded-xl border border-brand-border/60 bg-white p-1">
+          <div role="tablist" aria-label="Settings sections" className="flex min-w-max gap-1 rounded-xl border border-brand-border/60 bg-white p-1">
             {TABS.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.key;
@@ -127,10 +136,24 @@ export default function SettingsPage() {
                 <button
                   key={tab.key}
                   type="button"
-                  onClick={() => setActiveTab(tab.key)}
-                  className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition sm:px-4 ${
+                  id={`settings-tab-${tab.key}`}
+                  role="tab"
+                  aria-selected={isActive}
+                  aria-controls="settings-panel"
+                  tabIndex={isActive ? 0 : -1}
+                  onClick={() => selectTab(tab.key)}
+                  onKeyDown={(event) => {
+                    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+                    event.preventDefault();
+                    const index = TABS.findIndex((item) => item.key === tab.key);
+                    const next = event.key === "Home" ? 0 : event.key === "End" ? TABS.length - 1
+                      : (index + (event.key === "ArrowRight" ? 1 : -1) + TABS.length) % TABS.length;
+                    selectTab(TABS[next].key);
+                    document.getElementById(`settings-tab-${TABS[next].key}`)?.focus();
+                  }}
+                  className={`flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition sm:px-4 ${
                     isActive
-                      ? "bg-brand-jade text-white shadow-sm"
+                      ? "bg-brand-evergreen text-white shadow-sm"
                       : "text-brand-textMuted hover:bg-slate-100 hover:text-brand-text"
                   }`}
                 >
@@ -142,6 +165,7 @@ export default function SettingsPage() {
           </div>
         </div>
 
+        <div id="settings-panel" role="tabpanel" aria-labelledby={`settings-tab-${activeTab}`} tabIndex={0}>
         {/* ─── Profile Tab ─── */}
         {activeTab === "profile" && (
           <div className="space-y-6">
@@ -159,7 +183,7 @@ export default function SettingsPage() {
                     <div>
                       <h2 className="text-lg sm:text-[22px] font-semibold text-brand-text">WhatsApp</h2>
                       <p className="text-xs text-brand-textMuted">
-                        Create invoices by texting our bot — it&apos;s 10x faster
+                        Your number for WhatsApp invoices
                       </p>
                     </div>
                   </div>
@@ -375,6 +399,7 @@ export default function SettingsPage() {
             </Card>
           </div>
         )}
+        </div>
       </div>
     </div>
   );

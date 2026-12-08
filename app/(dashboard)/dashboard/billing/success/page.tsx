@@ -7,6 +7,7 @@ import { getWalletTopupStatus } from "@/api/subscription";
 import { Button } from "@/components/ui/button";
 import { trackPurchaseConversion } from "@/lib/gtag-events";
 import { ArrowRight, MessageCircle } from "lucide-react";
+import Link from "next/link";
 
 const BOT_NUMBER = "2348106865807";
 const WHATSAPP_LINK = `https://wa.me/${BOT_NUMBER}?text=Hi`;
@@ -71,6 +72,7 @@ export default function BillingSuccessPage() {
                 >
                   Check payment again
                 </Button>
+                <Link href="/dashboard/support" className="mt-4 block text-sm font-semibold text-brand-teal underline">Get help with this payment</Link>
               </>
             )}
           </div>
@@ -93,13 +95,13 @@ export default function BillingSuccessPage() {
                 <span className="font-semibold text-brand-text">
                   Reference:
                 </span>{" "}
-                <code className="text-xs">{reference}</code>
+                <code className="break-all text-xs">{reference}</code>
               </p>
             </div>
 
             <div className="mt-6 flex flex-col gap-3 sm:flex-row">
               <Button
-                onClick={() => router.push("/dashboard/settings")}
+                onClick={() => router.push("/dashboard/settings#subscription")}
                 className="flex-1 bg-brand-primary text-white hover:bg-brand-primary/90"
               >
                 View Settings
@@ -186,6 +188,7 @@ export default function BillingSuccessPage() {
                 Go to Settings
               </Button>
             </div>
+            <Link href="/dashboard/support" className="mt-4 block text-sm font-semibold text-brand-teal underline">Get help with this payment</Link>
           </div>
         )}
       </div>

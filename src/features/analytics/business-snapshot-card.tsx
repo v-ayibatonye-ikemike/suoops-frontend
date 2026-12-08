@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { getBusinessSnapshot } from "@/api/analytics";
+import { QueryError } from "@/components/common/query-error";
 
 const COMPONENT_LABELS: Record<string, string> = {
   payment_reliability: "Payment reliability",
@@ -25,7 +26,7 @@ function formatAmount(amount: number): string {
  * disclaimer is always shown, never hidden behind a tooltip.
  */
 export function BusinessSnapshotCard() {
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch, isFetching } = useQuery({
     queryKey: ["business-snapshot"],
     queryFn: getBusinessSnapshot,
   });
@@ -34,7 +35,7 @@ export function BusinessSnapshotCard() {
     return <div className="h-64 animate-pulse rounded-lg bg-brand-background" />;
   }
 
-  if (error || !data) return null;
+  if (error || !data) return <QueryError message="Could not load the business snapshot." onRetry={() => void refetch()} retrying={isFetching} />;
 
   const levelColor =
     data.level === "Excellent"

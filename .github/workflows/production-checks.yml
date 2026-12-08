@@ -48,6 +48,8 @@ jobs:
           src/features/dashboard/__tests__/dashboard-layout.test.tsx
           src/features/dashboard/__tests__/cash-position-card.test.tsx
           src/features/dashboard/__tests__/activation-journey.test.tsx
+          src/features/dashboard/__tests__/dashboard-page-states.test.tsx
+          src/features/settings/__tests__/settings-navigation.test.tsx
       - run: npx tsc --noEmit
       - run: npm ci --prefix support-suoops
       - run: npx --prefix support-suoops tsc --noEmit --project support-suoops/tsconfig.json

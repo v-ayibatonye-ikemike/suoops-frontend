@@ -17,6 +17,7 @@ import {
   Plus,
   Receipt,
   Settings as SettingsIcon,
+  Store,
   TrendingUp,
   User as UserIcon,
   Wallet,
@@ -45,6 +46,7 @@ const allNavItems: NavItem[] = [
   { href: "/dashboard/analytics", label: "Insights", Icon: BarChart3, gate: "CASH_DASHBOARD" },
   { href: "/dashboard/expenses", label: "Expenses", Icon: Receipt, gate: null },
   { href: "/dashboard/tax", label: "Tax", Icon: Landmark, gate: "TAX_REPORTS" },
+  { href: "/dashboard/settings#storefront", label: "Storefront", Icon: Store, gate: null },
   { href: "/dashboard/earnings", label: "Earnings", Icon: TrendingUp, gate: "INFLUENCER" },
   { href: "/dashboard/settings", label: "Settings", Icon: SettingsIcon, gate: null },
 ];
@@ -155,7 +157,7 @@ export function DashboardNav() {
                   aria-current={active ? "page" : undefined}
                   className={`flex items-center gap-1.5 rounded-lg px-2 py-2 text-sm font-medium transition ${
                     active
-                      ? "bg-brand-jade text-white shadow-sm"
+                      ? "bg-brand-teal text-white shadow-sm"
                       : "text-white/75 hover:bg-white/10 hover:text-white"
                   }`}
                 >

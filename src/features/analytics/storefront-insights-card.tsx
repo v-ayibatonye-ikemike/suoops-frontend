@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getStorefrontInsights } from "@/api/analytics";
+import { QueryError } from "@/components/common/query-error";
 
 interface StorefrontInsightsCardProps {
   period: "7d" | "30d" | "90d" | "1y" | "all";
@@ -23,7 +24,7 @@ export function StorefrontInsightsCard({
   // Show the top 5 by default; expand to pull the full list of sold products.
   const [showAllProducts, setShowAllProducts] = useState(false);
   const topLimit = showAllProducts ? 100 : 5;
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, error, refetch, isFetching } = useQuery({
     queryKey: ["storefrontInsights", period, currency, topLimit],
     queryFn: () => getStorefrontInsights(period, currency, topLimit),
     staleTime: 60000,
@@ -33,6 +34,7 @@ export function StorefrontInsightsCard({
   const money = (v: number) =>
     `${symbol}${(v ?? 0).toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
 
+  if (error) return <QueryError message="Could not load storefront insights." onRetry={() => void refetch()} retrying={isFetching} />;
   if (isLoading || !data) {
     return (
       <div className="rounded-lg border border-brand-border bg-white p-4 sm:p-6 shadow-card">

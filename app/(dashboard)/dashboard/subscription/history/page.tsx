@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { getPaymentHistory, type PaymentTransaction } from "@/api/subscription";
+import { getPaymentHistory } from "@/api/subscription";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -33,41 +34,21 @@ const STATUS_LABELS = {
 
 export default function PaymentHistoryPage() {
   const router = useRouter();
-  const [loading, setLoading] = useState(true);
-  const [payments, setPayments] = useState<PaymentTransaction[]>([]);
-  const [summary, setSummary] = useState({
-    total_paid: 0,
-    successful_count: 0,
-    pending_count: 0,
-    failed_count: 0,
-  });
   const [statusFilter, setStatusFilter] = useState<string>("");
   const [page, setPage] = useState(0);
-  const [hasMore, setHasMore] = useState(false);
   const pageSize = 20;
 
-  const loadPayments = async (pageNum: number, filter?: string) => {
-    try {
-      setLoading(true);
-      const data = await getPaymentHistory({
+  const { data, isLoading: loading, error, refetch, isFetching } = useQuery({
+    queryKey: ["paymentHistory", page, statusFilter],
+    queryFn: () => getPaymentHistory({
         limit: pageSize,
-        offset: pageNum * pageSize,
-        status_filter: filter || undefined,
-      });
-
-      setPayments(data.payments);
-      setSummary(data.summary);
-      setHasMore(data.total > (pageNum + 1) * pageSize);
-    } catch (error) {
-      console.error("Failed to load payment history:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadPayments(page, statusFilter);
-  }, [page, statusFilter]);
+        offset: page * pageSize,
+        status_filter: statusFilter || undefined,
+    }),
+  });
+  const payments = data?.payments ?? [];
+  const summary = data?.summary;
+  const hasMore = (data?.total ?? 0) > (page + 1) * pageSize;
 
   const handleFilterChange = (filter: string) => {
     setStatusFilter(filter);
@@ -75,7 +56,7 @@ export default function PaymentHistoryPage() {
   };
 
   const handleRefresh = () => {
-    loadPayments(page, statusFilter);
+    void refetch();
   };
 
   const handleExportCSV = () => {
@@ -127,6 +108,15 @@ export default function PaymentHistoryPage() {
     );
   }
 
+  if (error || !summary) return (
+    <main className="mx-auto max-w-7xl space-y-4 px-4 py-6 sm:px-6 lg:px-8">
+      <h1 className="text-2xl font-bold text-brand-text">Payment History</h1>
+      <p role="alert" className="text-sm text-red-800">Could not load payment history. Your billing totals are not confirmed.</p>
+      <Button onClick={() => void refetch()} disabled={isFetching}>Retry payment history</Button>
+      <Button variant="outline" onClick={() => router.push("/dashboard/settings#subscription")}>Back to wallet</Button>
+    </main>
+  );
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
       {/* Header */}
@@ -135,7 +125,7 @@ export default function PaymentHistoryPage() {
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => router.push("/dashboard/settings")}
+            onClick={() => router.push("/dashboard/settings#subscription")}
             className="w-fit"
           >
             <ArrowLeft className="mr-2 h-4 w-4" />
