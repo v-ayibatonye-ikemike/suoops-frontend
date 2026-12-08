@@ -20,6 +20,9 @@ export interface WebAssistantResponse {
   ai_assisted: boolean;
   notice: string | null;
   auto_action_id?: string | null;
+  support_url?: string | null;
+  support_reference?: string | null;
+  sources?: string[];
 }
 
 export function assistantPage(pathname: string): AssistantPage {

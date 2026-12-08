@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect } from "react";
 import * as Sentry from "@sentry/nextjs";
+import { ErrorSupportNotice } from "@/features/dashboard/error-support-notice";
 
 export default function DashboardError({
   error,
@@ -37,8 +38,9 @@ export default function DashboardError({
           Something went wrong
         </h2>
         <p className="mt-2 text-sm text-white/70">
-          We ran into an unexpected error. Our team has been notified.
+          We ran into an unexpected error. Check whether your last action completed before retrying.
         </p>
+        <ErrorSupportNotice error={error} />
         {error.digest && (
           <p className="mt-2 text-xs text-white/50">Ref: {error.digest}</p>
         )}

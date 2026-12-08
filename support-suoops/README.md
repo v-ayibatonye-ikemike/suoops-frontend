@@ -1,4 +1,33 @@
-# Support site deployment
+# Support site
+
+## Customer experience
+
+The home page searches reviewed task-based guidance in `app/help-topics.ts`,
+including inline keyboard-accessible quick steps and a no-results recovery.
+`/articles/troubleshooting` covers safe retries, missing wallet settlement,
+WhatsApp references, invoice delivery uncertainty and escalation.
+
+The primary **My tickets** entry opens
+`https://suoops.com/dashboard/support`. Private authentication stays on the main
+app: never copy tokens into support URLs or local storage on this hostname.
+That dashboard supports grounded assistant guidance, safe-context escalation,
+ticket history and adding details to an existing ticket. Public `/contact`
+remains available to people who cannot sign in and shows a receipt only after
+the API confirms persistence. Public receipts are not private account tickets.
+No support UI should instruct an already-charged customer to pay again.
+
+The root frontend's `src/features/support/__tests__/smart-support.test.tsx`
+exercises search, accessible journeys, submission failures, real receipts,
+same-ticket follow-up and reporting failure states with mocked APIs. Run it
+with the root frontend's Vitest setup. Type-check both apps separately with
+their existing TypeScript configurations when deployment dependencies are
+installed. No production build or provider request is needed for those tests.
+
+Backend contracts and migration sequencing are documented in
+`docs/smart-support.md` in the backend repository. Apply the support migration
+after the invoice-delivery migration before releasing the account ticket UI.
+
+## Deployment
 
 The support/admin app serves production through Cloudflare Workers using
 OpenNext. Its existing Next.js deployment on DigitalOcean remains available as

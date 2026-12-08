@@ -35,7 +35,7 @@ const categories = [
   {
     slug: "billing",
     title: "Pricing & Billing",
-    description: "The flat 3%, your invoice wallet, and online payments",
+    description: "Your prepaid wallet, manual invoice fees and online payments",
     icon: CreditCard,
     color: "bg-purple-500",
     articles: [
