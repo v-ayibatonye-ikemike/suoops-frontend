@@ -21,6 +21,9 @@ it("keeps help visible outside the account menu on desktop and mobile", () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   client.setQueryData(["currentUser"], { name: "Test business" });
   render(<QueryClientProvider client={client}><DashboardNav /></QueryClientProvider>);
+  const logo = screen.getByRole("img", { name: "SuoOps" });
+  expect(logo.getAttribute("src")).toContain("icon.png");
+  expect(logo.closest("a")).toHaveAttribute("href", "/dashboard");
   const help = screen.getByRole("link", { name: "Help & tickets" });
   expect(help).toHaveAttribute("href", "/dashboard/support");
   expect(help.closest('[role="menu"]')).toBeNull();

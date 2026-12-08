@@ -50,6 +50,10 @@ export const metadata: Metadata = {
     title: "SuoOps — Sell, Get Paid and Manage Your Business",
     description:
       "Invoices, online selling and everyday business management for Nigerian businesses. No monthly subscription; usage fees apply.",
+    images: [{
+      url: "/opengraph-image.png",
+      alt: "SuoOps — invoices, online selling and everyday business management",
+    }],
   },
 };
 
@@ -57,6 +61,22 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${inter.variable} ${poppins.variable}`}>
       <head>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            "@id": "https://suoops.com/#organization",
+            name: "SuoOps",
+            url: "https://suoops.com",
+            logo: {
+              "@type": "ImageObject",
+              url: "https://suoops.com/icon.png",
+              width: 1024,
+              height: 1024,
+            },
+          }) }}
+        />
         {/* Google tag (gtag.js) — GA4 */}
         <Script
           src="https://www.googletagmanager.com/gtag/js?id=G-DB7HG9NZNN"

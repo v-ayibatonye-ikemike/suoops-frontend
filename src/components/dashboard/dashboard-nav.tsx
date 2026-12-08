@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -132,17 +133,8 @@ export function DashboardNav() {
         {/* Brand + desktop nav */}
         <div className="flex min-w-0 items-center gap-3">
           <Link href="/dashboard" aria-label="SuoOps dashboard" className="flex shrink-0 items-center gap-2">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white shadow-lg">
-              <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5">
-                <path
-                  d="M9 12h6M9 16h6M9 8h6M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
-                  stroke="#1e4d2b"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                />
-                <path d="M16 4v4M8 4v4" stroke="#2e7d4e" strokeWidth="2" strokeLinecap="round" />
-              </svg>
-            </div>
+            <Image src="/icon.png" alt="SuoOps" width={36} height={36}
+              className="h-9 w-9 shrink-0 rounded-xl object-contain" priority />
             <span className="hidden text-lg font-semibold tracking-tight min-[360px]:inline">SuoOps</span>
           </Link>
 
