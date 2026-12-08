@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import type { Invoice } from "./use-invoices";
+import { InvoiceWhatsAppDelivery } from "./invoice-whatsapp-delivery";
 
 interface InvoiceFormMessagesProps {
   invoiceType: "revenue" | "expense";
@@ -87,6 +88,9 @@ export function InvoiceFormMessages({
           {(["whatsapp", "email"] as const).map((channel) => {
             const delivery = lastInvoice.delivery_status?.[channel];
             const name = channel === "whatsapp" ? "WhatsApp" : "Email";
+            if (channel === "whatsapp" && delivery === "queued") {
+              return <InvoiceWhatsAppDelivery key={`${channel}-${lastInvoice.invoice_id}`} invoiceId={lastInvoice.invoice_id} />;
+            }
             return (
               <p key={channel}>
                 {delivery === "accepted" ? `${name}: accepted for sending. Delivery to the customer is not yet confirmed.`

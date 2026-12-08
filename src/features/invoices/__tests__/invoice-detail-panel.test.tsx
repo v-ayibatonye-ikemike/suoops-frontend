@@ -18,6 +18,12 @@ vi.mock("../use-invoice-detail", () => ({
   useInvoiceDetail: vi.fn(),
 }));
 
+vi.mock("../invoice-whatsapp-delivery", () => ({
+  InvoiceWhatsAppDelivery: ({ invoiceId }: { invoiceId: string }) => (
+    <div data-testid="whatsapp-delivery">{invoiceId}</div>
+  ),
+}));
+
 vi.mock("../use-update-invoice-status", () => ({
   useUpdateInvoiceStatus: vi.fn(),
   getInvoiceStatusErrorMessage: vi.fn(() => "Only the invoice creator or business admin can update the status"),
@@ -105,6 +111,7 @@ describe("InvoiceDetailPanel", () => {
     renderWithClient(<InvoiceDetailPanel invoiceId="INV-100" />);
 
     expect(screen.getByText(/Invoice INV-100/)).toBeInTheDocument();
+    expect(screen.getByTestId("whatsapp-delivery")).toHaveTextContent("INV-100");
     expect(screen.getByText(/Consulting/)).toBeInTheDocument();
 
     const markPaidButton = screen.getByRole("button", {

@@ -30,6 +30,8 @@ jobs:
           src/api/__tests__/billing-success.test.tsx
           src/features/invoices/status-map.test.ts
           src/features/invoices/__tests__/invoice-form-messages.test.tsx
+          src/features/invoices/__tests__/invoice-whatsapp-delivery.test.tsx
+          src/features/invoices/__tests__/invoice-detail-panel.test.tsx
           src/features/invoices/__tests__/use-update-invoice-status.test.tsx
           app/__tests__/page.test.tsx
           src/components/landing/__tests__/landing-commerce.test.tsx

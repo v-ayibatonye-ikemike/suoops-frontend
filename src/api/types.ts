@@ -59,7 +59,7 @@ export interface components {
       payment_review_reason?: string | null;
       payment_review_note?: string | null;
       payment_reviewed_at?: string | null;
-      delivery_status?: Record<string, "accepted" | "failed" | "not_requested" | "awaiting_reply"> | null;
+      delivery_status?: Record<string, "accepted" | "failed" | "not_requested" | "awaiting_reply" | "queued" | "not_confirmed"> | null;
       pdf_url: string | null;
       receipt_pdf_url?: string | null;
       created_at?: string | null;

@@ -3,6 +3,12 @@ import { describe, expect, it, vi } from "vitest";
 import { InvoiceFormMessages } from "../invoice-form-messages";
 import type { Invoice } from "../use-invoices";
 
+vi.mock("../invoice-whatsapp-delivery", () => ({
+  InvoiceWhatsAppDelivery: ({ invoiceId }: { invoiceId: string }) => (
+    <p>Live WhatsApp delivery for {invoiceId}</p>
+  ),
+}));
+
 const invoice: Invoice = { invoice_id: "INV-DELIVERY", amount: "5000", status: "pending", pdf_url: null };
 
 describe("Invoice delivery feedback", () => {
@@ -26,5 +32,13 @@ describe("Invoice delivery feedback", () => {
       quotaErrorMessage={null} lastPdfUrl={null} upgradeUrl={null} onShowUpgradeModal={vi.fn()}
       lastInvoice={invoice} />);
     expect(screen.getByText(/WhatsApp: sending status is unavailable/)).toBeVisible();
+  });
+
+  it("checks live delivery after saving a queued invoice", () => {
+    render(<InvoiceFormMessages invoiceType="revenue" quota={undefined} error={null}
+      quotaErrorMessage={null} lastPdfUrl={null} upgradeUrl={null} onShowUpgradeModal={vi.fn()}
+      lastInvoice={{ ...invoice, delivery_status: { whatsapp: "queued" } }} />);
+    expect(screen.getByText("Live WhatsApp delivery for INV-DELIVERY")).toBeVisible();
+    expect(screen.queryByText(/WhatsApp: accepted for sending/)).not.toBeInTheDocument();
   });
 });

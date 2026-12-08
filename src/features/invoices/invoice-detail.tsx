@@ -10,6 +10,7 @@ import { useInvoiceDetail, InvoiceDetail } from "./use-invoice-detail";
 import { buildInvoiceShareLink } from "@/lib/share-link";
 import { getInvoiceStatusErrorMessage, useUpdateInvoiceStatus } from "./use-update-invoice-status";
 import { StorefrontOrderPanel } from "./storefront-order-panel";
+import { InvoiceWhatsAppDelivery } from "./invoice-whatsapp-delivery";
 
 /** Format an amount using the invoice's own currency (no conversion). */
 function formatInvoiceAmount(amount: number, currency: string): string {
@@ -180,6 +181,9 @@ export function InvoiceDetailPanel({
           )}
         </div>
       </header>
+      {!isStorefront && invoice.invoice_type !== "expense" && (
+        <InvoiceWhatsAppDelivery key={invoice.invoice_id} invoiceId={invoice.invoice_id} />
+      )}
 
       {/* Body - Key Details */}
       <section className="space-y-3 sm:space-y-5">
