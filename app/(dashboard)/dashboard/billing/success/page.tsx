@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import { useQueryClient } from "@tanstack/react-query";
+import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
+import { getWalletTopupStatus } from "@/api/subscription";
 import { Button } from "@/components/ui/button";
 import { trackPurchaseConversion } from "@/lib/gtag-events";
 import { ArrowRight, MessageCircle } from "lucide-react";
@@ -14,41 +15,64 @@ export default function BillingSuccessPage() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [status, setStatus] = useState<"verifying" | "success" | "error">(
-    "verifying"
-  );
-
   const reference = searchParams.get("reference");
+  const trackedReference = useRef<string | null>(null);
+  const payment = useQuery({
+    queryKey: ["walletTopupStatus", reference],
+    queryFn: reference ? () => getWalletTopupStatus(reference) : skipToken,
+    retry: 1,
+    refetchInterval: (query) =>
+      query.state.data?.status === "pending" && query.state.dataUpdateCount < 15
+        ? 2000
+        : false,
+  });
+  const status =
+    !reference || payment.isError
+      ? "error"
+      : !payment.isFetchedAfterMount
+        ? "verifying"
+        : payment.data?.status === "success"
+        ? "success"
+        : payment.data?.status === "pending"
+          ? "pending"
+          : payment.data
+            ? "error"
+            : "verifying";
 
   useEffect(() => {
-    if (!reference) {
-      setStatus("error");
-      return;
-    }
-
-    // The webhook handles the actual invoice balance update.
-    // We just show success and invalidate the user cache.
-    // Give a small delay for the webhook to process.
-    const timer = setTimeout(() => {
-      // Invalidate user data to refresh invoice balance
-      queryClient.invalidateQueries({ queryKey: ["currentUser"] });
+    if (status === "success" && trackedReference.current !== reference) {
+      trackedReference.current = reference;
+      void queryClient.invalidateQueries({ queryKey: ["currentUser"] });
       trackPurchaseConversion();
-      setStatus("success");
-    }, 2000);
-
-    return () => clearTimeout(timer);
-  }, [reference, queryClient]);
+    }
+  }, [status, reference, queryClient]);
 
   return (
     <div className="flex min-h-screen items-center justify-center px-4 py-10">
       <div className="w-full max-w-md rounded-2xl border border-brand-border bg-white p-8 text-brand-text shadow-xl shadow-brand-border/20">
-        {status === "verifying" && (
-          <div className="text-center">
+        {(status === "verifying" || status === "pending") && (
+          <div className="text-center" role="status" aria-live="polite">
             <div className="mx-auto mb-4 h-16 w-16 animate-spin rounded-full border-4 border-brand-border border-t-brand-primary"></div>
             <h2 className="text-2xl font-semibold">Processing Payment…</h2>
             <p className="mt-2 text-sm text-brand-textMuted">
-              Please wait while we confirm your purchase.
+              Please wait while we confirm your wallet credit. If you have been
+              debited, do not pay again.
             </p>
+            {status === "pending" && (
+              <>
+                <p className="mt-4 break-all text-xs text-brand-textMuted">
+                  Awaiting confirmation for {reference}.
+                </p>
+                <Button
+                  className="mt-4"
+                  variant="outline"
+                  disabled={payment.isFetching}
+                  onClick={() => void payment.refetch()}
+                >
+                  Check payment again
+                </Button>
+              </>
+            )}
           </div>
         )}
 
@@ -133,19 +157,26 @@ export default function BillingSuccessPage() {
               <span className="text-4xl text-red-500">✗</span>
             </div>
             <h2 className="text-2xl font-semibold text-red-600">
-              Something Went Wrong
+              Payment Not Confirmed
             </h2>
             <p className="mt-2 text-sm text-brand-textMuted">
-              We couldn&apos;t verify your payment. If you were charged, please
-              contact support.
+              We haven&apos;t confirmed a wallet credit for this payment. If you
+              were debited, do not pay again. Check the same payment again or
+              contact support with your reference.
             </p>
+            {reference && (
+              <p className="mt-4 break-all text-xs text-brand-textMuted">
+                Reference: {reference}
+              </p>
+            )}
 
             <div className="mt-6 flex flex-col gap-3 sm:flex-row">
               <Button
-                onClick={() => router.push("/dashboard/billing/purchase")}
+                onClick={() => void payment.refetch()}
+                disabled={!reference || payment.isFetching}
                 className="flex-1 bg-brand-primary text-white hover:bg-brand-primary/90"
               >
-                Try Again
+                Check payment again
               </Button>
               <Button
                 onClick={() => router.push("/dashboard/settings")}

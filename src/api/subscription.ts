@@ -89,6 +89,20 @@ export async function initializeWalletTopup(
   return response.data;
 }
 
+export interface WalletTopupStatus {
+  reference: string;
+  status: "pending" | "success" | "failed" | "cancelled" | "refunded";
+}
+
+export async function getWalletTopupStatus(
+  reference: string
+): Promise<WalletTopupStatus> {
+  const response = await apiClient.get<WalletTopupStatus>(
+    `/invoices/purchase-pack/${encodeURIComponent(reference)}/status`
+  );
+  return response.data;
+}
+
 // ============================================
 // Subscription Status & Cancellation
 // ============================================
