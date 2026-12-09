@@ -56,15 +56,20 @@ describe("useUpdateInvoiceStatus", () => {
       () => new Promise((resolve) => { complete = resolve; }),
     );
     const { result, client } = setup();
+    client.setQueryData(["cash-position"], { cash_collected_today: 0 });
+    client.setQueryData(["customer-insights", 100], { customers: [] });
     act(() => result.current.mutate("paid"));
     await waitFor(() => expect(apiClient.patch).toHaveBeenCalled());
     expect(client.getQueryData(["invoice", "INV-100"])).toMatchObject({ status: "pending" });
     expect(toast.success).not.toHaveBeenCalled();
+    expect(client.getQueryState(["cash-position"])?.isInvalidated).toBe(false);
     await act(async () => complete({ data: { invoice_id: "INV-100", status: "paid" } }));
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(client.getQueryData(["invoice", "INV-100"])).toMatchObject({ status: "paid" });
     expect(apiClient.patch).toHaveBeenCalledWith("/invoices/INV-100", { status: "paid" });
     expect(toast.success).toHaveBeenCalledWith("Status updated to paid");
+    expect(client.getQueryState(["cash-position"])?.isInvalidated).toBe(true);
+    expect(client.getQueryState(["customer-insights", 100])?.isInvalidated).toBe(true);
   });
 
   it("gives recovery guidance when there is no server explanation", async () => {

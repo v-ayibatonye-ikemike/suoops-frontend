@@ -119,8 +119,9 @@ export function useCreateProduct() {
   return useMutation({
     mutationFn: createProduct,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: inventoryKeys.products() });
-      queryClient.invalidateQueries({ queryKey: inventoryKeys.summary() });
+      queryClient.invalidateQueries({ queryKey: inventoryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: ["activationState"] });
+      void queryClient.invalidateQueries({ queryKey: ["storefrontStatus"] });
     },
   });
 }
@@ -141,7 +142,9 @@ export function useUpdateProduct() {
   return useMutation({
     mutationFn: updateProduct,
     onSuccess: (product) => {
-      queryClient.invalidateQueries({ queryKey: inventoryKeys.products() });
+      queryClient.invalidateQueries({ queryKey: inventoryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: ["activationState"] });
+      void queryClient.invalidateQueries({ queryKey: ["storefrontStatus"] });
       queryClient.setQueryData(inventoryKeys.productDetail(product.id), product);
     },
   });
@@ -152,8 +155,9 @@ export function useDeleteProduct() {
   return useMutation({
     mutationFn: deleteProduct,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: inventoryKeys.products() });
-      queryClient.invalidateQueries({ queryKey: inventoryKeys.summary() });
+      queryClient.invalidateQueries({ queryKey: inventoryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: ["activationState"] });
+      void queryClient.invalidateQueries({ queryKey: ["storefrontStatus"] });
     },
   });
 }

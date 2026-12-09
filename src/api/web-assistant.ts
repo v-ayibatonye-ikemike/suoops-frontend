@@ -6,6 +6,8 @@ export type AssistantPage =
 
 export interface AssistantInvoiceDraft {
   customer_name: string | null;
+  customer_phone?: string | null;
+  customer_email?: string | null;
   currency: "NGN" | "USD";
   lines: Array<{ description: string; quantity: 1; unit_price: number }>;
 }

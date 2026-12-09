@@ -6,6 +6,7 @@ import { parseFeatureGateError, type FeatureGateParsed } from "@/lib/feature-gat
 import { apiClient } from "@/api/client";
 import type { components } from "@/api/types";
 import { trackInvoiceCreated } from "@/lib/gtag-events";
+import { invalidateSalesQueries } from "./invalidate-sales-queries";
 
 import { type Invoice } from "./use-invoices";
 
@@ -47,8 +48,7 @@ export function useCreateInvoice() {
     mutationFn: createInvoice,
     onSuccess: () => {
       trackInvoiceCreated();
-      void queryClient.invalidateQueries({ queryKey: ["invoices"] });
-      void queryClient.invalidateQueries({ queryKey: ["invoice-quota"] });
+      invalidateSalesQueries(queryClient);
     },
   });
 }

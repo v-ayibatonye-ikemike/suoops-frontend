@@ -8,15 +8,16 @@ import { ScanToPayModal } from "./scan-to-pay-modal";
 import type { Product } from "./types";
 
 interface ProductListProps {
+  initialStockFilter?: "all" | "low" | "out";
   onSelectProduct?: (product: Product) => void;
   onCreateProduct?: () => void;
   onEditProduct?: (product: Product) => void;
 }
 
-export function ProductList({ onSelectProduct, onCreateProduct, onEditProduct }: ProductListProps) {
+export function ProductList({ onSelectProduct, onCreateProduct, onEditProduct, initialStockFilter = "all" }: ProductListProps) {
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<number | undefined>();
-  const [stockFilter, setStockFilter] = useState<"all" | "low" | "out">("all");
+  const [stockFilter, setStockFilter] = useState<"all" | "low" | "out">(initialStockFilter);
   const [page, setPage] = useState(1);
   const [qrProduct, setQrProduct] = useState<Product | null>(null);
   const pageSize = 20;

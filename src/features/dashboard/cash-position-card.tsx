@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, Coins, Hourglass, TrendingUp } from "lucide-react";
 import { getCashPosition } from "@/api/analytics";
 import { useCurrency } from "@/hooks/use-currency";
+import Link from "next/link";
 
 export function CashPositionCard() {
   const { formatCompact } = useCurrency();
@@ -54,7 +55,11 @@ export function CashPositionCard() {
     {
       label: "Overdue",
       value: formatCompact(data.total_overdue),
-      sub: data.overdue_count > 0 ? "Send reminders →" : "All clear ✓",
+      sub: data.overdue_count > 0 ? (
+        <Link href="/dashboard/collections" className="font-semibold underline underline-offset-2">
+          Review overdue invoices →
+        </Link>
+      ) : "All clear ✓",
       Icon: AlertTriangle,
       color: data.total_overdue > 0 ? "text-red-700" : "text-emerald-700",
     },

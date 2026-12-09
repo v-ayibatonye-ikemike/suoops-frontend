@@ -35,6 +35,7 @@ jobs:
           src/features/invoices/__tests__/invoice-create-form.test.tsx
           src/features/invoices/__tests__/invoice-description-helper.test.tsx
           src/features/invoices/__tests__/use-update-invoice-status.test.tsx
+          src/features/invoices/__tests__/connected-sales.test.tsx
           app/__tests__/page.test.tsx
           src/components/landing/__tests__/landing-commerce.test.tsx
           src/components/landing/__tests__/landing-acquisition.test.tsx
@@ -47,6 +48,10 @@ jobs:
           src/features/support/__tests__/smart-support.test.tsx
           src/features/support/__tests__/support-navigation.test.tsx
           src/features/dashboard/__tests__/dashboard-layout.test.tsx
+          src/features/dashboard/__tests__/bank-details-required-gate.test.tsx
+          src/features/dashboard/__tests__/new-invoice-provider.test.tsx
+          src/features/dashboard/__tests__/seller-workspace.test.tsx
+          app/\(dashboard\)/dashboard/inventory/__tests__/page.test.tsx
           src/features/dashboard/__tests__/cash-position-card.test.tsx
           src/features/dashboard/__tests__/activation-journey.test.tsx
           src/features/dashboard/__tests__/dashboard-page-states.test.tsx

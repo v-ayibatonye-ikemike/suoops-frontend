@@ -23,8 +23,10 @@ vi.mock("@/features/inventory/inventory-adviser", () => ({ InventoryAdviser: () 
 vi.mock("@/features/inventory", () => ({
   InventorySummaryCards: () => null, LowStockAlertsList: () => null, CategoryManager: () => null,
   StockAdjustmentModal: () => null,
-  ProductList: ({ onCreateProduct }: { onCreateProduct?: () => void }) => (
-    <button onClick={onCreateProduct} disabled={!onCreateProduct}>Add item</button>
+  ProductList: ({ onCreateProduct, initialStockFilter }: { onCreateProduct?: () => void; initialStockFilter?: string }) => (
+    <div><p>Stock filter: {initialStockFilter}</p>
+      <button onClick={onCreateProduct} disabled={!onCreateProduct}>Add item</button>
+    </div>
   ),
   ProductForm: ({ guided, initialType, onClose }: { guided: boolean; initialType: string; onClose: () => void }) => (
     <div role="dialog" aria-label="Add item">
@@ -119,5 +121,20 @@ describe("Assistant product handoff", () => {
     state.error = null;
     view.update();
     await waitFor(() => expect(screen.getByText("Guided setup")).toBeVisible());
+  });
+
+  it.each(["low", "out", "all"])("passes the stock=%s daily-work entry into the catalogue", async (filter) => {
+    state.search = `stock=${filter}`;
+    setup();
+    expect(await screen.findByText(`Stock filter: ${filter}`)).toBeVisible();
+  });
+
+  it("ignores unsupported stock filters and updates an existing inventory view", async () => {
+    state.search = "stock=invalid";
+    const view = setup();
+    expect(await screen.findByText("Stock filter: all")).toBeVisible();
+    state.search = "stock=low";
+    view.update();
+    expect(screen.getByText("Stock filter: low")).toBeVisible();
   });
 });

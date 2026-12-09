@@ -6,6 +6,7 @@ import { parseFeatureGateError, type FeatureGateParsed } from "@/lib/feature-gat
 import { apiClient } from "@/api/client";
 
 import { type Invoice } from "./use-invoices";
+import { invalidateSalesQueries } from "./invalidate-sales-queries";
 
 // `@/api/types` is a hand-curated subset of the OpenAPI schema (see that
 // file's header) and doesn't include every backend schema — quick-sale is
@@ -47,8 +48,7 @@ export function useCreateQuickSale() {
   return useMutation({
     mutationFn: createQuickSale,
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["invoices"] });
-      void queryClient.invalidateQueries({ queryKey: ["invoice-quota"] });
+      invalidateSalesQueries(queryClient);
     },
   });
 }

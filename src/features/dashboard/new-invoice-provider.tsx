@@ -2,18 +2,21 @@
 
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
 import { MessageCircle, ExternalLink } from "lucide-react";
+import { toast } from "react-hot-toast";
 
 import { Drawer } from "@/components/ui/drawer";
 import { InvoiceCreateForm } from "@/features/invoices/invoice-create-form";
 import { QuickSaleForm } from "@/features/invoices/quick-sale-form";
 import { WhatsAppQuickCreate } from "@/features/dashboard/whatsapp-quick-create";
 import type { AssistantInvoiceDraft } from "@/api/web-assistant";
+import { BankDetailsRequiredGate } from "./bank-details-required-gate";
 
 interface NewInvoiceContext {
   open: () => void;
   close: () => void;
   isOpen: boolean;
   openDraft: (draft: AssistantInvoiceDraft) => boolean;
+  openQuickSale: () => boolean;
 }
 
 const Ctx = createContext<NewInvoiceContext | null>(null);
@@ -46,7 +49,10 @@ export function NewInvoiceProvider({ children }: { children: React.ReactNode }) 
   const value = useMemo<NewInvoiceContext>(
     () => ({
       open: () => {
-        if (!openRef.current) setInitialDraft(undefined);
+        if (!openRef.current) {
+          setInitialDraft(undefined);
+          setTab("invoice");
+        }
         openRef.current = true;
         setOpen(true);
       },
@@ -57,6 +63,17 @@ export function NewInvoiceProvider({ children }: { children: React.ReactNode }) 
         openRef.current = true;
         setInitialDraft(draft);
         setTab("invoice");
+        setOpen(true);
+        return true;
+      },
+      openQuickSale: () => {
+        if (openRef.current) {
+          toast.error("Finish or close your current invoice or sale before starting another.");
+          return false;
+        }
+        openRef.current = true;
+        setInitialDraft(undefined);
+        setTab("quick-sale");
         setOpen(true);
         return true;
       },
@@ -76,13 +93,14 @@ export function NewInvoiceProvider({ children }: { children: React.ReactNode }) 
             ? "Review every detail. Nothing is created or sent until you submit the form."
             : tab === "invoice"
             ? "Send a new invoice to your customer in seconds."
-            : "Log a walk-in sale that's already been paid — no customer needed."
+            : "Record money already received. Amount-only sales do not update stock."
         }
       >
         {/* Tab switch: bill a customer vs. record an already-paid walk-in sale */}
         {!initialDraft && <div className="mb-5 flex gap-2 rounded-lg bg-slate-100 p-1">
           <button
             type="button"
+            aria-pressed={tab === "invoice"}
             onClick={() => setTab("invoice")}
             className={`flex-1 rounded-md px-3 py-2 text-sm font-semibold transition ${
               tab === "invoice"
@@ -94,6 +112,7 @@ export function NewInvoiceProvider({ children }: { children: React.ReactNode }) 
           </button>
           <button
             type="button"
+            aria-pressed={tab === "quick-sale"}
             onClick={() => setTab("quick-sale")}
             className={`flex-1 rounded-md px-3 py-2 text-sm font-semibold transition ${
               tab === "quick-sale"
@@ -105,8 +124,8 @@ export function NewInvoiceProvider({ children }: { children: React.ReactNode }) 
           </button>
         </div>}
 
-        {tab === "invoice" ? (
-          <>
+        <div hidden={tab !== "invoice"}>
+          <BankDetailsRequiredGate>
             {!initialDraft && <WhatsAppQuickCreate>
               {({ onClick, href, target, rel }) => {
                 const inner = (
@@ -144,11 +163,12 @@ export function NewInvoiceProvider({ children }: { children: React.ReactNode }) 
                 );
               }}
             </WhatsAppQuickCreate>}
-            <InvoiceCreateForm initialDraft={initialDraft} embedded />
-          </>
-        ) : (
+              <InvoiceCreateForm initialDraft={initialDraft} embedded />
+          </BankDetailsRequiredGate>
+        </div>
+        {!initialDraft && <div hidden={tab !== "quick-sale"}>
           <QuickSaleForm />
-        )}
+        </div>}
       </Drawer>
     </Ctx.Provider>
   );
@@ -159,7 +179,13 @@ export function useNewInvoiceDrawer(): NewInvoiceContext {
   if (!ctx) {
     // Fail soft so call-sites outside the dashboard layout don't crash;
     // the button simply becomes a no-op rather than throwing in render.
-    return { open: () => {}, close: () => {}, isOpen: false, openDraft: () => false };
+    return {
+      open: () => {}, close: () => {}, isOpen: false, openDraft: () => false,
+      openQuickSale: () => {
+        toast.error("Sale entry is unavailable. Please reload your workspace.");
+        return false;
+      },
+    };
   }
   return ctx;
 }
