@@ -1,7 +1,8 @@
 "use client";
 
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/api/client";
+import { invalidateSalesQueries } from "@/features/invoices/invalidate-sales-queries";
 import type {
   Product,
   ProductCreate,
@@ -18,6 +19,9 @@ import type {
   SupplierUpdate,
   InventorySummary,
   LowStockAlert,
+  PurchaseOrder,
+  PurchaseOrderList,
+  PurchaseExpense,
 } from "./types";
 
 // ============================================================================
@@ -264,10 +268,7 @@ export function useAdjustStock() {
   return useMutation({
     mutationFn: adjustStock,
     onSuccess: (movement) => {
-      queryClient.invalidateQueries({ queryKey: inventoryKeys.products() });
-      queryClient.invalidateQueries({ queryKey: inventoryKeys.movements() });
-      queryClient.invalidateQueries({ queryKey: inventoryKeys.summary() });
-      queryClient.invalidateQueries({ queryKey: inventoryKeys.lowStock() });
+      invalidateSalesQueries(queryClient);
       // Update specific product
       queryClient.invalidateQueries({ queryKey: inventoryKeys.productDetail(movement.product_id) });
     },
@@ -303,6 +304,7 @@ export function useSuppliers(includeInactive = false) {
   return useQuery({
     queryKey: [...inventoryKeys.suppliers(), { includeInactive }],
     queryFn: () => fetchSuppliers(includeInactive),
+    gcTime: 0,
   });
 }
 
@@ -361,5 +363,68 @@ export function useLowStockAlerts() {
   return useQuery({
     queryKey: inventoryKeys.lowStock(),
     queryFn: fetchLowStockAlerts,
+  });
+}
+
+export function usePurchaseOrders(page: number, enabled: boolean) {
+  return useQuery({
+    queryKey: ["purchase-orders", page],
+    queryFn: async () => (await apiClient.get<PurchaseOrderList>(`/inventory/purchase-orders?page=${page}&page_size=20`)).data,
+    enabled, gcTime: 0,
+  });
+}
+
+export function useCreatePurchaseOrder() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ productId, quantity }: { productId: number; quantity: number }) =>
+      (await apiClient.post<PurchaseOrder>("/inventory/purchase-orders", {
+        product_ids: [productId], quantities: { [productId]: quantity },
+      })).data,
+    onSuccess: () => { void client.invalidateQueries({ queryKey: ["purchase-orders"] }); },
+  });
+}
+
+export function usePurchaseOrderAction() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, action }: { id: number; action: "receive" | "cancel" }) =>
+      (await apiClient.post<PurchaseOrder>(`/inventory/purchase-orders/${id}/${action}`)).data,
+    onSuccess: () => invalidateSalesQueries(client),
+  });
+}
+
+export function useAssignPurchaseSupplier() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, supplierId }: { id: number; supplierId: number | null }) =>
+      (await apiClient.patch<PurchaseOrder>(`/inventory/purchase-orders/${id}`, { supplier_id: supplierId })).data,
+    onSuccess: () => { void client.invalidateQueries({ queryKey: ["purchase-orders"] }); },
+  });
+}
+
+function confirmPurchaseExpense(client: QueryClient, orderId: number, expenseId: number | null) {
+  client.setQueriesData<PurchaseOrderList>({ queryKey: ["purchase-orders"] }, (current) => current && ({
+    ...current,
+    orders: current.orders.map((order) => order.id === orderId ? { ...order, expense_id: expenseId } : order),
+  }));
+  invalidateSalesQueries(client);
+}
+
+export function useRecordPurchaseExpense() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, expense }: { id: number; expense: PurchaseExpense }) =>
+      (await apiClient.post<{ id: number }>(`/inventory/purchase-orders/${id}/expense`, expense)).data,
+    onSuccess: (saved, { id }) => confirmPurchaseExpense(client, id, saved.id),
+  });
+}
+
+export function useLinkPurchaseExpense() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, expenseId }: { id: number; expenseId: number }) =>
+      (await apiClient.post<PurchaseOrder>(`/inventory/purchase-orders/${id}/expense/link`, { expense_id: expenseId })).data,
+    onSuccess: (order) => confirmPurchaseExpense(client, order.id, order.expense_id),
   });
 }

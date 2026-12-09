@@ -37,6 +37,7 @@ jobs:
           src/features/invoices/__tests__/use-update-invoice-status.test.tsx
           src/features/invoices/__tests__/connected-sales.test.tsx
           src/features/invoices/__tests__/quick-sale-form.test.tsx
+          src/features/inventory/__tests__/purchase-orders.test.tsx
           app/__tests__/page.test.tsx
           src/components/landing/__tests__/landing-commerce.test.tsx
           src/components/landing/__tests__/landing-acquisition.test.tsx

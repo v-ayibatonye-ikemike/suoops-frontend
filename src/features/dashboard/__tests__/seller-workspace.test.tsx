@@ -18,7 +18,7 @@ vi.mock("react-hot-toast", () => ({ toast: { error: vi.fn() } }));
 vi.mock("@/hooks/use-currency", () => ({ useCurrency: () => ({ formatAmount: String }) }));
 
 const customer = {
-  id: 1, name: "Ada", phone: "+2348012345678", total_spent: 2500,
+  id: 1, name: "Ada", phone: "+2348012345678", email: "ada@example.test", total_spent: 2500,
   invoice_count: 2, paid_count: 1, payment_rate: 50, last_purchase_days_ago: 40,
   status: "at_risk" as const,
 };
@@ -92,31 +92,44 @@ describe("Seller daily work", () => {
 });
 
 describe("Repeat-customer invoicing", () => {
-  it("loads only on request, discloses the limit, and prepares a reviewed draft with saved contact details", async () => {
+  it("loads only on request, searches all customers, and preserves both saved contact methods", async () => {
     setup(<CustomerActivity />);
     expect(getCustomerInsights).not.toHaveBeenCalled();
     fireEvent.click(screen.getByText("Customers & repeat sales"));
     expect(await screen.findByText("Ada")).toBeVisible();
-    expect(getCustomerInsights).toHaveBeenCalledWith(100);
-    expect(screen.getByText(/Showing up to 100/)).toBeVisible();
+    expect(getCustomerInsights).toHaveBeenCalledWith(20, { offset: 0, search: "" });
+    expect(screen.getByText(/Search all customers with invoice history/)).toBeVisible();
     expect(screen.getByText(/Last invoice 40 days ago/)).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Create another invoice for Ada" }));
     expect(actions.openDraft).toHaveBeenCalledWith({
-      customer_name: "Ada", customer_phone: "+2348012345678", currency: "NGN", lines: [],
+      customer_name: "Ada", customer_phone: "+2348012345678", customer_email: "ada@example.test", currency: "NGN", lines: [],
     });
     expect(apiClient.post).not.toHaveBeenCalled();
   });
 
-  it("filters only the displayed history and protects an already-open draft", async () => {
+  it("searches on the server and protects an already-open draft", async () => {
     setup(<CustomerActivity />);
     fireEvent.click(screen.getByText("Customers & repeat sales"));
     await screen.findByText("Ada");
+    vi.mocked(getCustomerInsights).mockResolvedValueOnce({ ...history, customers: [] });
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "Not here" } });
-    expect(screen.getByText("No matching customers in this list.")).toBeVisible();
+    expect(await screen.findByText(/No matching customers. Try another/)).toBeVisible();
+    expect(getCustomerInsights).toHaveBeenLastCalledWith(20, { offset: 0, search: "Not here" });
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "801234" } });
     actions.openDraft.mockReturnValue(false);
-    fireEvent.click(screen.getByRole("button", { name: "Create another invoice for Ada" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Create another invoice for Ada" }));
     expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("Finish or close"));
+  });
+
+  it("pages beyond the first batch and resets the page when searching", async () => {
+    vi.mocked(getCustomerInsights).mockResolvedValue({ ...history, total_customers: 121, has_more: true });
+    setup(<CustomerActivity />);
+    fireEvent.click(screen.getByText("Customers & repeat sales"));
+    await screen.findByText("Ada");
+    fireEvent.click(screen.getByRole("button", { name: "Next customers" }));
+    await waitFor(() => expect(getCustomerInsights).toHaveBeenLastCalledWith(20, { offset: 20, search: "" }));
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "ada@" } });
+    await waitFor(() => expect(getCustomerInsights).toHaveBeenLastCalledWith(20, { offset: 0, search: "ada@" }));
   });
 
   it("distinguishes a failed request from no customer history and recovers on retry", async () => {

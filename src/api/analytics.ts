@@ -105,6 +105,7 @@ export interface CustomerInsight {
   id: number;
   name: string;
   phone: string | null;
+  email?: string | null;
   total_spent: number;
   invoice_count: number;
   paid_count: number;
@@ -118,6 +119,9 @@ export interface CustomerInsights {
   summary: Record<string, number>;
   dormant_customers: CustomerInsight[];
   total_analyzed: number;
+  total_customers?: number;
+  offset?: number;
+  has_more?: boolean;
 }
 
 // ── API Functions ─────────────────────────────────────────────────
@@ -187,10 +191,14 @@ export async function getProfessionalismScore(): Promise<ProfessionalismScore> {
 }
 
 export async function getCustomerInsights(
-  limit: number = 20
+  limit: number = 20,
+  options?: { offset?: number; search?: string },
 ): Promise<CustomerInsights> {
+  const params = new URLSearchParams({ limit: String(limit) });
+  if (options?.offset) params.set("offset", String(options.offset));
+  if (options?.search?.trim()) params.set("search", options.search.trim());
   const response = await apiClient.get<CustomerInsights>(
-    `/analytics/customer-insights?limit=${limit}`
+    `/analytics/customer-insights?${params}`
   );
   return response.data;
 }

@@ -19,9 +19,12 @@ import { PaymentsStorefrontSection } from "@/features/settings/payments-storefro
 import TopUpWalletPage from "../../../../app/(dashboard)/dashboard/billing/purchase/page";
 import TaxPage from "../../../../app/(dashboard)/dashboard/tax/page";
 
-const state = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), open: vi.fn(), push: vi.fn() }));
+const state = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), open: vi.fn(), push: vi.fn(), search: "" }));
 vi.mock("@/api/client", () => ({ apiClient: { get: state.get, post: state.post } }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: state.push }) }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: state.push }),
+  useSearchParams: () => new URLSearchParams(state.search),
+}));
 vi.mock("@/features/dashboard/new-invoice-provider", () => ({
   useNewInvoiceDrawer: () => ({ open: state.open }),
 }));
@@ -42,6 +45,7 @@ function setup(component: React.ReactNode) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  state.search = "";
   state.get.mockRejectedValue(new Error("Connection unavailable"));
   state.post.mockRejectedValue(new Error("Connection unavailable"));
 });
@@ -68,6 +72,22 @@ it("recovers the expense list after an explicit retry succeeds", async () => {
   fireEvent.click(retry);
   expect(await screen.findByText("No expenses for this period")).toBeVisible();
   expect(screen.queryByText(/could not load expenses/i)).not.toBeInTheDocument();
+});
+
+it("opens the exact expense linked from a purchase without changing monthly report scope", async () => {
+  state.search = "expense_id=52";
+  state.get.mockImplementation(async (path: string) => ({
+    data: path === "/expenses/52"
+      ? { id: 52, amount: 20, expense_date: "2026-12-09", category: "supplies", description: "Stock purchase" }
+      : { total_expenses: 20, total_revenue: 0, actual_profit: -20, expense_to_revenue_ratio: 0 },
+  }));
+  setup(<ExpensesPage />);
+  expect(await screen.findByText("Expense #52")).toBeVisible();
+  expect(screen.getByText("Stock purchase")).toBeVisible();
+  expect(screen.getByRole("link", { name: "Show all expenses" })).toHaveAttribute("href", "/dashboard/expenses");
+  expect(screen.getByText(/Summary figures follow the selected month/i)).toBeVisible();
+  expect(state.get).toHaveBeenCalledWith("/expenses/52");
+  expect(state.get).not.toHaveBeenCalledWith("/expenses/", expect.anything());
 });
 
 it("does not invent zero earnings when earnings cannot be loaded", async () => {
