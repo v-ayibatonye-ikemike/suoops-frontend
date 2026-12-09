@@ -12,7 +12,7 @@ vi.mock("@/api/client", () => ({
 vi.mock("@/lib/gtag-events", () => ({ trackInvoiceCreated: vi.fn() }));
 
 const keys = [
-  ["invoices"], ["invoice-quota"], ["cash-position"], ["activationState"],
+  ["invoices"], ["invoice-quota"], ["currentUser"], ["cash-position"], ["activationState"],
   ["customer-insights", 100], ["inventory", "summary"], ["inventory", "low-stock"],
   ["storefrontStatus"],
 ];

@@ -93,7 +93,7 @@ export function NewInvoiceProvider({ children }: { children: React.ReactNode }) 
             ? "Review every detail. Nothing is created or sent until you submit the form."
             : tab === "invoice"
             ? "Send a new invoice to your customer in seconds."
-            : "Record money already received. Amount-only sales do not update stock."
+            : "Record money already received. Choose catalogue items to update stock and save a receipt."
         }
       >
         {/* Tab switch: bill a customer vs. record an already-paid walk-in sale */}

@@ -90,6 +90,6 @@ describe("Global sale entry", () => {
     fireEvent.click(screen.getByRole("button", { name: "Create invoice" }));
     fireEvent.click(screen.getByRole("button", { name: /Record a paid sale/ }));
     expect(screen.getByRole("textbox", { name: "Paid sale amount" })).toBeVisible();
-    expect(screen.getByText(/Amount-only sales do not update stock/)).toBeVisible();
+    expect(screen.getByText(/Choose catalogue items to update stock/)).toBeVisible();
   });
 });

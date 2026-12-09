@@ -1,12 +1,16 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import { parseFeatureGateError, type FeatureGateParsed } from "@/lib/feature-gate";
 import { useInvoiceQuota } from "./use-invoice-quota";
 import { useCreateQuickSale } from "./use-quick-sale";
 import { PlanSelectionModal } from "../settings/plan-selection-modal";
+import { InvoiceLineItems, type LineDraft } from "./invoice-line-items";
+import type { Invoice } from "./use-invoices";
+import { manualInvoiceFee } from "@/constants/pricing";
 
 const PAYMENT_METHODS = [
   { value: "cash", label: "Cash" },
@@ -24,6 +28,10 @@ type PaymentMethod = (typeof PAYMENT_METHODS)[number]["value"];
  * bills a named customer.
  */
 export function QuickSaleForm() {
+  const [mode, setMode] = useState<"catalogue" | "amount">("catalogue");
+  const [lines, setLines] = useState<LineDraft[]>([
+    { id: "first", description: "", quantity: 1, unit_price: 0 },
+  ]);
   const [amount, setAmount] = useState("");
   const [description, setDescription] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
@@ -31,7 +39,7 @@ export function QuickSaleForm() {
   const [customerName, setCustomerName] = useState("");
 
   const [error, setError] = useState<string | null>(null);
-  const [successAmount, setSuccessAmount] = useState<string | null>(null);
+  const [savedSale, setSavedSale] = useState<Invoice | null>(null);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [quotaError, setQuotaError] = useState<string | null>(null);
   const [currentPlan, setCurrentPlan] = useState<string>("FREE");
@@ -41,7 +49,16 @@ export function QuickSaleForm() {
   // Same synchronous double-submit guard used by the full invoice form — a
   // fast double-tap must not record two sales.
   const submittingRef = useRef(false);
+  const operationRef = useRef<string | null>(null);
   const { data: quota, isLoading: quotaLoading } = useInvoiceQuota();
+  const saleAmount = mode === "catalogue"
+    ? lines.reduce((sum, line) => sum + Math.round(line.unit_price * 100) * line.quantity, 0) / 100
+    : Number(amount);
+
+  function isValidMoney(value: number) {
+    return Number.isFinite(value) && value > 0 && Number.isSafeInteger(Math.round(value * 100))
+      && Math.abs(value * 100 - Math.round(value * 100)) < 0.000001;
+  }
 
   function resetForm() {
     setAmount("");
@@ -49,6 +66,8 @@ export function QuickSaleForm() {
     setPaymentMethod("cash");
     setCustomerName("");
     setShowCustomerName(false);
+    setLines([{ id: crypto.randomUUID(), description: "", quantity: 1, unit_price: 0 }]);
+    operationRef.current = null;
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -56,24 +75,38 @@ export function QuickSaleForm() {
     if (submittingRef.current) return;
     setError(null);
     setQuotaError(null);
-    setSuccessAmount(null);
+    setSavedSale(null);
 
-    const parsedAmount = Number(amount);
-    if (Number.isNaN(parsedAmount) || parsedAmount <= 0) {
-      setError("Enter a positive amount.");
+    if (mode === "catalogue" && lines.some((line) => (
+      !line.product_id || !line.description.trim() || !Number.isSafeInteger(line.quantity)
+      || line.quantity < 1 || !isValidMoney(line.unit_price)
+    ))) {
+      setError("Choose a catalogue item for each line, with a whole quantity and a positive price of up to two decimal places.");
+      return;
+    }
+    if (!isValidMoney(saleAmount)) {
+      setError("Enter a positive amount with up to two decimal places.");
       return;
     }
 
     try {
       submittingRef.current = true;
+      operationRef.current ??= crypto.randomUUID();
       const invoice = await mutation.mutateAsync({
-        amount: parsedAmount,
+        operation_id: operationRef.current,
+        amount: saleAmount,
         currency: "NGN",
-        description: description.trim() || undefined,
+        description: mode === "amount" ? description.trim() || undefined : undefined,
+        lines: mode === "catalogue" ? lines.map((line) => ({
+          product_id: line.product_id,
+          description: line.description.trim(),
+          quantity: line.quantity,
+          unit_price: line.unit_price,
+        })) : undefined,
         payment_method: paymentMethod,
         customer_name: customerName.trim() || undefined,
       });
-      setSuccessAmount(Number(invoice.amount).toLocaleString("en-US", { maximumFractionDigits: 0 }));
+      setSavedSale(invoice);
       resetForm();
     } catch (submitError) {
       console.error(submitError);
@@ -108,7 +141,7 @@ export function QuickSaleForm() {
         return;
       }
 
-      setError("Unable to record this sale. Please try again.");
+      setError("Could not confirm whether this sale was saved. Retry without changing the details, or check your saved sales first.");
     } finally {
       submittingRef.current = false;
     }
@@ -126,7 +159,31 @@ export function QuickSaleForm() {
         </p>
       </div>
 
-      {/* Amount */}
+      <fieldset disabled={mutation.isPending} className="contents">
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Sale entry type">
+        {(["catalogue", "amount"] as const).map((entryMode) => (
+          <button key={entryMode} type="button" aria-pressed={mode === entryMode}
+            onClick={() => setMode(entryMode)}
+            className={`rounded-lg border px-3 py-2 text-sm font-semibold ${mode === entryMode ? "border-brand-jade bg-brand-jade/10 text-brand-jade" : "border-brand-border"}`}>
+            {entryMode === "catalogue" ? "Catalogue items" : "Amount only"}
+          </button>
+        ))}
+      </div>
+
+      {mode === "catalogue" ? (
+        <InvoiceLineItems
+          lines={lines}
+          onUpdateLine={(id, patch) => setLines((current) => current.map((line) => line.id === id ? { ...line, ...patch } : line))}
+          onRemoveLine={(id) => setLines((current) => current.filter((line) => line.id !== id))}
+          onAddLine={() => setLines((current) => [...current, { id: crypto.randomUUID(), description: "", quantity: 1, unit_price: 0 }])}
+          showProductPicker
+          heading="Sale items"
+          subtitle="Choose saved products or services. Stock-tracked items are deducted only when the sale is saved."
+          totalLabel="Sale total:"
+        />
+      ) : (
+      <>
+      <p className="text-sm text-brand-textMuted">For services or unlisted items. Amount-only sales do not update stock.</p>
       <div className="space-y-1">
         <label htmlFor="quick-sale-amount" className="text-sm font-medium text-brand-text">
           Amount (₦)
@@ -157,9 +214,12 @@ export function QuickSaleForm() {
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           placeholder="e.g. Bag of rice"
+          maxLength={200}
           className="w-full rounded-lg border border-brand-border bg-white px-3 py-2 text-sm text-brand-text shadow-sm transition focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/20"
         />
       </div>
+      </>
+      )}
 
       {/* Payment method */}
       <div className="space-y-1">
@@ -207,34 +267,42 @@ export function QuickSaleForm() {
           + Add a customer name (optional)
         </button>
       )}
+      </fieldset>
 
+      {Number.isFinite(saleAmount) && saleAmount > 0 && (
+        <p className="text-xs text-brand-textMuted">
+          Wallet fee: ₦{manualInvoiceFee(saleAmount).toLocaleString("en-NG", { minimumFractionDigits: 2 })}, charged once when this sale is saved.
+        </p>
+      )}
+      {quota && !quota.can_create && !operationRef.current && (
+        <Link href="/dashboard/billing/purchase" className="text-sm font-semibold text-brand-jade underline">
+          Top up wallet
+        </Link>
+      )}
       <Button
         type="submit"
-        disabled={mutation.isPending || quotaLoading || (quota && !quota.can_create)}
+        disabled={mutation.isPending || quotaLoading || (quota && !quota.can_create && !operationRef.current)}
         className="w-full sm:w-fit"
       >
         {mutation.isPending
           ? "Recording..."
-          : quota && !quota.can_create
-          ? "Limit Reached"
+          : quota && !quota.can_create && !operationRef.current
+          ? "Top up wallet to record sale"
           : "Record sale as paid"}
       </Button>
 
-      {quota && (
-        <p className="text-xs text-brand-textMuted">
-          {quota.invoice_balance} invoice{quota.invoice_balance === 1 ? "" : "s"} remaining
-        </p>
-      )}
-
       {error && (
-        <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-600">
+        <>
+        <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-600">
           {error}
         </p>
+        <Link href="/dashboard/invoices" className="text-sm font-semibold text-brand-jade underline">Check saved sales</Link>
+        </>
       )}
 
       {quotaError && (
         <div className="rounded-lg border border-amber-200 bg-amber-50 p-4">
-          <p className="text-sm font-semibold text-amber-900">⚠️ Invoice Limit Reached</p>
+          <p className="text-sm font-semibold text-amber-900">Top up your invoice wallet</p>
           <p className="mt-1 whitespace-pre-line text-sm text-amber-800">{quotaError}</p>
           <div className="mt-3 flex flex-col flex-wrap gap-3 sm:flex-row">
             <Button
@@ -243,7 +311,7 @@ export function QuickSaleForm() {
               variant="secondary"
               className="w-full sm:w-auto"
             >
-              View Plans
+              Top-up options
             </Button>
             {upgradeUrl && (
               <a
@@ -257,10 +325,15 @@ export function QuickSaleForm() {
         </div>
       )}
 
-      {successAmount && (
-        <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
-          ✅ ₦{successAmount} recorded and marked paid.
-        </p>
+      {savedSale && (
+        <div role="status" className="space-y-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
+          <p>₦{Number(savedSale.amount).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} recorded and marked paid.</p>
+          {savedSale.payment_review_status === "pending" && <p>Payment is recorded by your business. Platform review is pending.</p>}
+          <Link className="block font-semibold underline" href={`/dashboard/invoices/${savedSale.invoice_id}`}>Open saved sale</Link>
+          {savedSale.receipt_pdf_url
+            ? <a className="block font-semibold underline" href={savedSale.receipt_pdf_url} target="_blank" rel="noopener noreferrer">View receipt</a>
+            : <p>Your sale is saved. The receipt is not ready yet; open the saved sale to check. Do not record it again.</p>}
+        </div>
       )}
 
       <PlanSelectionModal

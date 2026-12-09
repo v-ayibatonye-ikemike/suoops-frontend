@@ -14,6 +14,13 @@ import { invalidateSalesQueries } from "./invalidate-sales-queries";
 // growing the shared curated file for a single consumer (same pattern as
 // the inventory feature's local `./types`).
 export interface QuickSaleCreatePayload {
+  operation_id?: string;
+  lines?: Array<{
+    product_id?: number | null;
+    description: string;
+    quantity: number;
+    unit_price: number;
+  }>;
   amount: number;
   currency?: "NGN" | "USD";
   description?: string;
