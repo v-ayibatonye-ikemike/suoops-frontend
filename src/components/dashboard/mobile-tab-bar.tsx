@@ -280,7 +280,7 @@ export function MobileTabBar() {
         </div>
       )}
 
-      {/* Create-invoice chooser sheet — WhatsApp first, web form second */}
+      {/* Keep already-paid sales separate from invoices that still need payment. */}
       {createOpen && (
         <div className="fixed inset-0 z-40 md:hidden" role="dialog" aria-modal="true">
           <button
@@ -302,6 +302,16 @@ export function MobileTabBar() {
               </button>
             </div>
             <div className="space-y-2">
+              <button type="button" onClick={() => {
+                setCreateOpen(false);
+                newInvoice.openQuickSale();
+              }} className="flex min-h-11 w-full items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 text-left">
+                <Receipt className="h-6 w-6 shrink-0 text-brand-jade" />
+                <span>
+                  <span className="block text-sm font-semibold text-slate-900">Record a paid sale</span>
+                  <span className="mt-0.5 block text-xs text-slate-500">For money already received, not an unpaid order</span>
+                </span>
+              </button>
               <WhatsAppQuickCreate>
                 {({ onClick, href, target, rel }) => {
                   const inner = (

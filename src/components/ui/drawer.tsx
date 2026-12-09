@@ -139,12 +139,12 @@ export function Drawer({
           from {
             transform: translateX(100%);
           }
-          @media (prefers-reduced-motion: reduce) {
-            [data-drawer-panel] { animation: none; }
-          }
           to {
             transform: translateX(0);
           }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          [data-drawer-panel] { animation: none; }
         }
       `}</style>
     </div>

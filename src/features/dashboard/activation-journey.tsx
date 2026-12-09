@@ -9,6 +9,7 @@ import {
   Circle,
   FileText,
   Landmark,
+  Package,
   Store,
 } from "lucide-react";
 import Link from "next/link";
@@ -29,7 +30,7 @@ export interface ActivationState {
 }
 
 export type ActivationAction = {
-  id: "business" | "bank" | "invoice" | "payments" | "payment" | "storefront";
+  id: "business" | "catalogue" | "bank" | "invoice" | "payments" | "payment" | "storefront";
   label: string;
   description: string;
   href?: string;
@@ -47,6 +48,7 @@ export function isStorefrontReady(state: ActivationState): boolean {
 /** Core activation is prioritised; the storefront remains a growth recommendation. */
 export function getNextActivationAction(
   state: ActivationState,
+  sellerFirst = false,
 ): ActivationAction | null {
   if (!state.business_profile_ready) {
     return {
@@ -56,11 +58,19 @@ export function getNextActivationAction(
       href: "/dashboard/settings#profile",
     };
   }
+  if (sellerFirst && state.product_count === 0) {
+    return {
+      id: "catalogue",
+      label: "Add your first product or service",
+      description: "Save your items once, then reuse them on invoices and your shop. No bank details needed yet.",
+      href: "/dashboard/inventory",
+    };
+  }
   if (!state.bank_details_ready) {
     return {
       id: "bank",
-      label: "Add payout details",
-      description: "Required before SuoOps can send payouts to your bank.",
+      label: "Add bank details before invoicing",
+      description: "Customers need your bank details on invoices to pay you. Online payments and payouts have their own setup requirements.",
       href: "/dashboard/settings#bank-details",
     };
   }
@@ -127,10 +137,10 @@ function ActivationLink({
   );
 }
 
-export function ActivationJourney() {
+export function ActivationJourney({ sellerFirst = false, enabled = true }: { sellerFirst?: boolean; enabled?: boolean }) {
   const [expanded, setExpanded] = useState(false);
   const newInvoice = useNewInvoiceDrawer();
-  const { data: state, isLoading } = useQuery<ActivationState>({
+  const { data: state, isLoading, error, refetch } = useQuery<ActivationState>({
     queryKey: ["activationState"],
     queryFn: async () => {
       const response = await apiClient.get<ActivationState>(
@@ -140,11 +150,21 @@ export function ActivationJourney() {
     },
     staleTime: 60_000,
     retry: false,
+    enabled,
   });
 
-  if (isLoading || !state) return null;
+  if (!enabled) return null;
+  if (isLoading) return <p role="status" className="text-sm text-brand-textMuted">Checking your setup...</p>;
+  if (error || !state) return (
+    <div role="alert" className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
+      Could not check your setup. Your workspace is still available.
+      <button type="button" onClick={() => void refetch()} className="ml-2 font-semibold underline">
+        Retry setup
+      </button>
+    </div>
+  );
 
-  const next = getNextActivationAction(state);
+  const next = getNextActivationAction(state, sellerFirst);
   if (!next) return null;
 
   const steps = [
@@ -154,6 +174,12 @@ export function ActivationJourney() {
       done: state.business_profile_ready,
       icon: FileText,
     },
+    ...(sellerFirst ? [{
+      id: "catalogue",
+      label: "Add a product or service",
+      done: state.product_count > 0,
+      icon: Package,
+    }] : []),
     {
       id: "bank",
       label: "Add payout / bank details",
@@ -186,7 +212,9 @@ export function ActivationJourney() {
       icon: CheckCircle2,
     },
   ];
-  const progress = Math.max(0, Math.min(100, state.progress_percent));
+  const progress = sellerFirst
+    ? Math.round(steps.filter((step) => step.done).length / steps.length * 100)
+    : Math.max(0, Math.min(100, state.progress_percent));
 
   return (
     <section

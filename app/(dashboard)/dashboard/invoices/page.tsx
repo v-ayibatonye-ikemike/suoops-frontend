@@ -4,7 +4,6 @@ import { Suspense } from "react";
 import { Plus } from "lucide-react";
 
 import { InvoiceListWithDetail } from "@/features/invoices/invoice-list-with-detail";
-import { BankDetailsRequiredGate } from "@/features/dashboard/bank-details-required-gate";
 import { useNewInvoiceDrawer } from "@/features/dashboard/new-invoice-provider";
 
 function NewInvoiceButton() {
@@ -28,7 +27,6 @@ function NewInvoiceButton() {
  */
 export default function InvoicesPage() {
   return (
-    <BankDetailsRequiredGate>
       <main className="min-h-screen">
           <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-10">
             <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -48,6 +46,5 @@ export default function InvoicesPage() {
             </Suspense>
           </div>
         </main>
-      </BankDetailsRequiredGate>
   );
 }

@@ -42,8 +42,8 @@ function getAxiosParts(err: unknown): { status?: number; data?: unknown } {
  */
 export function parseFeatureGateError(err: unknown): FeatureGateParsed | null {
   const { status, data } = getAxiosParts(err);
-  // Handle 400 (invoice errors like missing bank details) and 403/402 (feature gates)
-  if (!status || (status !== 400 && status !== 403 && status !== 402)) return null;
+  // Include operation conflicts so an uncertain retry never hides a saved sale.
+  if (!status || ![400, 402, 403, 409].includes(status)) return null;
   let detail: RawGateDetail | undefined;
   
   // Type guard for data with detail property
@@ -92,7 +92,7 @@ export function parseFeatureGateError(err: unknown): FeatureGateParsed | null {
     };
   }
 
-  if (code === "invoice_limit_reached") {
+  if (["invoice_limit_reached", "invoice_wallet_empty", "INV005"].includes(code)) {
     return {
       type: "invoice_limit",
       message,

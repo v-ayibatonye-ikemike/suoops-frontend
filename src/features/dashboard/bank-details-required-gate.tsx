@@ -1,29 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Building2, CreditCard, ArrowRight } from "lucide-react";
-import { apiClient } from "@/api/client";
-import { requestBankChangeOtp, updateBankDetails } from "@/api/bank-details";
+import { getApiErrorMessage } from "@/api/errors";
+import { getBankDetails, requestBankChangeOtp, updateBankDetails } from "@/api/bank-details";
 import { NIGERIAN_BANKS } from "@/features/settings/bank-details-form.constants";
-
-interface UserData {
-  bank_name?: string | null;
-  account_number?: string | null;
-  account_name?: string | null;
-  business_name?: string | null;
-  name?: string;
-}
+import { useTeamRole } from "@/features/settings/use-team-role";
 
 /**
- * Gate that blocks the dashboard until user has added bank details.
- * Users need bank details so customers know where to pay.
- *
- * Returns null (renders children) if bank details are set.
- * Returns a full-screen form if bank_name or account_number is missing.
+ * Require bank details at invoice creation, not when entering the workspace.
+ * Bank changes still require the owner's confirmation code.
  */
 export function BankDetailsRequiredGate({ children }: { children: React.ReactNode }) {
-  const [deferred, setDeferred] = useState(false);
   const [bankName, setBankName] = useState("");
   const [accountNumber, setAccountNumber] = useState("");
   const [accountName, setAccountName] = useState("");
@@ -33,26 +22,42 @@ export function BankDetailsRequiredGate({ children }: { children: React.ReactNod
   const [otpChallenge, setOtpChallenge] = useState(false);
   const [otpCode, setOtpCode] = useState("");
   const queryClient = useQueryClient();
+  const role = useTeamRole();
 
-  useEffect(() => {
-    setDeferred(sessionStorage.getItem("bank-details-gate-deferred") === "true");
-  }, []);
-
-  const { data: user, isLoading } = useQuery<UserData>({
-    queryKey: ["currentUser"],
-    queryFn: async () => {
-      const response = await apiClient.get<UserData>("/users/me");
-      return response.data;
-    },
+  const { data: user, isLoading, error: userError, refetch } = useQuery({
+    queryKey: ["bankDetails"],
+    queryFn: getBankDetails,
+    enabled: !role.loading && !role.error && role.isAdmin,
     staleTime: 60000,
+    retry: false,
   });
 
-  if (isLoading) return <>{children}</>;
+  if (role.loading) return <p role="status">Checking invoice permissions...</p>;
+  if (role.error) return (
+    <div role="alert" className="rounded-lg bg-amber-50 p-4 text-sm text-amber-900">
+      Could not check invoice permissions.
+      <button type="button" onClick={() => void role.refresh()} className="ml-2 font-semibold underline">
+        Retry invoice permissions
+      </button>
+    </div>
+  );
+  // Members invoice on behalf of the owner; the invoice API checks the owner's bank details.
+  if (!role.isAdmin) return <>{children}</>;
 
-  // Bank details present — let through
-  if ((user?.bank_name && user?.account_number) || deferred) return <>{children}</>;
+  if (isLoading) return <p role="status">Checking your invoice payment details...</p>;
 
-  const firstName = user?.name?.split(" ")[0] || "there";
+  if (userError || !user) return (
+    <div role="alert" className="rounded-lg bg-amber-50 p-4 text-sm text-amber-900">
+      Could not check your bank details. Invoice creation is unavailable until we can confirm them.
+      <button type="button" onClick={() => void refetch()} className="ml-2 font-semibold underline">
+        Retry bank details
+      </button>
+    </div>
+  );
+
+  if (user.bank_name?.trim() && user.account_number?.trim() && user.account_name?.trim()) {
+    return <>{children}</>;
+  }
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -79,8 +84,7 @@ export function BankDetailsRequiredGate({ children }: { children: React.ReactNod
         await requestBankChangeOtp();
         setOtpChallenge(true);
       } catch (err) {
-        const message = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
-        setError(message || "Couldn't send your confirmation code. Please try again.");
+        setError(getApiErrorMessage(err, "Couldn't send your confirmation code. Please try again."));
       } finally {
         setLoading(false);
       }
@@ -100,30 +104,33 @@ export function BankDetailsRequiredGate({ children }: { children: React.ReactNod
         account_name: accountName.trim(),
         otp: otpCode.trim(),
       });
-      await queryClient.invalidateQueries({ queryKey: ["currentUser"] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["currentUser"] }),
+        queryClient.invalidateQueries({ queryKey: ["bankDetails"] }),
+      ]);
+      void queryClient.invalidateQueries({ queryKey: ["activationState"] });
     } catch (err) {
-      const message = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
-      setError(message || "Failed to save bank details. Please try again.");
+      setError(getApiErrorMessage(err, "Failed to save bank details. Please try again."));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-brand-evergreen to-brand-teal px-4 py-10">
-      <form onSubmit={handleSave} className="w-full max-w-md rounded-2xl bg-white p-8 shadow-2xl">
+    <div className="mx-auto w-full max-w-md">
+      <form onSubmit={handleSave} className="rounded-2xl border border-brand-border bg-white p-4 sm:p-6">
         <div className="mb-6 text-center">
           <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-brand-jade/10">
             <CreditCard className="h-7 w-7 text-brand-jade" />
           </div>
-          <h1 className="text-2xl font-bold text-slate-900">Almost there, {firstName}!</h1>
+          <h2 className="text-xl font-bold text-slate-900">Add bank details before invoicing</h2>
           <p className="mt-2 text-sm text-slate-500">
             Add your bank details so customers know where to pay you. This is shown on your invoices.
           </p>
         </div>
 
         {error && (
-          <p className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-600">{error}</p>
+          <p role="alert" className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-600">{error}</p>
         )}
 
         <div className="space-y-4">
@@ -206,20 +213,9 @@ export function BankDetailsRequiredGate({ children }: { children: React.ReactNod
           {!loading && <ArrowRight className="h-4 w-4" />}
         </button>
 
-        <button
-          type="button"
-          onClick={() => {
-            sessionStorage.setItem("bank-details-gate-deferred", "true");
-            setDeferred(true);
-          }}
-          className="mt-3 w-full rounded-lg px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
-        >
-          I&apos;ll do this later
-        </button>
-
         <p className="mt-3 text-center text-xs text-slate-500">
-          You can explore the dashboard now, but bank details are required before
-          you can collect payouts. Add them anytime in Settings.
+          Bank details are required for invoice payment instructions. You can close
+          this form and keep preparing your catalogue or record a sale already paid in cash.
         </p>
       </form>
     </div>

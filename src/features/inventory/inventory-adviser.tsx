@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -165,6 +166,7 @@ export function InventoryAdviser() {
       setConfirming(false);
       setSelected([]);
       void queryClient.invalidateQueries({ queryKey: ["inventory-advice"] });
+      void queryClient.invalidateQueries({ queryKey: ["purchase-orders"] });
     },
   });
 
@@ -260,6 +262,9 @@ export function InventoryAdviser() {
               Draft {purchaseOrder.order_number}
             </div>
             <p className="mt-1 text-xs text-emerald-800">{purchaseOrder.notice}</p>
+            <Link href="/dashboard/inventory?orders=1#purchase-orders" className="mt-2 inline-block text-sm font-semibold text-emerald-900 underline">
+              Assign supplier and receive this order
+            </Link>
           </div>
         )}
 

@@ -17,6 +17,7 @@ import { apiClient } from "@/api/client";
 import type { components } from "@/api/types";
 import { InventoryAdviser } from "@/features/inventory/inventory-adviser";
 import { useTeamRole } from "@/features/settings/use-team-role";
+import { PurchaseOrders } from "@/features/inventory/purchase-orders";
 
 type CurrentUser = components["schemas"]["UserOut"];
 
@@ -31,6 +32,8 @@ export default function InventoryPage() {
   const role = useTeamRole();
   const canEdit = !role.loading && !role.error && role.canEditInventory;
   const searchParams = useSearchParams();
+  const requestedStock = searchParams.get("stock");
+  const stockFilter = requestedStock === "low" || requestedStock === "out" ? requestedStock : "all";
   const pathname = usePathname();
   const router = useRouter();
   const handledCreate = useRef<string | null>(null);
@@ -146,6 +149,8 @@ export default function InventoryPage() {
         {/* Product List - Takes 2 columns */}
         <div className="lg:col-span-2 space-y-6">
           <ProductList
+            key={stockFilter}
+            initialStockFilter={stockFilter}
             onCreateProduct={canEdit ? handleCreateProduct : undefined}
             onEditProduct={canEdit ? handleEditProduct : undefined}
             onSelectProduct={canEdit ? handleSelectProduct : undefined}
@@ -164,6 +169,7 @@ export default function InventoryPage() {
         <summary className="cursor-pointer font-semibold text-brand-text">Stock insights & purchase planning</summary>
         {showAdvice && <div className="mt-4"><InventoryAdviser /></div>}
       </details>
+      <PurchaseOrders canEdit={canEdit} initiallyOpen={searchParams.get("orders") === "1"} />
 
       {/* Product Form Modal */}
       {showProductForm && (

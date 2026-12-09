@@ -40,8 +40,8 @@ export function InvoiceCreateForm({
 }: { initialDraft?: AssistantInvoiceDraft; embedded?: boolean }) {
   // Customer Fields
   const [customerName, setCustomerName] = useState(initialDraft?.customer_name ?? "");
-  const [customerPhone, setCustomerPhone] = useState("");
-  const [customerEmail, setCustomerEmail] = useState("");
+  const [customerPhone, setCustomerPhone] = useState(initialDraft?.customer_phone ?? "");
+  const [customerEmail, setCustomerEmail] = useState(initialDraft?.customer_email ?? "");
 
   // Shared Fields
   const [currency, setCurrency] = useState<"NGN" | "USD">(initialDraft?.currency ?? "NGN");

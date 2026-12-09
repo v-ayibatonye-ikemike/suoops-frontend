@@ -20,6 +20,9 @@ interface InvoiceLineItemsProps {
   showProductPicker?: boolean;  // Enable inventory product selection
   /** The invoice's own currency — determines symbol and formatting (no conversion). */
   currency?: "NGN" | "USD";
+  heading?: string;
+  subtitle?: string;
+  totalLabel?: string;
 }
 
 /** Format an amount using the invoice's own currency (no exchange-rate conversion). */
@@ -45,18 +48,20 @@ function ProductSelector({
 }) {
   const [showDropdown, setShowDropdown] = useState(false);
   const [search, setSearch] = useState("");
-  const { data } = useProducts({ search, page_size: 10 });
+  const [lastSelection, setLastSelection] = useState<Product | null>(null);
+  const { data, isLoading, isError, refetch } = useProducts({ search, page_size: 10 });
 
   const products = data?.products ?? [];
   const selectedProduct = value
-    ? products.find((p) => p.id === value)
+    ? products.find((p) => p.id === value) ?? (lastSelection?.id === value ? lastSelection : null)
     : null;
 
   return (
     <div className="relative">
       <input
         type="text"
-        value={selectedProduct ? selectedProduct.name : search}
+        aria-label="Search products"
+        value={showDropdown ? search : selectedProduct?.name ?? search}
         onChange={(e) => {
           setSearch(e.target.value);
           setShowDropdown(true);
@@ -66,12 +71,13 @@ function ProductSelector({
         placeholder="Search products..."
         className="w-full rounded-lg border border-brand-border bg-white px-3 py-2 text-sm text-brand-text outline-none transition focus:border-brand-jade focus:ring-2 focus:ring-brand-jade/20"
       />
-      {showDropdown && products.length > 0 && (
+      {showDropdown && (
         <div className="absolute z-10 mt-1 max-h-48 w-full overflow-auto rounded-lg border border-brand-border bg-white shadow-lg">
           <button
             type="button"
             onClick={() => {
               onSelect(null);
+              setLastSelection(null);
               setSearch("");
               setShowDropdown(false);
             }}
@@ -79,12 +85,23 @@ function ProductSelector({
           >
             Clear selection
           </button>
+          {isLoading && <p role="status" className="px-3 py-2 text-sm">Loading products...</p>}
+          {isError && (
+            <div role="alert" className="px-3 py-2 text-sm text-rose-700">
+              Could not load products.{" "}
+              <button type="button" className="underline" onClick={() => void refetch()}>Try again</button>
+            </div>
+          )}
+          {!isLoading && !isError && products.length === 0 && (
+            <p role="status" className="px-3 py-2 text-sm">No matching products. Add items in Inventory.</p>
+          )}
           {products.map((product) => (
             <button
               key={product.id}
               type="button"
               onClick={() => {
                 onSelect(product);
+                setLastSelection(product);
                 setSearch("");
                 setShowDropdown(false);
               }}
@@ -95,7 +112,7 @@ function ProductSelector({
                 <span>SKU: {product.sku}</span>
                 <span>{fmtInvoice(convertPrice ? convertPrice(product.selling_price) : product.selling_price, currency)}</span>
                 <span className={product.quantity_in_stock > 0 ? "text-green-600" : "text-red-500"}>
-                  Stock: {product.quantity_in_stock}
+                  {product.track_stock ? `Stock: ${product.quantity_in_stock}` : "Stock not tracked"}
                 </span>
               </div>
             </button>
@@ -113,6 +130,9 @@ export function InvoiceLineItems({
   onAddLine,
   showProductPicker = false,
   currency = "NGN",
+  heading = "Line items",
+  subtitle = "What your customer is paying for",
+  totalLabel = "Invoice Total:",
 }: InvoiceLineItemsProps) {
   const symbol = currency === "USD" ? "$" : "₦";
   const { exchangeRate } = useCurrency();
@@ -148,8 +168,8 @@ export function InvoiceLineItems({
     <section className="rounded-lg border border-brand-border bg-white p-6 shadow-card">
       <header className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-base font-semibold text-brand-text">Line items</h3>
-          <p className="text-xs text-brand-textMuted mt-0.5">What your customer is paying for</p>
+          <h3 className="text-base font-semibold text-brand-text">{heading}</h3>
+          <p className="text-xs text-brand-textMuted mt-0.5">{subtitle}</p>
         </div>
         <Button type="button" size="sm" onClick={onAddLine}>
           Add line
@@ -240,7 +260,7 @@ export function InvoiceLineItems({
       
       {/* Grand Total */}
       <div className="mt-4 flex items-center justify-end gap-4 border-t border-brand-border pt-4">
-        <span className="text-sm font-medium text-brand-textMuted">Invoice Total:</span>
+        <span className="text-sm font-medium text-brand-textMuted">{totalLabel}</span>
         <div className="rounded-lg bg-brand-jade/10 px-4 py-2 text-lg font-bold text-brand-jade">
           {fmtInvoice(lines.reduce((sum, line) => sum + ((line.quantity || 0) * (line.unit_price || 0)), 0), currency)}
         </div>

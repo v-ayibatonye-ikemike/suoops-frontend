@@ -7,6 +7,7 @@ import { toast } from "react-hot-toast";
 import { apiClient } from "@/api/client";
 import { getApiErrorMessage } from "@/api/errors";
 import type { components } from "@/api/types";
+import { invalidateSalesQueries } from "./invalidate-sales-queries";
 
 type InvoiceDetail = components["schemas"]["InvoiceOutDetailed"];
 type InvoiceStatusUpdate = components["schemas"]["InvoiceStatusUpdate"];
@@ -44,7 +45,7 @@ export function useUpdateInvoiceStatus(invoiceId: string | null) {
     onSuccess: (data) => {
       if (!invoiceId) return;
       queryClient.setQueryData(["invoice", invoiceId], data);
-      queryClient.invalidateQueries({ queryKey: ["invoices"] });
+      invalidateSalesQueries(queryClient);
       toast.success(`Status updated to ${data.status}`);
     },
     onSettled: () => {

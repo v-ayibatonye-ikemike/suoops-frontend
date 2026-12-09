@@ -201,3 +201,35 @@ export interface LowStockAlert {
   reorder_quantity: number;
   unit: string;
 }
+
+export interface PurchaseOrder {
+  id: number;
+  order_number: string;
+  status: "draft" | "pending" | "confirmed" | "received" | "cancelled";
+  supplier_id: number | null;
+  supplier_name: string | null;
+  total_amount: number | string | null;
+  expense_id: number | null;
+  lines: Array<{
+    product_id: number;
+    product_name: string;
+    quantity: number;
+    quantity_received: number;
+    unit_cost: number | string | null;
+  }>;
+}
+
+export interface PurchaseOrderList {
+  orders: PurchaseOrder[];
+  total: number;
+  page: number;
+  page_size: number;
+}
+
+export interface PurchaseExpense {
+  amount: number;
+  expense_date: string;
+  description: string;
+  merchant: string;
+  category: "supplies";
+}

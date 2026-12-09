@@ -92,6 +92,18 @@ describe("getNextActivationAction", () => {
     ).toBe("storefront");
     expect(getNextActivationAction(completeState)).toBeNull();
   });
+
+  it("lets sellers prepare products or services before bank setup but keeps bank details before invoicing", () => {
+    expect(getNextActivationAction({
+      ...completeState, product_count: 0, bank_details_ready: false, invoice_count: 0,
+    }, true)?.id).toBe("catalogue");
+    expect(getNextActivationAction({
+      ...completeState, product_count: 1, bank_details_ready: false, invoice_count: 0,
+    }, true)?.id).toBe("bank");
+    expect(getNextActivationAction({
+      ...completeState, product_count: 1, bank_details_ready: true, invoice_count: 0,
+    }, true)?.id).toBe("invoice");
+  });
 });
 
 describe("ActivationJourney", () => {
@@ -108,6 +120,7 @@ describe("ActivationJourney", () => {
         progress_percent: 40,
       },
     });
+
     const user = userEvent.setup();
 
     renderWithClient(<ActivationJourney />);
@@ -127,5 +140,18 @@ describe("ActivationJourney", () => {
     await user.click(screen.getByRole("button", { name: /view checklist/i }));
     expect(screen.getByText("Recommended growth step")).toBeVisible();
     expect(screen.getByText("Collect first payment")).toBeVisible();
+  });
+
+  it("shows setup failures explicitly and recovers without blocking the workspace", async () => {
+    vi.mocked(apiClient.get).mockRejectedValueOnce(new Error("offline"));
+    renderWithClient(<ActivationJourney sellerFirst />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Your workspace is still available");
+    vi.mocked(apiClient.get).mockResolvedValue({ data: {
+      ...completeState, product_count: 0, storefront_enabled: false,
+    } });
+    await userEvent.click(screen.getByRole("button", { name: "Retry setup" }));
+    expect(await screen.findByRole("link", { name: "Add your first product or service" }))
+      .toHaveAttribute("href", "/dashboard/inventory");
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "71");
   });
 });

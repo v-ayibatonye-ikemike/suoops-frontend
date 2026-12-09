@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/api/client";
 import { Button } from "@/components/ui/button";
@@ -8,6 +10,7 @@ import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import { StatCard } from "@/components/ui/stat-card";
 import { useCurrency } from "@/hooks/use-currency";
 import { MessageCircle, Plus, Trash2 } from "lucide-react";
+import { invalidateSalesQueries } from "@/features/invoices/invalidate-sales-queries";
 
 // Types
 interface Expense {
@@ -46,6 +49,9 @@ const CATEGORIES = [
 ];
 
 export default function ExpensesPage() {
+  const searchParams = useSearchParams();
+  const requestedExpenseId = Number(searchParams.get("expense_id"));
+  const expenseId = Number.isSafeInteger(requestedExpenseId) && requestedExpenseId > 0 ? requestedExpenseId : null;
   const queryClient = useQueryClient();
   const now = new Date();
   const [showForm, setShowForm] = useState(true);
@@ -61,8 +67,9 @@ export default function ExpensesPage() {
   });
 
   const { data: expenses, isLoading: expensesLoading, error: expensesError, refetch: retryExpenses, isFetching: expensesFetching } = useQuery<Expense[]>({
-    queryKey: ["expenses", year, month],
+    queryKey: ["expenses", year, month, expenseId],
     queryFn: async () => {
+      if (expenseId !== null) return [(await apiClient.get<Expense>(`/expenses/${expenseId}`)).data];
       const start = `${year}-${String(month).padStart(2, "0")}-01`;
       const end = `${year}-${String(month).padStart(2, "0")}-${new Date(year, month, 0).getDate()}`;
       const response = await apiClient.get<Expense[]>("/expenses/", {
@@ -72,7 +79,8 @@ export default function ExpensesPage() {
           limit: 200,
         } 
       });
-      return Array.isArray(response.data) ? response.data : [];
+      if (!Array.isArray(response.data)) throw new Error("Invalid expense list response");
+      return response.data;
     },
   });
 
@@ -96,8 +104,7 @@ export default function ExpensesPage() {
       })).data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["expenses"] });
-      queryClient.invalidateQueries({ queryKey: ["expenseStats"] });
+      invalidateSalesQueries(queryClient);
       setForm({ amount: "", expense_date: now.toISOString().split("T")[0], category: "other", description: "", merchant: "" });
     },
   });
@@ -105,8 +112,7 @@ export default function ExpensesPage() {
   const deleteExpense = useMutation({
     mutationFn: async (expenseId: number) => (await apiClient.delete(`/expenses/${expenseId}`)).data,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["expenses"] });
-      queryClient.invalidateQueries({ queryKey: ["expenseStats"] });
+      invalidateSalesQueries(queryClient);
     },
   });
 
@@ -115,6 +121,10 @@ export default function ExpensesPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-4 px-4 py-6 sm:space-y-6 sm:px-6 lg:px-8">
+      {expenseId !== null && <p className="rounded-lg border border-brand-border p-3 text-sm">
+        Showing linked expense #{expenseId}. Summary figures follow the selected month.{" "}
+        <Link href="/dashboard/expenses" className="font-semibold underline">Show all expenses</Link>
+      </p>}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-xl font-bold sm:text-2xl md:text-3xl">Expense Tracking</h1>
@@ -250,6 +260,7 @@ export default function ExpensesPage() {
                 <div key={exp.id} className="flex justify-between items-start p-3 border rounded hover:bg-gray-50">
                   <div className="flex-1">
                     <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs text-gray-500">Expense #{exp.id}</span>
                       <span className="font-medium">{formatWhole(exp.amount)}</span>
                       <span className="text-xs bg-gray-200 px-2 py-1 rounded">{catLabel(exp.category)}</span>
                       {exp.record_status === "flagged" ? (

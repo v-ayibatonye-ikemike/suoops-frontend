@@ -16,15 +16,16 @@ export function Hero({ onWatchDemo }: HeroProps) {
       <div className="mx-auto grid max-w-7xl items-center gap-10 lg:grid-cols-2 lg:gap-16">
         <div>
           <p className="text-sm font-semibold text-brand-citrus">
-            Business tools for Nigerian business owners
+            For Nigerian shops and WhatsApp sellers
           </p>
           <h1 className="mt-4 font-heading text-4xl font-bold leading-tight sm:text-5xl lg:text-6xl">
             Sell, get paid and{" "}
             <span className="text-brand-citrus">manage your business.</span>
           </h1>
           <p className="mt-5 max-w-lg text-lg text-white/85">
-            Create invoices, run your online shop, and track payments and stock
-            in one place. From your phone or WhatsApp.
+            Keep your catalogue, invoices, payment follow-ups and online shop
+            together. One workspace for the next sale, from your phone or WhatsApp.
+            Selling services? You can manage those here too.
           </p>
           <div className="mt-7 flex flex-wrap items-center gap-4">
             <Link
@@ -52,7 +53,7 @@ export function Hero({ onWatchDemo }: HeroProps) {
 
         <figure className="rounded-2xl border border-white/20 bg-white/5 p-4 sm:p-6">
           <figcaption className="mb-4 text-sm text-white/80">
-            A simple invoice workflow · Illustrative example
+            From first sale to the next · Illustrative example
           </figcaption>
           <div className="overflow-hidden rounded-xl bg-white text-brand-charcoal shadow-xl">
             <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-4">
@@ -61,9 +62,9 @@ export function Hero({ onWatchDemo }: HeroProps) {
             </div>
             <ol className="divide-y divide-slate-100">
               {[
-                { title: "Create an invoice", detail: "Add a customer and what you sold.", label: "1" },
-                { title: "Share it with your customer", detail: "Send a link on WhatsApp or download a PDF.", label: "2" },
-                { title: "Keep track of payment", detail: "See paid and unpaid invoices in your dashboard.", label: "3" },
+                { title: "Build your catalogue", detail: "Save products or services to reuse on invoices and your shop.", label: "1" },
+                { title: "Make the sale", detail: "Record an already-paid sale or create an invoice for a customer.", label: "2" },
+                { title: "Prepare for the next sale", detail: "Review payments and stock, then invoice a returning customer.", label: "3" },
               ].map(({ title, detail, label }) => (
                 <li key={label} className="flex items-start gap-3 px-5 py-5">
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-mint font-semibold text-brand-evergreen">{label}</span>

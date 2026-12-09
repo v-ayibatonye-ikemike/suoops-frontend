@@ -35,6 +35,10 @@ vi.mock("../whatsapp-tip", () => ({ WhatsAppTip: () => <span>WhatsApp form tip</
 vi.mock("@/features/dashboard/whatsapp-quick-create", () => ({
   WhatsAppQuickCreate: () => <span>WhatsApp shortcut</span>,
 }));
+vi.mock("@/features/dashboard/bank-details-required-gate", () => ({
+  BankDetailsRequiredGate: ({ children }: { children: React.ReactNode }) => children,
+}));
+vi.mock("../quick-sale-form", () => ({ QuickSaleForm: () => null }));
 
 let invoiceDrawer: ReturnType<typeof useNewInvoiceDrawer>;
 function InvoiceActions() {
@@ -317,5 +321,18 @@ describe("Invoice creation line consistency", () => {
     submit();
     expect(mutateAsync).not.toHaveBeenCalled();
     expect(screen.getByRole("alert")).toHaveTextContent(/price must be greater than 0/);
+  });
+
+  it("prefills saved customer contact details without creating or sending an invoice", () => {
+    render(<InvoiceCreateForm initialDraft={{
+      customer_name: "Returning buyer", customer_phone: "+2348012345678",
+      customer_email: "buyer@example.test", currency: "NGN", lines: [],
+    }} />);
+    expect(screen.getByRole("textbox", { name: "Customer name" })).toHaveValue("Returning buyer");
+    expect(screen.getByRole("textbox", { name: "Customer phone" })).toHaveValue("+2348012345678");
+    expect(screen.getByRole("textbox", { name: "Customer email" })).toHaveValue("buyer@example.test");
+    expect(mutateAsync).not.toHaveBeenCalled();
+    submit();
+    expect(mutateAsync).not.toHaveBeenCalled();
   });
 });
