@@ -28,6 +28,7 @@ type Storefront = {
   storefront_cover_url: string | null;
   online_payments_enabled: boolean;
   international_cards_available?: boolean;
+  merchant_verified?: boolean;
   whatsapp_url: string | null;
   announcement: string | null;
   location: {
@@ -50,15 +51,10 @@ type Storefront = {
 
 type RouteProps = { params: Promise<{ slug: string }> };
 
-// Cache the storefront HTML in Next.js for 60s so repeat visits render
-// instantly instead of blocking on a fresh backend round-trip every time. Order
-// actions are client-side, so this only affects the catalog snapshot.
-export const revalidate = 60;
-
 async function fetchStore(slug: string, apiBaseUrl: string): Promise<Storefront | null> {
   const res = await fetch(`${apiBaseUrl}/public/store/${encodeURIComponent(slug)}`, {
-    // Match the page revalidate so a refresh reuses the same fetch.
-    next: { revalidate: 60 },
+    // Do not reuse an old verification badge after a profile change.
+    cache: "no-store",
     headers: { "Content-Type": "application/json" },
   });
   if (res.status === 404) return null;
@@ -171,6 +167,11 @@ export default async function StorePage({ params }: RouteProps) {
           )}
           <div>
             <h1 className="text-xl font-bold text-white">{name}</h1>
+            {store.merchant_verified === true && (
+              <span className="inline-block rounded-full bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-900">
+                Verified Business
+              </span>
+            )}
             {store.description && (
               <p className="mt-0.5 text-sm text-emerald-100">{store.description}</p>
             )}

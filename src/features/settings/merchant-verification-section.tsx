@@ -87,6 +87,16 @@ export function MerchantVerificationSection() {
         <button type="button" className={button} onClick={() => { void status.refetch(); }}>Retry</button>
       </p>}
       {data && <>
+        <div className="rounded-lg bg-slate-50 p-3 text-sm">
+          <p>Registration name: {data.profile_name || "Not set"}</p>
+          <p>Business profile: {data.profile_business || "Not set"}</p>
+          <p className="text-xs">Your legal first and last names must match your registration name in order.
+            Tax ID is optional and managed in Tax Settings.</p>
+          {data.business_verified && !data.business_matches && <p role="alert" className="text-amber-800">
+            Your business profile must match the CAC name. Correct your profile or registration before starting identity verification.
+          </p>}
+          {data.eligible && <p className="text-emerald-800">Verified Business badge active on your storefront.</p>}
+        </div>
         <p role="status" className="text-sm">
           {data.eligible ? "Merchant verification approved. Payment-provider rollout controls still apply."
             : data.status === "approved" ? "Your details or verification validity changed. Verification is required again."
@@ -126,7 +136,7 @@ export function MerchantVerificationSection() {
             We review business authority and payout ownership separately.
           </p>
           <button type="button" className={button}
-            disabled={!consent || !data.business_verified || !first.trim() || !last.trim() || busy}
+            disabled={!consent || !data.business_verified || !data.business_matches || !data.profile_name || !first.trim() || !last.trim() || busy}
             onClick={() => identity.mutate()}>Start identity check - {naira(data.identity_fee_kobo)}</button>
         </>}
         {!data.available && <p className="text-sm text-amber-700">
