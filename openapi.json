@@ -4994,7 +4994,7 @@
           "tax-profile"
         ],
         "summary": "Verify Tin",
-        "description": "Verify the business's TIN via Mono Lookup, charged from their own\nwallet \u2014 not gated by plan, since it's a metered, opt-in, self-funded\naction rather than a subscription feature. Idempotent: an\nalready-verified TIN returns immediately at no charge.\nSuoOpsException subclasses (invalid TIN, insufficient wallet balance,\nMono not configured/unavailable) are handled by the global exception\nhandler registered in app.api.main.",
+        "description": "Verify the saved Tax ID via Youverify with consent and the quoted wallet fee.\n\nConfirmed matches are charged atomically. Already-verified identifiers are\nreturned without another lookup or charge. This metered action is not plan-gated.",
         "operationId": "verify_tin_tax_profile_verify_tin_post",
         "parameters": [
           {
@@ -5007,6 +5007,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TINVerifyIn"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -5038,7 +5048,7 @@
           "tax-profile"
         ],
         "summary": "Verify Cac",
-        "description": "Verify the business's CAC/RC registration via Mono Lookup, charged\nfrom their own wallet. Confirms the business is a formally registered\nlegal entity \u2014 independent of, and a meaningful signal alongside, VAT\nregistration status.",
+        "description": "Verify CAC registration via Youverify with consent and the quoted wallet fee.\n\nRegistration verification does not establish VAT registration or tax compliance.",
         "operationId": "verify_cac_tax_profile_verify_cac_post",
         "parameters": [
           {
@@ -14322,6 +14332,50 @@
           }
         }
       }
+    },
+    "/tax/profile/verification-options": {
+      "get": {
+        "tags": [
+          "tax",
+          "tax-profile"
+        ],
+        "summary": "Get Verification Options",
+        "description": "Read current availability and approved customer fees before giving consent.",
+        "operationId": "get_verification_options_tax_profile_verification_options_get",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationOptionsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -16946,6 +17000,16 @@
       },
       "CACVerifyIn": {
         "properties": {
+          "consent": {
+            "type": "boolean",
+            "const": true,
+            "title": "Consent"
+          },
+          "expected_fee_kobo": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Expected Fee Kobo"
+          },
           "rc_number": {
             "type": "string",
             "maxLength": 20,
@@ -16956,6 +17020,8 @@
         },
         "type": "object",
         "required": [
+          "consent",
+          "expected_fee_kobo",
           "rc_number"
         ],
         "title": "CACVerifyIn"
@@ -29024,6 +29090,80 @@
           "signup_source"
         ],
         "title": "ZeroInvoiceUser"
+      },
+      "TINVerifyIn": {
+        "properties": {
+          "consent": {
+            "type": "boolean",
+            "const": true,
+            "title": "Consent"
+          },
+          "expected_fee_kobo": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Expected Fee Kobo"
+          },
+          "tin": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Tin"
+          }
+        },
+        "type": "object",
+        "required": [
+          "consent",
+          "expected_fee_kobo",
+          "tin"
+        ],
+        "title": "TINVerifyIn"
+      },
+      "VerificationOptionOut": {
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          },
+          "fee_kobo": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fee Kobo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "available",
+          "fee_kobo"
+        ],
+        "title": "VerificationOptionOut"
+      },
+      "VerificationOptionsOut": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "const": "Youverify",
+            "title": "Provider"
+          },
+          "tin": {
+            "$ref": "#/components/schemas/VerificationOptionOut"
+          },
+          "cac": {
+            "$ref": "#/components/schemas/VerificationOptionOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider",
+          "tin",
+          "cac"
+        ],
+        "title": "VerificationOptionsOut"
       }
     },
     "securitySchemes": {

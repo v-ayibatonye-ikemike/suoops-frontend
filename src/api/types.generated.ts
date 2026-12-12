@@ -1951,13 +1951,10 @@ export interface paths {
         put?: never;
         /**
          * Verify Tin
-         * @description Verify the business's TIN via Mono Lookup, charged from their own
-         *     wallet — not gated by plan, since it's a metered, opt-in, self-funded
-         *     action rather than a subscription feature. Idempotent: an
-         *     already-verified TIN returns immediately at no charge.
-         *     SuoOpsException subclasses (invalid TIN, insufficient wallet balance,
-         *     Mono not configured/unavailable) are handled by the global exception
-         *     handler registered in app.api.main.
+         * @description Verify the saved Tax ID via Youverify with consent and the quoted wallet fee.
+         *
+         *     Confirmed matches are charged atomically. Already-verified identifiers are
+         *     returned without another lookup or charge. This metered action is not plan-gated.
          */
         post: operations["verify_tin_tax_profile_verify_tin_post"];
         delete?: never;
@@ -1977,10 +1974,9 @@ export interface paths {
         put?: never;
         /**
          * Verify Cac
-         * @description Verify the business's CAC/RC registration via Mono Lookup, charged
-         *     from their own wallet. Confirms the business is a formally registered
-         *     legal entity — independent of, and a meaningful signal alongside, VAT
-         *     registration status.
+         * @description Verify CAC registration via Youverify with consent and the quoted wallet fee.
+         *
+         *     Registration verification does not establish VAT registration or tax compliance.
          */
         post: operations["verify_cac_tax_profile_verify_cac_post"];
         delete?: never;
@@ -5418,6 +5414,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tax/profile/verification-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Verification Options
+         * @description Read current availability and approved customer fees before giving consent.
+         */
+        get: operations["get_verification_options_tax_profile_verification_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6459,6 +6475,13 @@ export interface components {
         };
         /** CACVerifyIn */
         CACVerifyIn: {
+            /**
+             * Consent
+             * @constant
+             */
+            consent: true;
+            /** Expected Fee Kobo */
+            expected_fee_kobo: number;
             /**
              * Rc Number
              * @description CAC/RC registration number
@@ -10911,6 +10934,35 @@ export interface components {
             /** Signup Source */
             signup_source: string | null;
         };
+        /** TINVerifyIn */
+        TINVerifyIn: {
+            /**
+             * Consent
+             * @constant
+             */
+            consent: true;
+            /** Expected Fee Kobo */
+            expected_fee_kobo: number;
+            /** Tin */
+            tin: string;
+        };
+        /** VerificationOptionOut */
+        VerificationOptionOut: {
+            /** Available */
+            available: boolean;
+            /** Fee Kobo */
+            fee_kobo: number | null;
+        };
+        /** VerificationOptionsOut */
+        VerificationOptionsOut: {
+            /**
+             * Provider
+             * @constant
+             */
+            provider: "Youverify";
+            tin: components["schemas"]["VerificationOptionOut"];
+            cac: components["schemas"]["VerificationOptionOut"];
+        };
     };
     responses: never;
     parameters: never;
@@ -14024,7 +14076,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TINVerifyIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -19757,6 +19813,37 @@ export interface operations {
                 };
                 content: {
                     "text/plain": string;
+                };
+            };
+        };
+    };
+    get_verification_options_tax_profile_verification_options_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationOptionsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

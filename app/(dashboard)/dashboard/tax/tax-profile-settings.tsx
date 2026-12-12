@@ -42,6 +42,12 @@ interface VerificationResult {
   message: string;
 }
 
+interface VerificationOptions {
+  provider: "Youverify";
+  tin: { available: boolean; fee_kobo: number | null };
+  cac: { available: boolean; fee_kobo: number | null };
+}
+
 interface TaxProfileUpdatePayload {
   vat_registered?: boolean;
   tin?: string;
@@ -63,6 +69,17 @@ export default function TaxProfileSettings() {
   const [vatApplyTo, setVatApplyTo] = useState<"all" | "selected">("all");
   const [withholdingVat, setWithholdingVat] = useState(false);
   const [rcNumber, setRcNumber] = useState("");
+  const [verificationConsent, setVerificationConsent] = useState(false);
+
+  const verificationQuery = useQuery<VerificationOptions>({
+    queryKey: ["taxVerificationOptions"],
+    queryFn: async () => (await apiClient.get("/tax/profile/verification-options")).data,
+  });
+  const verification = verificationQuery.data;
+
+  useEffect(() => {
+    setVerificationConsent(false);
+  }, [tin, rcNumber, verification?.tin.fee_kobo, verification?.cac.fee_kobo]);
 
   const { data: profile, isLoading, error, refetch, isFetching } = useQuery<TaxProfileData>({
     queryKey: ["taxProfile"],
@@ -103,35 +120,68 @@ export default function TaxProfileSettings() {
   });
 
   const verifyTinMutation = useMutation({
-    mutationFn: async () => (await apiClient.post<VerificationResult>("/tax/profile/verify-tin")).data,
+    mutationFn: async () => {
+      if (!verificationConsent || !verification?.tin.available || !verification.tin.fee_kobo) {
+        throw new Error("Review the verification fee and give consent first.");
+      }
+      return (await apiClient.post<VerificationResult>("/tax/profile/verify-tin", {
+        tin: profile?.registration.tin,
+        consent: true,
+        expected_fee_kobo: verification.tin.fee_kobo,
+      })).data;
+    },
     onSuccess: (result) => {
       if (result.verified) {
-        toast.success(`${result.message} (₦${(result.charged_kobo / 100).toFixed(2)} charged)`);
+        toast.success(result.charged_kobo > 0
+          ? `${result.message} (₦${(result.charged_kobo / 100).toFixed(2)} charged)`
+          : result.message);
       } else {
         toast.error(result.message);
       }
       queryClient.invalidateQueries({ queryKey: ["taxProfile"] });
       queryClient.invalidateQueries({ queryKey: ["business-snapshot"] });
+      queryClient.invalidateQueries({ queryKey: ["currentUser"] });
+      setVerificationConsent(false);
     },
     onError: (err: Error & { response?: { data?: { error?: { message?: string }; detail?: string } } }) => {
       toast.error(err.response?.data?.error?.message || err.response?.data?.detail || "TIN verification failed");
+      queryClient.invalidateQueries({ queryKey: ["taxVerificationOptions"] });
+      queryClient.invalidateQueries({ queryKey: ["taxProfile"] });
+      queryClient.invalidateQueries({ queryKey: ["currentUser"] });
+      setVerificationConsent(false);
     },
   });
 
   const verifyCacMutation = useMutation({
-    mutationFn: async () =>
-      (await apiClient.post<VerificationResult>("/tax/profile/verify-cac", { rc_number: rcNumber })).data,
+    mutationFn: async () => {
+      if (!verificationConsent || !verification?.cac.available || !verification.cac.fee_kobo) {
+        throw new Error("Review the verification fee and give consent first.");
+      }
+      return (await apiClient.post<VerificationResult>("/tax/profile/verify-cac", {
+        rc_number: rcNumber,
+        consent: true,
+        expected_fee_kobo: verification.cac.fee_kobo,
+      })).data;
+    },
     onSuccess: (result) => {
       if (result.verified) {
-        toast.success(`${result.message} (₦${(result.charged_kobo / 100).toFixed(2)} charged)`);
+        toast.success(result.charged_kobo > 0
+          ? `${result.message} (₦${(result.charged_kobo / 100).toFixed(2)} charged)`
+          : result.message);
       } else {
         toast.error(result.message);
       }
       queryClient.invalidateQueries({ queryKey: ["taxProfile"] });
       queryClient.invalidateQueries({ queryKey: ["business-snapshot"] });
+      queryClient.invalidateQueries({ queryKey: ["currentUser"] });
+      setVerificationConsent(false);
     },
     onError: (err: Error & { response?: { data?: { error?: { message?: string }; detail?: string } } }) => {
       toast.error(err.response?.data?.error?.message || err.response?.data?.detail || "CAC verification failed");
+      queryClient.invalidateQueries({ queryKey: ["taxVerificationOptions"] });
+      queryClient.invalidateQueries({ queryKey: ["taxProfile"] });
+      queryClient.invalidateQueries({ queryKey: ["currentUser"] });
+      setVerificationConsent(false);
     },
   });
 
@@ -369,10 +419,10 @@ export default function TaxProfileSettings() {
                 </label>
                 <input
                   type="text"
-                  placeholder="10-digit TIN"
-                  maxLength={10}
+                  placeholder="13-digit Tax ID or legacy TIN"
+                  maxLength={13}
                   value={tin}
-                  onChange={(e) => setTin(e.target.value.replace(/\D/g, ""))}
+                  onChange={(e) => setTin(e.target.value.replace(/[^0-9-]/g, ""))}
                   className="w-full rounded-lg border border-brand-border bg-white px-3 py-2 text-sm text-brand-text placeholder:text-brand-textMuted/40 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/20"
                 />
               </div>
@@ -394,17 +444,41 @@ export default function TaxProfileSettings() {
             </div>
           </div>
 
-          {/* ── 5. Independent Verification (Mono) ── */}
+          {/* ── 5. Independent Verification ── */}
           <div>
             <h3 className="mb-1 text-sm font-semibold text-brand-text">
               5. Independent Verification{" "}
               <span className="font-normal text-brand-textMuted">(optional, small fee)</span>
             </h3>
             <p className="mb-3 text-xs text-brand-textMuted">
-              Confirm your TIN/CAC against the official registry via Mono — this is a stronger,
-              independently-verified signal than the self-declared fields above, and strengthens
-              your Business Snapshot if you share it with a bank or lender.
+              Verify your Tax ID and CAC registration through Youverify. This checks registration
+              records, not VAT registration, ownership authority, or tax compliance.
             </p>
+            {verificationQuery.isError ? (
+              <div role="alert" className="mb-3 text-xs text-red-800">
+                Could not load verification prices. No verification can be started.
+                <button type="button" onClick={() => void verificationQuery.refetch()} className="ml-2 underline">
+                  Retry verification prices
+                </button>
+              </div>
+            ) : verificationQuery.isLoading ? (
+              <p className="mb-3 text-xs text-brand-textMuted">Loading verification prices...</p>
+            ) : !verification?.tin.available && !verification?.cac.available ? (
+              <p className="mb-3 text-xs text-brand-textMuted">
+                Youverify verification is not available yet. No wallet charge will be made.
+              </p>
+            ) : null}
+            <label className="mb-3 flex items-start gap-2 text-xs text-brand-textMuted">
+              <input
+                type="checkbox"
+                checked={verificationConsent}
+                onChange={(event) => setVerificationConsent(event.target.checked)}
+                disabled={verifyTinMutation.isPending || verifyCacMutation.isPending}
+                className="mt-0.5 accent-brand-primary"
+              />
+              I am authorised to share these business details with Youverify, consent to the lookup,
+              and approve the displayed wallet fee for a confirmed verification.
+            </label>
             <div className="grid gap-4 sm:grid-cols-2">
               {/* TIN verification */}
               <div className="rounded-lg border border-brand-border p-3">
@@ -415,7 +489,11 @@ export default function TaxProfileSettings() {
                       ✅ Verified
                     </span>
                   ) : (
-                    <span className="text-[11px] text-brand-textMuted">₦50 to verify</span>
+                    <span className="text-[11px] text-brand-textMuted">
+                      {verification?.tin.available && verification.tin.fee_kobo
+                        ? `₦${(verification.tin.fee_kobo / 100).toFixed(2)} to verify`
+                        : "Unavailable"}
+                    </span>
                   )}
                 </div>
                 <Button
@@ -423,7 +501,13 @@ export default function TaxProfileSettings() {
                   disabled={
                     !profile?.registration.tin ||
                     profile.registration.tin_verified ||
-                    verifyTinMutation.isPending
+                    tin !== profile.registration.tin ||
+                    !verificationConsent ||
+                    !verification?.tin.available ||
+                    verificationQuery.isError ||
+                    verificationQuery.isFetching ||
+                    verifyTinMutation.isPending ||
+                    verifyCacMutation.isPending
                   }
                   variant="secondary"
                   className="w-full text-xs"
@@ -447,7 +531,11 @@ export default function TaxProfileSettings() {
                       ✅ Verified
                     </span>
                   ) : (
-                    <span className="text-[11px] text-brand-textMuted">₦10 to verify</span>
+                    <span className="text-[11px] text-brand-textMuted">
+                      {verification?.cac.available && verification.cac.fee_kobo
+                        ? `₦${(verification.cac.fee_kobo / 100).toFixed(2)} to verify`
+                        : "Unavailable"}
+                    </span>
                   )}
                 </div>
                 {profile?.registration.cac_verified ? (
@@ -465,7 +553,9 @@ export default function TaxProfileSettings() {
                     />
                     <Button
                       onClick={() => verifyCacMutation.mutate()}
-                      disabled={!rcNumber || verifyCacMutation.isPending}
+                      disabled={!rcNumber || !verificationConsent || !verification?.cac.available ||
+                        verificationQuery.isError || verificationQuery.isFetching ||
+                        verifyCacMutation.isPending || verifyTinMutation.isPending}
                       variant="secondary"
                       className="shrink-0 text-xs"
                     >
