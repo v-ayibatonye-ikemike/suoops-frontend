@@ -20,6 +20,7 @@ import { CurrentLocationCapture, type CapturedLocation } from "@/features/storef
 import { copyText, downloadDataUrl } from "@/lib/download";
 import { StorefrontSetupGuide } from "./storefront-setup-guide";
 import { StorefrontAdviser } from "./storefront-adviser";
+import { MerchantVerificationSection } from "./merchant-verification-section";
 
 // The generated OpenAPI types don't yet include online_payments_enabled on the
 // bank-details response; extend locally until types are regenerated.
@@ -296,7 +297,8 @@ export function PaymentsStorefrontSection() {
           existing wallet fee, with no second SuoOps service fee at checkout.
           Storefront orders retain their checkout service fee instead of using the
           wallet. Accepted foreign cards pay naira-priced invoices; the customer&apos;s
-          bank handles conversion and provider fees may apply. Business payouts
+          bank handles conversion and provider fees may apply. Foreign-card access
+          requires completed business and identity verification below. Business payouts
           follow collection settlement and applicable protection checks.
         </p>
 
@@ -333,6 +335,8 @@ export function PaymentsStorefrontSection() {
           </div>
         )}
       </div>
+
+      <MerchantVerificationSection />
 
       {/* ── Public Storefront ── */}
       <div
