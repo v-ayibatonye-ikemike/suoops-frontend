@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import toast from "react-hot-toast";
@@ -106,5 +106,49 @@ describe("Paid merchant verification", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Could not load verification availability or fees.");
     expect(screen.queryByRole("button", { name: /Start identity/ })).not.toBeInTheDocument();
     expect(apiClient.post).not.toHaveBeenCalled();
+  });
+  it("automatically updates card availability without a reload or payment mutation", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    try {
+      current.eligible = true;
+      current.status = "approved";
+      current.international_payments = {
+        ready: false, available: false, state: "identity_activation_required",
+        message: "Waiting for live Ninja identity readiness.",
+      };
+      setup();
+      expect(await screen.findByText(/International cards activate automatically/)).toBeInTheDocument();
+      current.international_payments = {
+        ready: true, available: true, state: "ready",
+        message: "International card payments activate automatically for verified merchants.",
+      };
+      await act(async () => { vi.advanceTimersByTime(60_000); });
+      expect(await screen.findByText(/Merchant verification approved. International card payments are available/))
+        .toBeInTheDocument();
+      expect(apiClient.post).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it("does not claim cards are available from merchant approval alone", async () => {
+    current.eligible = true;
+    current.status = "approved";
+    current.international_payments = {
+      ready: false, available: false, state: "paused",
+      message: "International card payments are paused by the platform.",
+    };
+    setup();
+    expect(await screen.findByText(/International card payments are paused/)).toBeInTheDocument();
+    expect(screen.queryByText(/International card payments are available/)).not.toBeInTheDocument();
+  });
+  it("requires the merchant to enable online payments even when the platform is ready", async () => {
+    current.eligible = true;
+    current.status = "approved";
+    current.international_payments = {
+      ready: true, available: false, state: "ready", message: "Platform ready.",
+    };
+    setup();
+    expect(await screen.findByText(/Enable online payments to accept international cards/)).toBeInTheDocument();
+    expect(screen.queryByText(/International card payments are available/)).not.toBeInTheDocument();
   });
 });

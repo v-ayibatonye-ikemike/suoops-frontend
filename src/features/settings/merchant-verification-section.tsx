@@ -29,6 +29,7 @@ export function MerchantVerificationSection() {
   const status = useQuery({
     queryKey: ["merchantVerification"], queryFn: getMerchantVerification, retry: false,
     refetchOnWindowFocus: true,
+    refetchInterval: 60_000,
   });
   const invalidate = () => { void cache.invalidateQueries(); };
   const cac = useMutation({
@@ -88,10 +89,17 @@ export function MerchantVerificationSection() {
       </p>}
       {data && <>
         <p role="status" className="text-sm">
-          {data.eligible ? "Merchant verification approved. Payment-provider rollout controls still apply."
+          {data.eligible ? data.international_payments?.available
+            ? "Merchant verification approved. International card payments are available."
+            : data.international_payments?.ready
+            ? "Merchant verification approved. Enable online payments to accept international cards."
+            : "Merchant verification approved. International cards activate automatically when platform requirements are met."
             : data.status === "approved" ? "Your details or verification validity changed. Verification is required again."
             : `Verification status: ${data.status.replaceAll("_", " ")}.`}
         </p>
+        {data.international_payments && <p className="text-xs text-brand-textMuted">
+          {data.international_payments.message}
+        </p>}
         <p className="text-xs text-brand-textMuted">{data.message}</p>
         <p className="text-xs">
           Fee reserved: {naira(data.reserved_kobo)}. Fee charged for this identity attempt: {naira(data.charged_kobo)}.
