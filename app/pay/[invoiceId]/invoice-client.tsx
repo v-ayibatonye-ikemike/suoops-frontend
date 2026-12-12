@@ -309,12 +309,12 @@ export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl }: Props) 
               <h1 className="text-base font-bold text-white">
                 {invoice.business_name || "Business"}
               </h1>
-              <div className="flex items-center gap-1.5">
+              {invoice.merchant_verified === true && <div className="flex items-center gap-1.5">
                 <CheckCircleIcon className="h-3 w-3 text-emerald-400" />
                 <span className="text-xs text-emerald-300">
-                  Verified on Suoops
+                  Verified Business
                 </span>
-              </div>
+              </div>}
             </div>
             <span className="rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-medium text-white/70">
               {invoice.invoice_id.length > 12
@@ -755,7 +755,7 @@ export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl }: Props) 
               <p className="text-[11px] text-slate-400">
                 This invoice was created by{" "}
                 <span className="font-medium text-slate-500">
-                  {invoice.business_name || "a verified business"}
+                  {invoice.business_name || "the seller"}
                 </span>{" "}
                 using Suoops.
               </p>

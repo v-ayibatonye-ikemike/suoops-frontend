@@ -86,8 +86,10 @@ describe("StoreDirectory", () => {
     expect(screen.getByRole("heading", { name: "No shops found" })).toBeVisible();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "All shops" }));
+    await advanceSearch();
     expect(screen.getByRole("searchbox")).toHaveValue("");
-    expect(screen.getByRole("link", { name: "Visit Fabric House" })).toBeVisible();
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("link", { name: "Visit Fabric House" })).not.toBeInTheDocument();
     expect(new URLSearchParams(location.search).has("q")).toBe(false);
   });
 
@@ -150,7 +152,9 @@ describe("StoreDirectory", () => {
     expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
     expect(screen.getByRole("heading", { name: "13 shops to explore" })).toHaveFocus();
     window.history.replaceState(null, "", "/stores");
+    vi.mocked(fetch).mockResolvedValueOnce(reply({ ...initialData, total: 13 }) as Response);
     fireEvent.popState(window);
+    await advanceSearch();
     expect(screen.getByRole("link", { name: "Visit Fabric House" })).toBeVisible();
     expect(screen.getByText("Page 1 of 2")).toBeVisible();
   });

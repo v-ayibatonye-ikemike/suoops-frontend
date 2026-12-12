@@ -1,6 +1,9 @@
 import { apiClient } from "./client";
 
 export interface MerchantVerificationStatus {
+  tier: "basic" | "identity" | "business";
+  order_limit_naira: number | null;
+  held_limit_naira: number | null;
   available: boolean;
   cac_available: boolean;
   business_verified: boolean;
@@ -31,6 +34,7 @@ export async function verifyMerchantCAC(data: {
 }
 
 export async function startMerchantIdentity(data: {
+  identity_only?: boolean;
   first_name: string; last_name: string; reference: string; consent: true; expected_fee_kobo: number;
 }): Promise<MerchantVerificationStatus> {
   return (await apiClient.post<MerchantVerificationStatus>("/merchant-verification/start", data)).data;

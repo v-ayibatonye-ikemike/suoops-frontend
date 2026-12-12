@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StoreCatalog, type StoreProduct } from "../store-catalog";
 
 vi.mock("../buyer-shopping-assistant", () => ({
-  BuyerShoppingAssistant: () => null,
+  BuyerShoppingAssistant: () => <span>Shopping assistant</span>,
 }));
 
 vi.mock("../current-location-capture", () => ({
@@ -77,6 +77,16 @@ async function fetchQuote() {
 }
 
 describe("StoreCatalog checkout quotes", () => {
+  it("only shows the assistant for verified merchants, independently of local payments", () => {
+    const props = { slug: "test", storeName: "Test", products: [product], onlinePaymentsEnabled: true };
+    const { rerender } = render(<StoreCatalog {...props} />);
+    expect(screen.queryByText("Shopping assistant")).toBeNull();
+    rerender(<StoreCatalog {...props} merchantVerified />);
+    expect(screen.getByText("Shopping assistant")).toBeVisible();
+    rerender(<StoreCatalog {...props} merchantVerified={false} />);
+    expect(screen.queryByText("Shopping assistant")).toBeNull();
+  });
+
   beforeEach(() => {
     vi.useFakeTimers();
   });

@@ -31,6 +31,7 @@ type Props = {
   storeName: string;
   products: StoreProduct[];
   onlinePaymentsEnabled: boolean;
+  merchantVerified?: boolean;
   internationalCardsAvailable?: boolean;
 };
 
@@ -51,6 +52,7 @@ export function StoreCatalog({
   storeName,
   products,
   onlinePaymentsEnabled,
+  merchantVerified = false,
   internationalCardsAvailable = false,
 }: Props) {
   const { apiBaseUrl } = getConfig();
@@ -421,14 +423,16 @@ export function StoreCatalog({
           the seller turns on secure online payments.
         </div>
       )}
-      <BuyerShoppingAssistant
-        apiBaseUrl={apiBaseUrl}
-        slug={slug}
-        products={products}
-        cartProductIds={cartEntries.map(([id]) => Number(id))}
-        canAddToCart={onlinePaymentsEnabled}
-        onAdd={add}
-      />
+      {merchantVerified && (
+        <BuyerShoppingAssistant
+          apiBaseUrl={apiBaseUrl}
+          slug={slug}
+          products={products}
+          cartProductIds={cartEntries.map(([id]) => Number(id))}
+          canAddToCart={onlinePaymentsEnabled}
+          onAdd={add}
+        />
+      )}
       {/* Search + category filter */}
       {(products.length > 4 || categories.length > 1 || activeCategory !== "All" || search) && (
         <div className="mb-4 space-y-3">
