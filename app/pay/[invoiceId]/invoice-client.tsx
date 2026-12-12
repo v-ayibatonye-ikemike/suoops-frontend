@@ -582,15 +582,24 @@ export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl }: Props) 
                           : `Pay ${formatCurrency(invoice.amount, cur)} now`}
                       </button>
                       <p className="mt-2 text-center text-[11px] text-slate-400">
-                        Secure card or bank payment · instant confirmation
+                        {invoice.international_cards_available
+                          ? "Pay with a local or foreign card. Charged in NGN; your bank sets the exchange rate and may charge conversion fees."
+                          : "Secure online payment · confirmation after provider verification"}
                       </p>
-                      <div className="my-4 flex items-center gap-3">
-                        <span className="h-px flex-1 bg-slate-200" />
-                        <span className="text-[10px] font-medium uppercase tracking-wide text-slate-400">
-                          or pay by transfer
-                        </span>
-                        <span className="h-px flex-1 bg-slate-200" />
-                      </div>
+                      {invoice.international_cards_available && (
+                        <p className="mt-2 text-center text-[11px] text-slate-400">
+                          The business receives naira, less payment-provider fees. Bank settlement is not instant.
+                        </p>
+                      )}
+                      {!invoice.online_only && (
+                        <div className="my-4 flex items-center gap-3">
+                          <span className="h-px flex-1 bg-slate-200" />
+                          <span className="text-[10px] font-medium uppercase tracking-wide text-slate-400">
+                            or pay by transfer
+                          </span>
+                          <span className="h-px flex-1 bg-slate-200" />
+                        </div>
+                      )}
                     </div>
                   )}
 

@@ -4994,7 +4994,7 @@
           "tax-profile"
         ],
         "summary": "Verify Tin",
-        "description": "Verify the saved Tax ID via Youverify with consent and the quoted wallet fee.\n\nConfirmed matches are charged atomically. Already-verified identifiers are\nreturned without another lookup or charge. This metered action is not plan-gated.",
+        "description": "Compatibility endpoint: registration-only lookups never verify Tax IDs.",
         "operationId": "verify_tin_tax_profile_verify_tin_post",
         "parameters": [
           {
@@ -5048,7 +5048,7 @@
           "tax-profile"
         ],
         "summary": "Verify Cac",
-        "description": "Verify CAC registration via Youverify with consent and the quoted wallet fee.\n\nRegistration verification does not establish VAT registration or tax compliance.",
+        "description": "Find an exact CAC register/number match, without checking tax or ownership.",
         "operationId": "verify_cac_tax_profile_verify_cac_post",
         "parameters": [
           {
@@ -21377,6 +21377,11 @@
             "title": "Online Payments Enabled",
             "default": false
           },
+          "international_cards_available": {
+            "type": "boolean",
+            "title": "International Cards Available",
+            "default": false
+          },
           "online_only": {
             "type": "boolean",
             "title": "Online Only",
@@ -28814,6 +28819,17 @@
             ],
             "title": "Registered Name"
           },
+          "registry_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registry Status"
+          },
           "message": {
             "type": "string",
             "title": "Message"
@@ -29147,7 +29163,7 @@
         "properties": {
           "provider": {
             "type": "string",
-            "const": "Youverify",
+            "const": "FastCAC",
             "title": "Provider"
           },
           "tin": {

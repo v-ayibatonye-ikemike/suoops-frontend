@@ -69,7 +69,7 @@ export function PaymentsStorefrontSection() {
     mutationFn: enableOnlinePayments,
     onSuccess: () => {
       toast.success("Online payments enabled — storefront orders can now be paid online.");
-      // The Paystack subaccount is created server-side on success, so flip the
+      // The merchant settlement account is created server-side, so flip the
       // card immediately, then reconcile.
       queryClient.setQueryData<BankDetails | undefined>(
         ["bankDetails"],
