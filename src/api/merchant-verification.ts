@@ -4,6 +4,9 @@ export interface MerchantVerificationStatus {
   available: boolean;
   cac_available: boolean;
   business_verified: boolean;
+  business_matches: boolean;
+  profile_name: string | null;
+  profile_business: string | null;
   registered_name: string | null;
   cac_fee_kobo: number;
   identity_fee_kobo: number;

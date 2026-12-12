@@ -26,12 +26,22 @@ describe("Paid merchant verification", () => {
     vi.resetAllMocks();
     current = {
       available: true, cac_available: true, business_verified: true, registered_name: "Owner Biz",
+      profile_name: "Owner Person", profile_business: "Owner Biz", business_matches: true,
       cac_fee_kobo: 5000, identity_fee_kobo: 30000, status: "not_started", reference: null,
       eligible: false, crypto_available: false, reserved_kobo: 0, charged_kobo: 0,
       verification_url: null, message: "Business authority and payout ownership are reviewed separately.",
     };
     vi.mocked(apiClient.get).mockImplementation(async () => ({ data: { ...current } }));
     vi.mocked(apiClient.post).mockResolvedValue({ data: { ...current } });
+  });
+  it("blocks identity fees when the profile differs from CAC", async () => {
+    current.business_matches = false;
+    current.profile_business = "Other Biz";
+    setup();
+    await fill();
+    expect(screen.getByRole("alert")).toHaveTextContent("must match the CAC name");
+    expect(screen.getByRole("button", { name: /Start identity/ })).toBeDisabled();
+    expect(apiClient.post).not.toHaveBeenCalled();
   });
   it("does not offer or charge identity checks before provider activation", async () => {
     current.available = false;
