@@ -10,13 +10,6 @@ export interface MerchantVerificationStatus {
   status: string;
   reference: string | null;
   eligible: boolean;
-  international_payments?: {
-    ready: boolean;
-    available: boolean;
-    state: "paused" | "provider_configuration_required" | "provider_approval_required"
-      | "identity_activation_required" | "ready";
-    message: string;
-  };
   crypto_available: boolean;
   reserved_kobo: number;
   charged_kobo: number;
