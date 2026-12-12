@@ -51,6 +51,17 @@ type Storefront = {
 
 type RouteProps = { params: Promise<{ slug: string }> };
 
+function ReportMerchant({ slug }: { slug: string }) {
+  const subject = encodeURIComponent(`Report merchant: ${slug}`);
+  const body = encodeURIComponent(`Store: https://suoops.com/store/${slug}\n\nSuspicious activity observed:\n`);
+  return (
+    <a href={`mailto:support@suoops.com?subject=${subject}&body=${body}`}
+       className="mt-3 block text-center text-sm font-semibold text-brand-jade underline">
+      Report merchant
+    </a>
+  );
+}
+
 async function fetchStore(slug: string, apiBaseUrl: string): Promise<Storefront | null> {
   const res = await fetch(`${apiBaseUrl}/public/store/${encodeURIComponent(slug)}`, {
     // Do not reuse an old verification badge after a profile change.
@@ -123,6 +134,7 @@ export default async function StorePage({ params }: RouteProps) {
           New orders are unavailable. Existing buyers can still access their order using their release code.
         </p>
         <ConfirmReceipt slug={slug} />
+        <ReportMerchant slug={slug} />
         <div className="mt-3"><BuyerMessages slug={slug} /></div>
         <a href="mailto:support@suoops.com" className="mt-3 text-sm font-semibold text-brand-jade underline">
           Contact SuoOps about an existing order
@@ -238,10 +250,12 @@ export default async function StorePage({ params }: RouteProps) {
             storeName={name}
             products={store.products}
             onlinePaymentsEnabled={store.online_payments_enabled}
+            merchantVerified={store.merchant_verified === true}
             internationalCardsAvailable={store.international_cards_available ?? false}
           />
         )}
         <ConfirmReceipt slug={store.slug} />
+        <ReportMerchant slug={store.slug} />
         <div className="mt-2">
           <BuyerMessages slug={store.slug} />
         </div>

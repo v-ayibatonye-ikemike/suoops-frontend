@@ -119,6 +119,7 @@ export interface components {
       amount: string;
       currency?: string;
       international_cards_available?: boolean;
+      merchant_verified?: boolean;
       status: "pending" | "awaiting_confirmation" | "paid" | "cancelled" | string;
       due_date?: string | null;
       created_at?: string | null;

@@ -25,6 +25,7 @@ describe("Paid merchant verification", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     current = {
+      tier: "basic", order_limit_naira: 200000, held_limit_naira: 500000,
       available: true, cac_available: true, business_verified: true, registered_name: "Owner Biz",
       profile_name: "Owner Person", profile_business: "Owner Biz", business_matches: true,
       cac_fee_kobo: 5000, identity_fee_kobo: 30000, status: "not_started", reference: null,
@@ -33,6 +34,22 @@ describe("Paid merchant verification", () => {
     };
     vi.mocked(apiClient.get).mockImplementation(async () => ({ data: { ...current } }));
     vi.mocked(apiClient.post).mockResolvedValue({ data: { ...current } });
+  });
+  it("offers personal verification without CAC, not business approval", async () => {
+    current.business_matches = current.business_verified = false;
+    setup();
+    const user = await fill();
+    await user.click(screen.getByRole("button", { name: /Start identity/ }));
+    await waitFor(() => expect(apiClient.post).toHaveBeenCalledWith("/merchant-verification/start",
+      expect.objectContaining({ identity_only: true })));
+  });
+  it("distinguishes identity limits from business access and prevents duplicate fees", async () => {
+    Object.assign(current, { tier: "identity", business_verified: false, status: "approved",
+      order_limit_naira: 400000, held_limit_naira: 1000000 });
+    setup();
+    expect(await screen.findByText(/400,000.*1,000,000/)).toBeInTheDocument();
+    expect(screen.queryByText(/badge active/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Start identity/ })).not.toBeInTheDocument();
   });
   it("blocks identity fees when the profile differs from CAC", async () => {
     current.business_matches = false;

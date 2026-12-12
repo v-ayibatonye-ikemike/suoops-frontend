@@ -17,9 +17,12 @@ interface Verification {
   reserved_kobo: number;
 }
 interface Evidence {
-  active: boolean; authority: boolean; bank: boolean; noCharge: boolean; reference: string;
+  active: boolean; authority: boolean; owners: boolean; bank: boolean; noCharge: boolean; reference: string;
 }
-const emptyEvidence: Evidence = { active: false, authority: false, bank: false, noCharge: false, reference: "" };
+const emptyEvidence: Evidence = { active: false, authority: false, owners: false, bank: false, noCharge: false, reference: "" };
+function confirmed(row: Verification, proof: Evidence) {
+  return proof.bank && (!row.business_rc || (proof.active && proof.authority && proof.owners));
+}
 
 async function requireSuccess(response: Response) {
   if (response.ok) return;
@@ -69,8 +72,8 @@ export default function MerchantVerificationsPage() {
       setError("Enter an auditable support-ticket or provider confirmation reference (at least 10 characters).");
       return;
     }
-    if (action === "approve" && !(proof.active && proof.authority && proof.bank)) {
-      setError("Confirm active registration, authority and payout ownership before approving.");
+    if (action === "approve" && !confirmed(row, proof)) {
+      setError("Confirm payout ownership and all applicable business checks before approving.");
       return;
     }
     if (action === "release" && !proof.noCharge) {
@@ -92,6 +95,7 @@ export default function MerchantVerificationsPage() {
           } : {
             approve: action === "approve", business_active_confirmed: proof.active,
             business_authority_confirmed: proof.authority, bank_ownership_confirmed: proof.bank,
+            ownership_structure_confirmed: proof.owners,
             evidence_reference: proof.reference.trim(),
           }),
         },
@@ -138,7 +142,7 @@ export default function MerchantVerificationsPage() {
       const proof = evidence[row.id] ?? emptyEvidence;
       const valid = proof.reference.trim().length >= 10;
       return <section key={row.id} className="space-y-3 rounded-lg border bg-white p-4">
-        <h2 className="font-semibold">{row.business_name} - {row.business_rc}</h2>
+        <h2 className="font-semibold">{row.business_rc ? `${row.business_name} - ${row.business_rc}` : "Personal identity only"}</h2>
         <p>Merchant {row.user_id} | {row.legal_names.join(" ")} | {row.status}</p>
         <p className="text-sm">Provider reference: {row.provider_id ?? "Unconfirmed link creation"}</p>
         <p className="text-sm">Completed biometric proof: {row.identity_verified_at
@@ -159,14 +163,18 @@ export default function MerchantVerificationsPage() {
             Release unconfirmed reservation
           </button>
         </> : <>
+          {row.business_rc && <>
           <label className="block text-sm"><input type="checkbox" checked={proof.active}
             onChange={(event) => update(row.id, { active: event.target.checked })} /> Current CAC registration is active.</label>
           <label className="block text-sm"><input type="checkbox" checked={proof.authority}
             onChange={(event) => update(row.id, { authority: event.target.checked })} /> Verified person is authorised to represent this business.</label>
+          <label className="block text-sm"><input type="checkbox" checked={proof.owners}
+            onChange={(event) => update(row.id, { owners: event.target.checked })} /> Current official records confirm directors and beneficial owners or sole proprietor. Evidence is in the referenced ticket.</label>
+          </>}
           <label className="block text-sm"><input type="checkbox" checked={proof.bank}
-            onChange={(event) => update(row.id, { bank: event.target.checked })} /> Payout account belongs to the business or its sole proprietor.</label>
+            onChange={(event) => update(row.id, { bank: event.target.checked })} /> Payout account belongs to {row.business_rc ? "the business or its sole proprietor" : "the verified individual"}.</label>
           <div className="flex gap-3">
-            <button disabled={saving !== null || !valid || !row.identity_verified_at || !(proof.active && proof.authority && proof.bank)}
+            <button disabled={saving !== null || !valid || !row.identity_verified_at || !confirmed(row, proof)}
               onClick={() => { void decide(row, "approve"); }} className="rounded bg-emerald-700 px-3 py-2 text-white">Approve merchant</button>
             <button disabled={saving !== null || !valid} onClick={() => { void decide(row, "reject"); }}
               className="rounded border border-rose-300 px-3 py-2 text-rose-800">Reject / revoke approval</button>

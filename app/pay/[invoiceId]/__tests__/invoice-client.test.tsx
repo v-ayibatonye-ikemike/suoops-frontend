@@ -53,6 +53,12 @@ describe("Payment return recovery", () => {
     expect(screen.getAllByText("Payment Confirmed")).toHaveLength(2);
   });
 
+  it.each([true, false, undefined])("shows business verification only for explicit approval: %s", (verified) => {
+    render(<InvoiceClient initialInvoice={{ ...invoice, status: "pending", merchant_verified: verified }}
+      invoiceId="INV-1" apiBaseUrl="http://api.test" />);
+    expect(Boolean(screen.queryByText("Verified Business"))).toBe(verified === true);
+    expect(screen.queryByText(/Verified on Suoops|a verified business/i)).not.toBeInTheDocument();
+  });
   it("explains foreign-card conversion without hiding the bank-transfer option", () => {
     window.history.replaceState({}, "", "/pay/INV-1");
     render(<InvoiceClient initialInvoice={{

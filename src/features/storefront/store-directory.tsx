@@ -28,6 +28,7 @@ export function StoreDirectory({
   initialPage?: number;
 }) {
   const [filters, setFilters] = useState({ query: initialQuery, page: initialPage });
+  const initialFilters = useRef(filters);
   const [data, setData] = useState(initialData);
   const [error, setError] = useState<string | null>(initialData ? null : LOAD_ERROR);
   const [loading, setLoading] = useState(false);
@@ -45,7 +46,8 @@ export function StoreDirectory({
   }, []);
 
   useEffect(() => {
-    if (filters.query.trim() === initialQuery && filters.page === initialPage && retry === 0) {
+    // Only hydrate once. Returning to the same URL needs fresh merchant eligibility.
+    if (filters === initialFilters.current && retry === 0) {
       setData(initialData);
       setError(initialData ? null : LOAD_ERROR);
       setLoading(false);
@@ -77,7 +79,7 @@ export function StoreDirectory({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [apiBaseUrl, filters, initialData, initialQuery, initialPage, retry]);
+  }, [apiBaseUrl, filters, initialData, retry]);
 
   const navigate = (query: string, page = 1, push = false) => {
     const url = new URL(window.location.href);
