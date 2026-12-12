@@ -52,4 +52,29 @@ describe("Payment return recovery", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(screen.getAllByText("Payment Confirmed")).toHaveLength(2);
   });
+
+  it("explains foreign-card conversion without hiding the bank-transfer option", () => {
+    window.history.replaceState({}, "", "/pay/INV-1");
+    render(<InvoiceClient initialInvoice={{
+      ...invoice, status: "pending", currency: "NGN", online_payments_enabled: true,
+      international_cards_available: true, online_only: false, bank_name: "Test bank",
+      account_number: "0123456789", account_name: "Test store",
+    }} invoiceId="INV-1" apiBaseUrl="http://api.test" />);
+    expect(screen.getByText(/your bank sets the exchange rate/)).toBeInTheDocument();
+    expect(screen.getByText(/Bank settlement is not instant/)).toBeInTheDocument();
+    expect(screen.getByText("0123456789")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Pay .* now/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /sent the transfer/ })).toBeInTheDocument();
+  });
+
+  it("does not advertise cards or offline transfer for protected online-only orders", () => {
+    window.history.replaceState({}, "", "/pay/INV-1");
+    render(<InvoiceClient initialInvoice={{
+      ...invoice, status: "pending", currency: "NGN", online_payments_enabled: true,
+      international_cards_available: false, online_only: true,
+    }} invoiceId="INV-1" apiBaseUrl="http://api.test" />);
+    expect(screen.queryByText(/local or foreign card/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/or pay by transfer/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /sent the transfer/ })).not.toBeInTheDocument();
+  });
 });

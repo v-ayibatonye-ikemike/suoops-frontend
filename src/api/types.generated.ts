@@ -1951,10 +1951,7 @@ export interface paths {
         put?: never;
         /**
          * Verify Tin
-         * @description Verify the saved Tax ID via Youverify with consent and the quoted wallet fee.
-         *
-         *     Confirmed matches are charged atomically. Already-verified identifiers are
-         *     returned without another lookup or charge. This metered action is not plan-gated.
+         * @description Compatibility endpoint: registration-only lookups never verify Tax IDs.
          */
         post: operations["verify_tin_tax_profile_verify_tin_post"];
         delete?: never;
@@ -1974,9 +1971,7 @@ export interface paths {
         put?: never;
         /**
          * Verify Cac
-         * @description Verify CAC registration via Youverify with consent and the quoted wallet fee.
-         *
-         *     Registration verification does not establish VAT registration or tax compliance.
+         * @description Find an exact CAC register/number match, without checking tax or ownership.
          */
         post: operations["verify_cac_tax_profile_verify_cac_post"];
         delete?: never;
@@ -8120,6 +8115,11 @@ export interface components {
              */
             online_payments_enabled: boolean;
             /**
+             * International Cards Available
+             * @default false
+             */
+            international_cards_available: boolean;
+            /**
              * Online Only
              * @default false
              */
@@ -10849,6 +10849,8 @@ export interface components {
             charged_kobo: number;
             /** Registered Name */
             registered_name?: string | null;
+            /** Registry Status */
+            registry_status?: string | null;
             /** Message */
             message: string;
         };
@@ -10959,7 +10961,7 @@ export interface components {
              * Provider
              * @constant
              */
-            provider: "Youverify";
+            provider: "FastCAC";
             tin: components["schemas"]["VerificationOptionOut"];
             cac: components["schemas"]["VerificationOptionOut"];
         };

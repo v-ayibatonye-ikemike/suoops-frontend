@@ -118,6 +118,7 @@ export interface components {
       invoice_id: string;
       amount: string;
       currency?: string;
+      international_cards_available?: boolean;
       status: "pending" | "awaiting_confirmation" | "paid" | "cancelled" | string;
       due_date?: string | null;
       created_at?: string | null;
