@@ -31,6 +31,7 @@ type Props = {
   storeName: string;
   products: StoreProduct[];
   onlinePaymentsEnabled: boolean;
+  internationalCardsAvailable?: boolean;
 };
 
 const MAX_CART_PRODUCTS = 20;
@@ -50,6 +51,7 @@ export function StoreCatalog({
   storeName,
   products,
   onlinePaymentsEnabled,
+  internationalCardsAvailable = false,
 }: Props) {
   const { apiBaseUrl } = getConfig();
 
@@ -913,6 +915,13 @@ export function StoreCatalog({
             >
               {submitting ? "Starting secure checkout…" : `Pay ${formatCurrency(grandTotal)}`}
             </button>
+            {internationalCardsAvailable && (
+              <p className="mt-2 text-center text-xs text-brand-textMuted">
+                Pay in naira by bank transfer or an accepted foreign card. Your bank
+                handles currency conversion; exchange rates and processing fees may apply.
+                The business is paid in naira after settlement and buyer-protection checks.
+              </p>
+            )}
             <p className="mt-2 text-center text-[11px] text-slate-400">
               Secure payment · you&apos;ll get a receipt on confirmation
             </p>

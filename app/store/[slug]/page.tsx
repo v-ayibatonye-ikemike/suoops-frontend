@@ -27,6 +27,7 @@ type Storefront = {
   logo_url: string | null;
   storefront_cover_url: string | null;
   online_payments_enabled: boolean;
+  international_cards_available?: boolean;
   whatsapp_url: string | null;
   announcement: string | null;
   location: {
@@ -236,6 +237,7 @@ export default async function StorePage({ params }: RouteProps) {
             storeName={name}
             products={store.products}
             onlinePaymentsEnabled={store.online_payments_enabled}
+            internationalCardsAvailable={store.international_cards_available ?? false}
           />
         )}
         <ConfirmReceipt slug={store.slug} />

@@ -77,4 +77,14 @@ describe("Payment return recovery", () => {
     expect(screen.queryByText(/or pay by transfer/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /sent the transfer/ })).not.toBeInTheDocument();
   });
+
+  it("explains approved foreign cards on protected orders without enabling offline transfer", () => {
+    window.history.replaceState({}, "", "/pay/INV-1");
+    render(<InvoiceClient initialInvoice={{
+      ...invoice, status: "pending", currency: "NGN", online_payments_enabled: true,
+      international_cards_available: true, online_only: true,
+    }} invoiceId="INV-1" apiBaseUrl="http://api.test" />);
+    expect(screen.getByText(/your bank sets the exchange rate/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /sent the transfer/ })).not.toBeInTheDocument();
+  });
 });

@@ -68,7 +68,7 @@ export function PaymentsStorefrontSection() {
   const enablePayments = useMutation({
     mutationFn: enableOnlinePayments,
     onSuccess: () => {
-      toast.success("Online payments enabled — storefront orders can now be paid online.");
+      toast.success("Online payments enabled for invoices and storefront orders.");
       // The merchant settlement account is created server-side, so flip the
       // card immediately, then reconcile.
       queryClient.setQueryData<BankDetails | undefined>(
@@ -291,17 +291,19 @@ export function PaymentsStorefrontSection() {
           </span>
         </div>
         <p className="mt-2 text-xs text-brand-textMuted">
-          Accept card &amp; transfer payments on your storefront. When a customer
-          orders from your storefront link they pay instantly and it&apos;s
-          confirmed automatically — no pack used, we keep a 3% commission. Your
-          manually-created invoices are unaffected: those stay on bank transfer
-          and packs.
+          Accept online payments from your storefront and from invoice links sent
+          through WhatsApp or the dashboard. Manually-created invoices keep their
+          existing wallet fee, with no second SuoOps service fee at checkout.
+          Storefront orders retain their checkout service fee instead of using the
+          wallet. Accepted foreign cards pay naira-priced invoices; the customer&apos;s
+          bank handles conversion and provider fees may apply. Business payouts
+          follow collection settlement and applicable protection checks.
         </p>
 
         {payEnabled ? (
           <div className="mt-3 flex items-center justify-between gap-3">
             <p className="text-xs font-medium text-emerald-700">
-              ✓ Storefront orders can be paid online and confirm instantly.
+              ✓ Invoice links and storefront orders can be paid online.
             </p>
             <button
               type="button"
