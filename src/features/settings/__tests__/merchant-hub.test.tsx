@@ -1,0 +1,99 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
+import { BusinessHub } from "../merchant-hub";
+import { PaymentsStorefrontSection } from "../payments-storefront-section";
+import { ShareStore } from "@/features/storefront/share-store";
+import StoreOrders from "../../../../app/(dashboard)/dashboard/storefront/orders/page";
+import { apiClient } from "@/api/client";
+import { copyText } from "@/lib/download";
+vi.mock("@/lib/download", () => ({ copyText: vi.fn() }));
+
+const api = vi.hoisted(() => ({
+  store: vi.fn(), bank: vi.fn(), level: vi.fn(), insights: vi.fn(),
+}));
+vi.mock("@/api/client", () => ({ apiClient: { get: vi.fn(async () => ({ data: { business_name: "Lagos Fruit" } })) } }));
+vi.mock("@/api/merchant-verification", () => ({ getMerchantVerification: api.level }));
+vi.mock("@/api/analytics", () => ({ getStorefrontInsights: api.insights }));
+vi.mock("@/api/bank-details", () => ({ getBankDetails: api.bank }));
+vi.mock("@/api/payments-storefront", async original => ({
+  ...await original<typeof import("@/api/payments-storefront")>(), getStorefront: api.store,
+}));
+const url = "https://suoops.com/store/lagos-fruit";
+beforeEach(() => {
+  window.history.replaceState(null, "", "/dashboard/storefront");
+  api.level.mockResolvedValue({ tier: "business", profile_business: "Lagos Fruit" });
+  api.store.mockResolvedValue({ enabled: true, has_logo: true, link: url, listable_product_count: 8,
+    description: "Fruit", state: "Lagos", hours: { "0": { open: "09:00", close: "17:00" } } });
+  api.bank.mockResolvedValue({ is_configured: true, online_payments_enabled: true, bank_name: "Bank",
+    account_name: "Lagos Fruit", account_number: "1234567890" });
+  api.insights.mockResolvedValue({ orders: 12, gmv: 20000 });
+});
+function mount(view = <BusinessHub />) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(<QueryClientProvider client={client}>{view}</QueryClientProvider>);
+}
+it("finds storefront sales beyond a page of unrelated invoices", async () => {
+  vi.mocked(apiClient.get).mockResolvedValueOnce({ data: { items: [{ invoice_id: "local", channel: "dashboard" }], skip: 0, limit: 50, has_more: true } })
+    .mockResolvedValueOnce({ data: { items: [{ invoice_id: "shop-2", channel: "storefront" }], skip: 50, limit: 50, has_more: false } });
+  mount(<StoreOrders />);
+  fireEvent.click(await screen.findByRole("button", { name: /Check older/ }));
+  expect(await screen.findByRole("link", { name: /shop-2/ })).toHaveAttribute("href", "/dashboard/invoices/shop-2");
+  expect(screen.queryByText("local")).toBeNull();
+  expect(apiClient.get).toHaveBeenLastCalledWith("/invoices/", { params: { invoice_type: "revenue", skip: 50, limit: 50 } });
+});
+it("falls back to clipboard without native sharing", async () => {
+  vi.mocked(copyText).mockResolvedValueOnce(true);
+  mount(<ShareStore title="Fruit" url={url} />);
+  fireEvent.click(screen.getByRole("button", { name: "Share store" }));
+  expect(await screen.findByText("Link copied")).toBeVisible();
+  expect(copyText).toHaveBeenCalledWith(url);
+});
+it("separates visibility, product availability, checkout and unavailable performance", async () => {
+  api.store.mockResolvedValueOnce({ enabled: true, link: url, listable_product_count: 0 });
+  api.bank.mockResolvedValueOnce({ online_payments_enabled: false });
+  api.insights.mockRejectedValueOnce(new Error("Unavailable"));
+  mount(<PaymentsStorefrontSection />);
+  expect(await screen.findByText(/Performance unavailable/)).toBeVisible();
+  expect(screen.getByText(/No listed products.*Online checkout off/)).toBeVisible();
+  expect(screen.getByText("Live")).toBeVisible();
+});
+it("removes setup for a completed business but leaves management links", async () => {
+  mount();
+  expect(await screen.findByText("Business verified")).toBeVisible();
+  expect(screen.queryByRole("progressbar")).toBeNull();
+  expect(screen.getByRole("link", { name: "My Storefront" })).toHaveAttribute("href", "/dashboard/storefront");
+});
+it("distinguishes identity-only from business approval", async () => {
+  api.level.mockResolvedValueOnce({ tier: "identity", profile_business: "Lagos Fruit" });
+  mount();
+  expect(await screen.findByText("Identity verified")).toBeVisible();
+  expect(screen.queryByRole("progressbar")).toBeNull();
+  expect(screen.getByText(/registered business \(optional\)/)).toBeVisible();
+});
+it("offers only missing setup steps", async () => {
+  api.store.mockResolvedValueOnce({ enabled: false, has_logo: false });
+  mount();
+  expect(await screen.findByRole("progressbar")).toHaveAttribute("value", "2");
+  expect(screen.getByRole("link", { name: /Business logo/ })).toHaveAttribute("href", "/dashboard/settings#logo");
+});
+it("shows live totals and editing only after the information link is selected", async () => {
+  mount(<PaymentsStorefrontSection />);
+  expect(await screen.findByText("12")).toBeVisible();
+  expect(screen.getByText(/20,000/)).toBeVisible();
+  expect(screen.queryByText("Storefront setup checklist")).toBeNull();
+  expect(screen.queryByRole("textbox", { name: "Store link" })).toBeNull();
+  fireEvent.click(screen.getByRole("link", { name: "Store information" }));
+  expect(await screen.findByRole("textbox", { name: "Store link" })).toBeVisible();
+  expect(screen.queryByText("Hide storefront")).toBeNull();
+});
+it("shares the public store URL only", () => {
+  const share = vi.fn().mockResolvedValue(undefined);
+  Object.defineProperty(navigator, "share", { value: share, configurable: true });
+  try {
+    mount(<ShareStore title="Lagos Fruit" url={url} />);
+    fireEvent.click(screen.getByRole("button", { name: "Share store" }));
+    expect(share).toHaveBeenCalledWith({ url, title: "Lagos Fruit" });
+    expect(screen.getByRole("link", { name: "Share on WhatsApp" })).toHaveAttribute("href", `https://wa.me/?text=${encodeURIComponent(`Lagos Fruit ${url}`)}`);
+  } finally { Reflect.deleteProperty(navigator, "share"); }
+});

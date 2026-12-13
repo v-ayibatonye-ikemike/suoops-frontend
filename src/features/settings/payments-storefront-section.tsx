@@ -20,7 +20,8 @@ import { CurrentLocationCapture, type CapturedLocation } from "@/features/storef
 import { copyText, downloadDataUrl } from "@/lib/download";
 import { StorefrontSetupGuide } from "./storefront-setup-guide";
 import { StorefrontAdviser } from "./storefront-adviser";
-import { MerchantVerificationSection } from "./merchant-verification-section";
+import { BrandPreview, StoreManagement } from "./merchant-hub";
+import { ShareStore } from "@/features/storefront/share-store";
 
 // The generated OpenAPI types don't yet include online_payments_enabled on the
 // bank-details response; extend locally until types are regenerated.
@@ -43,15 +44,18 @@ const HOURS_MAX = "18:00";
 const clampTime = (v: string): string =>
   !v ? v : v < HOURS_MIN ? HOURS_MIN : v > HOURS_MAX ? HOURS_MAX : v;
 
-export function PaymentsStorefrontSection() {
+export function PaymentsStorefrontSection({ mode = "storefront" }: { mode?: "payments" | "storefront" }) {
+  const isStore = mode === "storefront";
   const queryClient = useQueryClient();
   const [copied, setCopied] = useState(false);
   const [showQr, setShowQr] = useState(false);
   const [showAdvice, setShowAdvice] = useState(false);
+  const [panel, setPanel] = useState("");
 
   const storefront = useQuery({
     queryKey: ["storefrontStatus"],
     queryFn: getStorefront,
+    enabled: isStore,
     retry: false,
     staleTime: 60000,
   });
@@ -153,16 +157,14 @@ export function PaymentsStorefrontSection() {
   });
   // Weekly opening hours: {"0".. "6": {open, close}} (0=Mon). Absent day = closed.
   const [hours, setHours] = useState<Record<string, { open: string; close: string }>>({});
+  const saved = storefront.data;
   useEffect(() => {
-    const d = storefront.data;
-    if (!d) return;
-    setDetails({
-      city: d.city ?? "",
-      state: d.state ?? "",
-      announcement: d.announcement ?? "",
-    });
-    setHours(d.hours ?? {});
-  }, [storefront.data]);
+    setDetails(previous => ({ ...previous, city: saved?.city ?? "", state: saved?.state ?? "" }));
+  }, [saved?.city, saved?.state]);
+  useEffect(() => {
+    setDetails(previous => ({ ...previous, announcement: saved?.announcement ?? "" }));
+  }, [saved?.announcement]);
+  useEffect(() => { setHours(saved?.hours ?? {}); }, [saved?.hours]);
 
   const toggleDay = (i: number) =>
     setHours((h) => {
@@ -254,29 +256,45 @@ export function PaymentsStorefrontSection() {
     }
   };
 
-  if (storefront.isLoading || bankDetails.isLoading) return (
-    <div id="storefront" role="status" className="rounded-xl bg-white p-6 text-brand-textMuted">Loading storefront & payment settings...</div>
+  useEffect(() => {
+    if (!isStore) return;
+    const sync = () => setPanel(window.location.hash.slice(1));
+    sync();
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, [isStore]);
+
+  const editing = panel === "storefront-details" || panel === "delivery";
+  const visibility = panel === "visibility";
+  const focused = editing || visibility;
+  useEffect(() => {
+    if (isStore && storefront.isSuccess && bankDetails.isSuccess) {
+      document.getElementById("storefront")?.focus({ preventScroll: true });
+      if (focused) document.getElementById("storefront")?.scrollIntoView?.({ block: "start" });
+    }
+  }, [panel, focused, isStore, storefront.isSuccess, bankDetails.isSuccess]);
+
+  if ((isStore && storefront.isLoading) || bankDetails.isLoading) return (
+    <div role="status" className="rounded-xl bg-white p-6 text-brand-textMuted">Loading settings…</div>
   );
-  if (storefront.isError || bankDetails.isError) return (
-    <div id="online-payments" className="rounded-xl bg-white p-6">
-      <p id="storefront" role="alert" className="text-sm text-red-800">Could not load storefront & payment settings. Their status is not confirmed.</p>
-      <button type="button" disabled={storefront.isFetching || bankDetails.isFetching}
-        onClick={() => { void storefront.refetch(); void bankDetails.refetch(); }}
-        className="mt-3 min-h-11 text-sm font-semibold text-brand-teal underline">Retry storefront settings</button>
+  if ((isStore && storefront.isError) || bankDetails.isError) return (
+    <div className="rounded-xl bg-white p-6">
+      <p role="alert" className="text-sm text-red-800">Could not load {isStore ? "storefront" : "payment"} settings. Their status is not confirmed.</p>
+      <button type="button" disabled={(isStore && storefront.isFetching) || bankDetails.isFetching}
+        onClick={() => { if (isStore) void storefront.refetch(); void bankDetails.refetch(); }}
+        className="mt-3 min-h-11 text-sm font-semibold text-brand-teal underline">Retry</button>
     </div>
   );
 
-  return (
-    <div className="space-y-6">
-      {/* ── Online Payments ── */}
+  if (!isStore) return (
       <div
         id="online-payments"
-        className="scroll-mt-20 rounded-xl border border-brand-border bg-white p-4 shadow-sm"
+        className="divide-y divide-brand-border rounded-xl border border-brand-border bg-white px-5 text-sm [&>*]:py-4"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2">
-            <CreditCard className="h-4 w-4 text-brand-jade" />
-            <h3 className="text-sm font-semibold text-brand-text">Online payments</h3>
+            <CreditCard aria-hidden className="h-5 w-5 shrink-0 text-brand-jadeText" />
+            <h3 className="font-semibold">Invoice links & storefront checkout</h3>
           </div>
           <span
             className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
@@ -291,62 +309,57 @@ export function PaymentsStorefrontSection() {
             {payEnabled ? "Enabled" : "Off"}
           </span>
         </div>
-        <p className="mt-2 text-xs text-brand-textMuted">
-          Accept online payments from your storefront and from invoice links sent
-          through WhatsApp or the dashboard. Manually-created invoices keep their
-          existing wallet fee, with no second SuoOps service fee at checkout.
-          Storefront orders retain their checkout service fee instead of using the
-          wallet. Accepted foreign cards pay naira-priced invoices; the customer&apos;s
-          bank handles conversion and provider fees may apply. Foreign-card access
-          requires completed business and identity verification below. Business payouts
-          follow collection settlement and applicable protection checks.
-        </p>
-
         {payEnabled ? (
-          <div className="mt-3 flex items-center justify-between gap-3">
-            <p className="text-xs font-medium text-emerald-700">
-              ✓ Invoice links and storefront orders can be paid online.
-            </p>
+          <div className="flex items-center justify-between gap-3">
+            <p>Customers can pay online.</p>
             <button
               type="button"
               onClick={() => disablePayments.mutate()}
               disabled={disablePayments.isPending}
-              className="shrink-0 text-xs font-medium text-brand-textMuted underline-offset-2 hover:text-rose-600 hover:underline disabled:opacity-60"
+              className="min-h-11 shrink-0 font-semibold text-rose-700 underline disabled:opacity-60"
             >
               {disablePayments.isPending ? "Turning off…" : "Turn off"}
             </button>
           </div>
         ) : (
-          <div className="mt-3">
+          <div>
             <button
               type="button"
               onClick={() => enablePayments.mutate()}
               disabled={!hasBank || enablePayments.isPending || bankDetails.isLoading}
-              className="rounded-lg bg-brand-jade px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-jadeHover disabled:cursor-not-allowed disabled:opacity-60"
+              className="min-h-11 rounded-lg bg-brand-evergreen px-4 py-2 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
             >
               {enablePayments.isPending ? "Enabling…" : "Enable online payments"}
             </button>
             {!hasBank && (
-              <p className="mt-2 text-xs text-amber-600">
-                Add your bank details above first — we verify them with your bank
-                to set this up.
-              </p>
+              <a href="#bank" className="mt-2 flex min-h-11 items-center font-semibold text-brand-jadeText underline">Add your bank account first</a>
             )}
           </div>
         )}
+        <div>
+          <a href="#verification" className="inline-flex min-h-11 items-center font-semibold text-brand-jadeText underline">Business & identity verification</a>
+          <p className="text-brand-textMuted">View payment limits and verification status. Local bank transfers do not require verification.</p>
+        </div>
+        <details>
+          <summary className="cursor-pointer font-semibold">Fees, currency & payouts</summary>
+          <p className="mt-3 text-brand-textMuted">Manual invoices use your invoice wallet, with no second SuoOps checkout fee. Storefront orders use a checkout fee instead.</p>
+          <p className="mt-2 text-brand-textMuted">Invoices are priced in naira. Payouts follow settlement and buyer protection checks.</p>
+        </details>
       </div>
+  );
 
-      <MerchantVerificationSection />
-
-      {/* ── Public Storefront ── */}
+  return (
+    <div className="space-y-6">
       <div
         id="storefront"
-        className="scroll-mt-20 rounded-xl border border-brand-border bg-white p-4 shadow-sm"
+        tabIndex={-1}
+        className="scroll-mt-24 rounded-2xl bg-white p-4 text-brand-text outline-none [&_input]:min-w-0 [&_input]:text-base [&_textarea]:text-base"
       >
+        {focused && <a href="#storefront" className="inline-flex min-h-11 items-center font-medium text-brand-jadeText">← Back to storefront</a>}
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2">
             <Store className="h-4 w-4 text-brand-jade" />
-            <h3 className="text-sm font-semibold text-brand-text">Public storefront</h3>
+            <h3 className="text-base font-semibold text-brand-text">{visibility ? "Store visibility" : panel === "delivery" ? "Delivery & pickup" : editing ? "Store information" : "Public storefront"}</h3>
           </div>
           <span
             className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
@@ -358,16 +371,19 @@ export function PaymentsStorefrontSection() {
             <span
               className={`h-1.5 w-1.5 rounded-full ${storeEnabled ? "bg-emerald-500" : "bg-slate-400"}`}
             />
-            {storeEnabled ? "Live" : "Off"}
+            {storeEnabled ? link ? "Live" : "Link unavailable" : "Off"}
           </span>
         </div>
-        <p className="mt-2 text-xs text-brand-textMuted">
-          A shareable page of your products. Customers browse, order, and — with
-          online payments on — pay instantly. Share the link on WhatsApp,
-          Instagram, or your bio.
-        </p>
-
-        <details open={!storeEnabled || !hasLogo || !savedDetailsComplete || !hasListableProduct || !payEnabled} className="mt-3 rounded-lg border border-brand-border p-3">
+        {!focused && <div className="mt-3">
+          <BrandPreview fallback={bank?.business_name} label={storefront.data?.listable_product_count == null ? "Product count unavailable" : `${storefront.data.listable_product_count} listed products`} />
+          {storeEnabled && link && <ShareStore url={link} title={bank?.business_name || "Visit my store"} />}
+          {storeEnabled && link && <p className="text-sm text-brand-textMuted">
+            {saved?.listable_product_count === 0 && "No listed products. "}
+            {payEnabled ? "Online checkout enabled" : "Browsing only · Online checkout off"}
+          </p>}
+        </div>}
+        {panel === "delivery" && <p className="mt-3 text-sm text-brand-textMuted">Your pinned store location is used for courier quotes. Buyers see available delivery prices before paying. Manage dispatch and pickup in <a className="underline" href="/dashboard/storefront/orders">Customer orders</a>.</p>}
+        {!focused && (!storeEnabled || !hasLogo || !savedDetailsComplete || !hasListableProduct || !hasBank || !payEnabled) && <details className="mt-3 rounded-lg border border-brand-border p-3">
           <summary className="cursor-pointer text-sm font-semibold text-brand-text">Storefront setup checklist</summary>
           <StorefrontSetupGuide
           storeEnabled={storeEnabled}
@@ -382,15 +398,16 @@ export function PaymentsStorefrontSection() {
           onEnableStore={() => enableShop.mutate()}
           onEnablePayments={() => enablePayments.mutate()}
         />
-        </details>
+        </details>}
 
-        {storeEnabled && <details onToggle={(event) => setShowAdvice(event.currentTarget.open)} className="mt-3 rounded-lg border border-brand-border p-3">
+        {!focused && storeEnabled && <details onToggle={(event) => setShowAdvice(event.currentTarget.open)} className="mt-3 rounded-lg border border-brand-border p-3">
           <summary className="cursor-pointer text-sm font-semibold text-brand-text">Storefront insights & improvement tips</summary>
           {showAdvice && <div className="mt-3"><StorefrontAdviser /></div>}
         </details>}
 
         {storeEnabled && link ? (
-          <div className="mt-3 space-y-2">
+          <div className="mt-3 space-y-3">
+            {!focused && <>
             <div className="flex flex-wrap items-center gap-2 rounded-lg bg-slate-50 px-3 py-2">
               <span className="min-w-0 flex-1 basis-full truncate text-sm text-brand-text sm:basis-auto">{link}</span>
               <button
@@ -408,7 +425,7 @@ export function PaymentsStorefrontSection() {
                 className="inline-flex items-center gap-1 rounded-md bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 shadow-sm ring-1 ring-slate-200 transition hover:bg-slate-100"
               >
                 <ExternalLink className="h-3.5 w-3.5" />
-                View
+                View store
               </a>
               <button
                 type="button"
@@ -453,6 +470,10 @@ export function PaymentsStorefrontSection() {
                 )}
               </div>
             ) : null}
+            <StoreManagement live />
+            </>}
+            {editing && <div className="space-y-4">
+            {panel !== "delivery" && <>
             <div id="storefront-details" className="scroll-mt-20">
               <label className="block text-xs font-medium text-brand-textMuted">
                 Store link
@@ -463,6 +484,7 @@ export function PaymentsStorefrontSection() {
                 </span>
                 <input
                   type="text"
+                  aria-label="Store link"
                   value={slug}
                   onChange={(e) =>
                     setSlug(
@@ -486,6 +508,7 @@ export function PaymentsStorefrontSection() {
                 <span className="font-normal">(shown in the Shops directory)</span>
               </label>
               <textarea
+                aria-label="What do you sell?"
                 value={desc}
                 onChange={(e) => setDesc(e.target.value.slice(0, 160))}
                 rows={2}
@@ -496,10 +519,9 @@ export function PaymentsStorefrontSection() {
               <span className="mt-1 block text-xs text-brand-textMuted">{desc.length}/160</span>
             </div>
 
-            {/* Store details: location, announcement, opening hours */}
+            </>}
             <div className="space-y-3 rounded-lg border border-brand-border p-3">
-              <p className="text-xs font-semibold text-brand-text">Store details</p>
-
+              {panel === "delivery" || !stateSet ? (
               <div className="rounded-lg bg-brand-background/60 p-3">
                 <p className="text-xs font-medium text-brand-text">
                   Store location (GPS) <span className="text-rose-500">*</span>
@@ -524,14 +546,15 @@ export function PaymentsStorefrontSection() {
                     Required — pin your location to set your state.
                   </p>
                 )}
-              </div>
-
+              </div>) : <a href="#delivery" className="inline-flex min-h-11 items-center text-sm underline">Delivery location · {details.state}</a>}
+              {panel !== "delivery" && <>
               <div>
                 <label className="block text-xs font-medium text-brand-textMuted">
                   Announcement <span className="font-normal">(optional)</span>
                 </label>
                 <input
                   type="text"
+                  aria-label="Announcement"
                   value={details.announcement}
                   onChange={(e) => setDetails((d) => ({ ...d, announcement: e.target.value.slice(0, 200) }))}
                   placeholder="Announcement banner — e.g. 🎉 20% off this week"
@@ -587,7 +610,8 @@ export function PaymentsStorefrontSection() {
                 </div>
               </div>
 
-              {!detailsComplete && (
+              </>}
+              {panel !== "delivery" && !detailsComplete && (
                 <p className="text-xs text-amber-600">
                   To save, add a description, pin your location, and set at least one
                   opening day.
@@ -596,15 +620,18 @@ export function PaymentsStorefrontSection() {
               <div className="flex justify-end">
                 <button
                   type="button"
+                  hidden={panel === "delivery"}
                   onClick={() => saveStore.mutate()}
                   disabled={saveStore.isPending || !detailsComplete}
-                  className="rounded-md bg-brand-jade px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-jadeHover disabled:cursor-not-allowed disabled:opacity-60"
+                  className="min-h-12 w-full rounded-xl bg-brand-evergreen px-4 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {saveStore.isPending ? "Saving…" : "Save"}
                 </button>
               </div>
             </div>
 
+            </div>}
+            {visibility && <>
             {/* Social media auto-promotion opt-in — a curated daily batch,
                 not every product, on SuoOps's own Facebook/Instagram. */}
             <div className="flex items-start justify-between gap-3 rounded-lg border border-brand-border p-3">
@@ -644,13 +671,16 @@ export function PaymentsStorefrontSection() {
               type="button"
               onClick={() => disableShop.mutate()}
               disabled={disableShop.isPending}
-              className="text-xs font-medium text-brand-textMuted underline-offset-2 hover:text-rose-600 hover:underline disabled:opacity-60"
+              className="min-h-11 text-sm font-medium text-rose-700 underline-offset-2 hover:underline disabled:opacity-60"
             >
               {disableShop.isPending ? "Hiding…" : "Hide storefront"}
             </button>
+            </>}
           </div>
         ) : (
           <div className="mt-3">
+            <p className="mb-3 text-sm text-brand-textMuted">{storeEnabled ? "Your public link is unavailable. Refresh to check its status." : "Enabling makes listed products public. You can then edit store information, delivery location and hours."}</p>
+            {storeEnabled ? <button type="button" className="min-h-11 underline" onClick={() => void storefront.refetch()}>Refresh storefront</button> :
             <button
               type="button"
               onClick={() => enableShop.mutate()}
@@ -658,7 +688,8 @@ export function PaymentsStorefrontSection() {
               className="rounded-lg bg-brand-jade px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-jadeHover disabled:cursor-not-allowed disabled:opacity-60"
             >
               {enableShop.isPending ? "Enabling…" : "Enable storefront"}
-            </button>
+            </button>}
+            {!focused && <StoreManagement live={storeEnabled} />}
           </div>
         )}
       </div>

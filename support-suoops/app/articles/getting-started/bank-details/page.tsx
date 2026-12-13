@@ -63,7 +63,7 @@ export default function BankDetailsArticle() {
                 <div>
                   <h4 className="font-semibold text-slate-900">Go to Settings</h4>
                   <p className="text-sm text-slate-600">
-                    Log in to your dashboard and click on <strong>Settings</strong> in the sidebar.
+                    Open <strong>My Business</strong> from the dashboard menu or More on mobile.
                   </p>
                 </div>
               </div>
@@ -74,7 +74,7 @@ export default function BankDetailsArticle() {
                 <div>
                   <h4 className="font-semibold text-slate-900">Find Bank Details Section</h4>
                   <p className="text-sm text-slate-600">
-                    Scroll down to the <strong>Bank Details</strong> section on the settings page.
+                    Select <strong>Bank account</strong>. If a bank is already linked, select Change bank account.
                   </p>
                 </div>
               </div>
@@ -96,7 +96,7 @@ export default function BankDetailsArticle() {
                 <div>
                   <h4 className="font-semibold text-slate-900">Save Changes</h4>
                   <p className="text-sm text-slate-600">
-                    Click <strong>Save Bank Details</strong>. Your information will now appear on all invoices.
+                    Select <strong>Save Changes</strong> and enter the confirmation code sent to your WhatsApp. Changing accounts pauses payouts for 48 hours.
                   </p>
                 </div>
               </div>

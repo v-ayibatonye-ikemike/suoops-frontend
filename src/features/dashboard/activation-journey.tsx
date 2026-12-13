@@ -106,7 +106,7 @@ export function getNextActivationAction(
       href:
         state.storefront_enabled && state.storefront_profile_ready
           ? "/dashboard/inventory"
-          : "/dashboard/settings#storefront",
+          : "/dashboard/storefront",
     };
   }
   return null;

@@ -92,6 +92,10 @@ export function StoreCatalog({
 
   // Discovery: search + category filter.
   const [search, setSearch] = useState("");
+  const [detailId, setDetailId] = useState<number | null>(null);
+  const detail = products.find(item => item.id === detailId);
+  const [failedImages, setFailedImages] = useState<Set<string>>(new Set());
+  const markBroken = (url: string) => setFailedImages(previous => new Set(previous).add(url));
   const [activeCategory, setActiveCategory] = useState<string>("All");
 
   // "Notify me when back in stock" for a sold-out product.
@@ -434,7 +438,7 @@ export function StoreCatalog({
         />
       )}
       {/* Search + category filter */}
-      {(products.length > 4 || categories.length > 1 || activeCategory !== "All" || search) && (
+      {products.length > 0 && (
         <div className="mb-4 space-y-3">
           <input
             type="search"
@@ -442,7 +446,7 @@ export function StoreCatalog({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={`Search ${storeName}'s products…`}
-            className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm focus:border-brand-jade focus:outline-none focus:ring-2 focus:ring-brand-jade/20"
+            className="min-h-12 w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-base focus:border-brand-jade focus:outline-none focus:ring-2 focus:ring-brand-jade/20"
           />
           {categories.length > 1 && (
             <div className="flex gap-2 overflow-x-auto pb-1">
@@ -452,7 +456,7 @@ export function StoreCatalog({
                   type="button"
                   onClick={() => setActiveCategory(c)}
                   aria-pressed={activeCategory === c}
-                  className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition ${
+                  className={`min-h-11 max-w-[85%] shrink-0 truncate rounded-full px-4 py-2 text-sm font-medium transition ${
                     activeCategory === c
                       ? "bg-brand-evergreen text-white"
                       : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"
@@ -524,7 +528,7 @@ export function StoreCatalog({
           Up to {MAX_CART_PRODUCTS} different products and {MAX_PRODUCT_QUANTITY} of each per order. Review quantities at checkout.
         </p>
       )}
-      <div className="grid grid-cols-2 gap-4 pb-24 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 pb-5 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
         {visibleProducts.map((p) => {
           const qty = cart[p.id] ?? 0;
           return (
@@ -532,11 +536,13 @@ export function StoreCatalog({
               key={p.id}
               className="flex min-w-0 flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-100"
             >
-              <div className="aspect-square w-full bg-slate-100">
-                {p.image_url ? (
+              <button type="button" aria-label={`View details for ${p.name}`} aria-haspopup="dialog"
+                onClick={() => setDetailId(p.id)} className="aspect-square w-full overflow-hidden bg-slate-100 focus-visible:outline-offset-[-3px]">
+                {p.image_url && !failedImages.has(p.image_url) ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={p.image_url}
+                    onError={event => markBroken(event.currentTarget.getAttribute("src") ?? "")}
                     alt={p.name}
                     className="h-full w-full object-cover"
                     loading="lazy"
@@ -553,14 +559,14 @@ export function StoreCatalog({
                     </svg>
                   </div>
                 )}
-              </div>
-              <div className="flex flex-1 flex-col p-3">
-                <h2 className="line-clamp-2 text-sm font-semibold text-slate-900">{p.name}</h2>
+              </button>
+              <div className="flex min-w-0 flex-1 flex-col break-words p-2.5 sm:p-3">
+                <h2 className="line-clamp-2 text-base font-semibold text-slate-900">{p.name}</h2>
                 {p.description && (
                   <p className="mt-1 line-clamp-2 text-xs text-slate-500">{p.description}</p>
                 )}
-                <div className="mt-auto flex items-center justify-between pt-2">
-                  <span>
+                <div className="mt-auto flex flex-wrap items-center justify-between gap-1 pt-2">
+                  <span className="min-w-0">
                     <span className="text-sm font-bold text-brand-evergreen">
                       {formatCurrency(p.price)}
                       {p.unit ? (
@@ -573,8 +579,8 @@ export function StoreCatalog({
                       </span>
                     )}
                   </span>
-                  {!p.in_stock && (
-                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-400">
+                  {p.in_stock ? <span className="text-xs text-emerald-800">In stock</span> : (
+                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
                       Sold out
                     </span>
                   )}
@@ -582,7 +588,7 @@ export function StoreCatalog({
 
                 {p.in_stock && onlinePaymentsEnabled ? (
                   qty > 0 ? (
-                    <div className="mt-2 flex items-center justify-between rounded-lg bg-brand-jade/10 px-2 py-1">
+                    <div className="mt-2 flex items-center justify-between rounded-lg bg-brand-jade/10 py-1 [&_button]:h-11 [&_button]:w-11">
                       <button
                         type="button"
                         onClick={() => dec(p.id)}
@@ -608,7 +614,7 @@ export function StoreCatalog({
                       type="button"
                       onClick={() => add(p.id)}
                       disabled={!canAdd(p.id)}
-                      className="mt-2 rounded-lg bg-brand-jade py-2 text-xs font-semibold text-white transition hover:bg-brand-jadeHover disabled:opacity-50"
+                      className="mt-2 min-h-11 rounded-xl bg-brand-evergreen py-2 text-sm font-semibold text-white transition hover:bg-brand-jadeHover disabled:opacity-50"
                     >
                       Add
                     </button>
@@ -617,7 +623,7 @@ export function StoreCatalog({
                   <button
                     type="button"
                     onClick={() => setNotifyFor(p)}
-                    className="mt-2 rounded-lg border border-slate-200 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
+                    className="mt-2 min-h-11 rounded-xl border border-slate-200 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
                   >
                     Notify me
                   </button>
@@ -628,19 +634,39 @@ export function StoreCatalog({
         })}
       </div>
 
-      {/* Floating checkout bar */}
+      <Drawer open={!!detail} onClose={() => setDetailId(null)} title={detail?.name ?? "Product details"} size="max-w-md">
+        {detail && <div className="space-y-4 break-words">
+          {detail.image_url && !failedImages.has(detail.image_url) && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img alt={detail.name} src={detail.image_url} onError={event => markBroken(event.currentTarget.getAttribute("src") ?? "")}
+              className="aspect-square max-h-80 w-full rounded-2xl bg-slate-50 object-contain" />
+          )}
+          <p className="text-xl font-bold">{formatCurrency(detail.price)} {detail.unit && <span className="text-sm font-normal">/ {detail.unit}</span>}</p>
+          {(detail.discount_percent ?? 0) > 0 && <p className="text-emerald-800">
+            <s>{formatCurrency(detail.original_price ?? null)}</s> · {detail.discount_percent}% off
+          </p>}
+          <p>{detail.in_stock ? "In stock" : "Sold out"}{detail.category && ` · ${detail.category}`}</p>
+          {detail.description && <p className="whitespace-pre-wrap">{detail.description}</p>}
+          {detail.in_stock && onlinePaymentsEnabled && <button type="button" disabled={!canAdd(detail.id)}
+            className="min-h-12 w-full rounded-xl bg-brand-evergreen font-semibold text-white disabled:opacity-50"
+            onClick={() => { add(detail.id); setDetailId(null); }}>Add to cart</button>}
+          {!detail.in_stock && <button type="button" className="min-h-12 w-full rounded-xl border font-semibold"
+            onClick={() => { setDetailId(null); setNotifyFor(detail); }}>Notify me when available</button>}
+        </div>}
+      </Drawer>
       {onlinePaymentsEnabled && count > 0 && (
-        <div hidden={checkoutOpen} className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white p-3 shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
+        <div hidden={checkoutOpen || !!detail || !!notifyFor} className="sticky bottom-0 z-40 border-t border-slate-200 bg-white p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
           <button
             type="button"
             onClick={() => setCheckoutOpen(true)}
-            className="mx-auto flex w-full max-w-3xl items-center justify-between rounded-xl bg-brand-jade px-5 py-3 text-sm font-semibold text-white shadow-lg transition hover:bg-brand-jadeHover"
+            className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-2 rounded-xl bg-brand-evergreen px-4 py-3 text-sm font-semibold text-white shadow-lg transition hover:bg-brand-jadeHover"
           >
             <span>
-              {count} item{count > 1 ? "s" : ""} · {formatCurrency(total)}
+              {count} item{count > 1 ? "s" : ""} · {formatCurrency(total)} subtotal
             </span>
             <span>Checkout →</span>
           </button>
+          <p className="mt-1 text-center text-xs text-slate-600">Review fees{!noDelivery && " and delivery options"} before paying.</p>
         </div>
       )}
 
@@ -704,8 +730,12 @@ export function StoreCatalog({
                   </span>
                 </div>
               )}
+              {!noDelivery && !selectedCourier && <p className="text-sm text-slate-600">
+                {declinedDelivery ? "Self-pickup · No courier fee" : !location || deliveryLoading || deliveryError || customerPhone.trim().length < 6
+                  ? "Delivery is not included yet. Check delivery options below." : deliveryOptions.length ? "Select delivery or pickup for the final total." : "No courier fee included. Arrange collection with the store."}
+              </p>}
               <div className="flex items-center justify-between pt-1 text-sm font-bold">
-                <span>Total</span>
+                <span>{!noDelivery && !selectedCourier && !declinedDelivery && !canSubmit ? "Before delivery" : "Total"}</span>
                 <span>{formatCurrency(grandTotal)}</span>
               </div>
             </div>

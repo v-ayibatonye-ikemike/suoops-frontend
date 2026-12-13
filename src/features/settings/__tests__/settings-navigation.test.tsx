@@ -1,76 +1,115 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import SettingsPage from "../../../../app/(dashboard)/dashboard/settings/page";
 
-vi.mock("@/api/client", () => ({ apiClient: { get: async () => ({ data: { name: "Ada", phone_verified: true } }) } }));
-vi.mock("@/api/bank-details", () => ({ getBankDetails: async () => null }));
-vi.mock("@/api/payments-storefront", () => ({ getStorefront: async () => ({ enabled: false }) }));
+const { logout, bank, store } = vi.hoisted(() => ({ logout: vi.fn(), bank: vi.fn(), store: vi.fn() }));
+vi.mock("@/features/auth/use-auth-session", () => ({ useLogout: () => logout }));
+vi.mock("@/api/client", () => ({ apiClient: { get: async () => ({ data: {
+  name: "Ada", phone_verified: true, email: "ada@example.org", wallet_balance_kobo: 150000,
+} }) } }));
+vi.mock("@/api/bank-details", () => ({ getBankDetails: bank }));
+vi.mock("@/api/payments-storefront", async importOriginal => ({
+  ...await importOriginal<typeof import("@/api/payments-storefront")>(), getStorefront: store,
+}));
 vi.mock("../phone-number-section", () => ({ PhoneNumberSection: () => <p>Phone settings</p> }));
-vi.mock("../profile-section", () => ({ ProfileSection: () => <p>Profile settings</p> }));
-vi.mock("../bank-details-form", () => ({ BankDetailsForm: () => <p>Bank settings</p> }));
-vi.mock("../subscription-section", () => ({ SubscriptionSection: () => <p>Wallet settings</p> }));
+vi.mock("../bank-details-form", () => ({ BankDetailsForm: ({ mode }: { mode: string }) => <p>{mode} form</p> }));
 vi.mock("../team-management-section", () => ({ TeamManagementSection: () => <p>Team settings</p> }));
 vi.mock("../logo-upload", () => ({ LogoUpload: () => null, StorefrontCoverUpload: () => null }));
-vi.mock("../payments-storefront-section", () => ({ PaymentsStorefrontSection: () => <section id="storefront">Storefront settings</section> }));
+vi.mock("../merchant-verification-section", () => ({ MerchantVerificationSection: () => <p>Verification form</p> }));
 vi.mock("../ai-preferences-section", () => ({ AIPreferencesSection: () => <p>AI settings</p> }));
 
 beforeEach(() => {
-  window.history.replaceState(null, "", "/dashboard/settings");
-  Element.prototype.scrollIntoView = vi.fn();
+  vi.clearAllMocks();
+  bank.mockResolvedValue(null);
+  store.mockResolvedValue({ enabled: false });
 });
+afterEach(() => { vi.unstubAllGlobals(); });
 
-function setup(hash = "") {
+function setup(hash = "", desktop = false) {
+  vi.stubGlobal("matchMedia", () => ({ matches: desktop, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
   window.history.replaceState(null, "", `/dashboard/settings${hash}`);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
   render(<QueryClientProvider client={client}><SettingsPage /></QueryClientProvider>);
 }
 
+it("opens one mobile screen and restores focus when returning to the menu", async () => {
+  setup();
+  expect(screen.queryByRole("region")).toBeNull();
+  fireEvent.click(screen.getByRole("link", { name: "WhatsApp" }));
+  expect(await screen.findByText("Phone settings")).toBeVisible();
+  expect(screen.getByRole("heading", { name: "WhatsApp" })).toHaveFocus();
+  expect(screen.queryByRole("navigation")).toBeNull();
+  expect(window.location.hash).toBe("#whatsapp");
+  fireEvent.click(screen.getByRole("link", { name: "Back to settings" }));
+  expect(await screen.findByRole("link", { name: "WhatsApp" })).toHaveFocus();
+  fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+  expect(logout).toHaveBeenCalledOnce();
+});
+
+it("keeps a desktop sidebar with the current screen marked and responds to history", async () => {
+  setup("", true);
+  expect(await screen.findByText("a•••@example.org")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Show email" }));
+  expect(screen.getByText("ada@example.org")).toBeVisible();
+  expect(screen.getByRole("link", { current: "page" })).toHaveAccessibleName("Personal profile");
+  expect(screen.queryByText("Back to settings")).toBeNull();
+  fireEvent.click(screen.getByRole("link", { name: "Team" }));
+  expect(await screen.findByText("Team settings")).toBeVisible();
+  expect(screen.getByRole("link", { current: "page" })).toHaveAccessibleName("Team");
+  window.history.back();
+  await waitFor(() => expect(screen.getByRole("link", { current: "page" })).toHaveAccessibleName("Personal profile"));
+});
+
 it.each([
-  ["Profile", "Profile settings"],
-  ["Business setup", "Storefront settings"],
-  ["Billing & Wallet", "Wallet settings"],
-  ["Team", "Team settings"],
-  ["Advanced", "AI settings"],
-])("makes the %s tab selectable with a labelled panel", (name, content) => {
-  setup();
-  fireEvent.click(screen.getByRole("tab", { name }));
-  expect(screen.getByRole("tab", { name })).toHaveAttribute("aria-selected", "true");
-  expect(screen.getByRole("tabpanel", { name })).toHaveTextContent(content);
+  ["profile", "a•••@example.org"], ["logo", "Business logo"], ["bank-details", "bank form"],
+  ["security", "Report unfamiliar activity"], ["notifications", "Business nudges"],
+  ["bank", "bank form"], ["business", "business form"], ["business-profile", "business form"],
+  ["business-name", "business form"], ["verification", "Verification form"],
+  ["merchant-verification", "Verification form"], ["team", "Team settings"],
+  ["advanced", "AI settings"], ["ai-controls", "AI settings"], ["privacy", "AI settings"],
+  ["delete-account", "Contact support"],
+])("routes #%s to a focused screen", async (hash, text) => {
+  setup(`#${hash}`);
+  expect(await screen.findByText(text)).toBeVisible();
+  const screens = screen.getAllByRole("region").filter(region => region.getAttribute("aria-labelledby") === "settings-heading");
+  expect(screens).toHaveLength(1);
+  expect(screens[0]).toContainElement(screen.getByText(text));
 });
 
-it.each(["#subscription", "#billing"])("opens the wallet from the %s deep link", (hash) => {
-  setup(hash);
-  expect(screen.getByRole("tab", { name: "Billing & Wallet" })).toHaveAttribute("aria-selected", "true");
-  expect(screen.getByText("Wallet settings")).toBeVisible();
+it.each(["subscription", "billing"])("keeps wallet links on #%s", async hash => {
+  setup(`#${hash}`);
+  expect(await screen.findByRole("link", { name: "Top up wallet" })).toHaveAttribute("href", "/dashboard/billing/purchase");
+  expect(screen.getByRole("link", { name: "View payment history" })).toHaveAttribute("href", "/dashboard/subscription/history");
 });
 
-it("keeps a manually selected tab when the page is reloaded", () => {
-  setup();
-  fireEvent.click(screen.getByRole("tab", { name: "Advanced" }));
-  expect(window.location.hash).toBe("#advanced");
+it("gates payments on a complete bank account without fetching the storefront", async () => {
+  setup("#online-payments");
+  expect(await screen.findByRole("button", { name: "Enable online payments" })).toBeDisabled();
+  expect(screen.getByRole("link", { name: /bank account/ })).toHaveAttribute("href", "#bank");
+  expect(store).not.toHaveBeenCalled();
+  expect(screen.queryByText("Verification form")).toBeNull();
+  fireEvent.click(screen.getByRole("link", { name: /identity verification/ }));
+  expect(await screen.findByText("Verification form")).toBeVisible();
+  expect(screen.queryByText("Enable online payments")).toBeNull();
 });
 
-it("supports arrow, Home and End keyboard navigation with focus", () => {
-  setup();
-  const profile = screen.getByRole("tab", { name: "Profile" });
-  profile.focus();
-  fireEvent.keyDown(profile, { key: "ArrowRight" });
-  expect(screen.getByRole("tab", { name: "Business setup" })).toHaveFocus();
-  fireEvent.keyDown(document.activeElement!, { key: "End" });
-  expect(screen.getByRole("tab", { name: "Advanced" })).toHaveFocus();
-  fireEvent.keyDown(document.activeElement!, { key: "ArrowRight" });
-  expect(profile).toHaveFocus();
-  fireEvent.keyDown(profile, { key: "Home" });
-  expect(profile).toHaveAttribute("aria-selected", "true");
+it("allows enabling payments with complete bank details", async () => {
+  bank.mockResolvedValue({ bank_name: "Bank", account_name: "Ada", account_number: "1234567890" });
+  setup("#online-payments");
+  expect(await screen.findByRole("button", { name: "Enable online payments" })).toBeEnabled();
 });
 
-it("scrolls to a new deep link even when it stays within Business setup", async () => {
-  setup("#logo");
-  const scroll = vi.mocked(Element.prototype.scrollIntoView);
-  scroll.mockClear();
-  window.history.replaceState(null, "", "#storefront");
-  fireEvent(window, new HashChangeEvent("hashchange"));
-  await waitFor(() => expect(scroll).toHaveBeenCalledOnce());
-  expect(scroll.mock.instances[0]).toBe(screen.getByText("Storefront settings"));
+it("does not mistake a payment status error for off", async () => {
+  bank.mockRejectedValue(new Error("offline"));
+  setup("#online-payments");
+  expect(await screen.findByRole("alert")).toHaveTextContent("not confirmed");
+  expect(screen.queryByText("Enable online payments")).toBeNull();
+});
+
+it("shows only the storefront editor on #storefront", async () => {
+  setup("#storefront");
+  expect(await screen.findByText("Storefront setup checklist")).toBeVisible();
+  expect(screen.queryByText("Invoice links & storefront checkout")).toBeNull();
+  expect(screen.queryByText("Verification form")).toBeNull();
 });

@@ -19,6 +19,7 @@ export function MonthlyTrendsChart({
   trends,
   currency,
 }: MonthlyTrendsChartProps) {
+  if (!trends.length) return <p>No monthly trends available yet.</p>;
   const symbol = currency === "NGN" ? "₦" : "$";
 
   const formatAmount = (value: number) => {
@@ -102,7 +103,18 @@ export function MonthlyTrendsChart({
         </ResponsiveContainer>
       </div>
 
-      {/* Summary Stats */}
+      <table className="sr-only">
+        <caption>Monthly results in {currency}</caption>
+        <thead><tr><th>Month</th><th>Revenue</th><th>Expenses</th><th>Profit</th><th>Invoices</th></tr></thead>
+        <tbody>
+          {trends.map(t => (
+            <tr key={t.month}>
+              <th scope="row">{t.month}</th><td>{t.revenue}</td><td>{t.expenses}</td>
+              <td>{t.profit}</td><td>{t.invoice_count}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
       <div className="mt-4 pt-4 border-t border-brand-border grid grid-cols-3 gap-4">
         <div className="text-center">
           <p className="text-xs text-brand-textMuted">Avg Revenue</p>

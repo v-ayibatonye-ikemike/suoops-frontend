@@ -164,7 +164,7 @@ const faqCategories: FAQCategory[] = [
       },
       {
         question: "How do I delete my account?",
-        answer: "Go to Settings → scroll to 'Danger Zone' → Click 'Delete Account'. You'll need to confirm by typing 'DELETE MY ACCOUNT'. This action is permanent and cannot be undone."
+        answer: "Go to Settings → Privacy & access → Delete account and select Contact support. Support will verify your identity before processing the request."
       }
     ]
   }

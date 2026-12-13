@@ -1,154 +1,128 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import toast from "react-hot-toast";
-
-import TaxProfileSettings from "../../../../app/(dashboard)/dashboard/tax/tax-profile-settings";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import TaxProfilePage from "../../../../app/(dashboard)/dashboard/tax/profile/page";
+import TaxPage from "../../../../app/(dashboard)/dashboard/tax/page";
 import { apiClient } from "@/api/client";
 
 vi.mock("@/api/client", () => ({ apiClient: { get: vi.fn(), post: vi.fn() } }));
-vi.mock("react-hot-toast", () => ({ default: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("@/hooks/use-currency", () => ({ useCurrency: () => ({ formatWhole: (n: number) => `₦${n}` }) }));
 
-const tin = "1234567890123";
-let registered: boolean;
-let available: boolean;
-let pricesFail: boolean;
-let charged: number;
+const registration = {
+  tin: "1234567890123", tin_verified: true, vat_registered: false, business_type: "mixed",
+  withholding_vat_applies: false, cac_verified: true, cac_registered_name: "Market Ltd", rc_number: "RC123",
+};
+const report = {
+  id: 42, period_label: "November", pit_amount: 120, is_cit_eligible: false, cit_amount: 567,
+  start_date: "2026-11-01", end_date: "2026-11-30", total_expenses: 15,
+};
 
-function setup() {
+function setup(page = <TaxProfilePage />) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
-  return render(<QueryClientProvider client={client}><TaxProfileSettings /></QueryClientProvider>);
+  render(<QueryClientProvider client={client}>{page}</QueryClientProvider>);
+  return userEvent.setup();
 }
 
-async function expand() {
-  const user = userEvent.setup();
-  setup();
-  await user.click(await screen.findByRole("button", { name: /Tax Profile/ }));
-  return user;
-}
-
-describe("FastCAC registration-record lookup", () => {
-  beforeEach(() => {
-    vi.resetAllMocks();
-    registered = false;
-    available = true;
-    pricesFail = false;
-    charged = 5000;
-    vi.mocked(apiClient.get).mockImplementation(async (url) => {
-      if (url === "/tax/profile/verification-options") {
-        if (pricesFail) throw new Error("Offline");
-        return { data: { provider: "FastCAC", tin: { available: false, fee_kobo: null }, cac: { available, fee_kobo: 5000 } } };
-      }
-      return { data: {
-        user_id: 1, business_size: "small", is_small_business: true,
-        registration: { tin, tin_verified: registered, vat_registered: false, vat_number: null,
-          firs_registered: false, firs_merchant_id: null, business_type: "mixed", vat_apply_to: "all",
-          withholding_vat_applies: false, rc_number: null, cac_verified: false },
-        tax_rates: {}, classification: { annual_turnover: 0, fixed_assets: 0, meets_small_criteria: true },
-        tax_benefits: {},
-      } };
-    });
-    vi.mocked(apiClient.post).mockImplementation(async () => ({ data: {
-      verified: true, verification_status: "verified", charged_kobo: charged,
-      message: charged ? "CAC registration record found via FastCAC." : "CAC registration already verified. No charge.",
-    } }));
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.mocked(apiClient.get).mockImplementation(async url => {
+    if (url === "/tax/profile") return { data: { registration } };
+    if (url === "/tax/compliance") return { data: { business_size: "small", compliance_score: 100 } };
+    if (url === "/expenses/") return { data: [] };
+    if (url === "/tax/reports/42/download") return { data: { pdf_url: "https://example.com/tax.pdf" } };
+    throw new Error("Unexpected request");
   });
+  vi.mocked(apiClient.post).mockResolvedValue({ data: report });
+});
+afterEach(() => { vi.restoreAllMocks(); });
 
-  it("uses the approved server price and requires explicit registration consent", async () => {
-    const user = await expand();
-    const button = screen.getByRole("button", { name: "Verify" });
-    expect(button).toBeDisabled();
-    expect(screen.getByText("₦50.00 to verify")).toBeInTheDocument();
-    expect(screen.getByPlaceholderText("13-digit Tax ID or legacy TIN")).toHaveValue(tin);
-    await user.type(screen.getByPlaceholderText("e.g. RC1234567"), "RC1234567");
-    await user.click(screen.getByRole("checkbox", { name: /I am authorised/ }));
-    await user.click(button);
-    await waitFor(() => expect(apiClient.post).toHaveBeenCalledWith("/tax/profile/verify-cac", {
-      rc_number: "RC1234567", consent: true, expected_fee_kobo: 5000,
-    }));
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith(expect.stringContaining("₦50.00 charged")));
-  });
-
-  it("does not claim another charge on an idempotent response", async () => {
-    charged = 0;
-    const user = await expand();
-    await user.type(screen.getByPlaceholderText("e.g. RC1234567"), "RC1234567");
-    await user.click(screen.getByRole("checkbox", { name: /I am authorised/ }));
-    await user.click(screen.getByRole("button", { name: "Verify" }));
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("CAC registration already verified. No charge."));
-  });
-
-  it("submits CAC registration with consent and its own quoted fee", async () => {
-    const user = await expand();
-    await user.type(screen.getByPlaceholderText("e.g. RC1234567"), "RC1234567");
-    await user.click(screen.getByRole("checkbox", { name: /I am authorised/ }));
-    await user.click(screen.getByRole("button", { name: "Verify" }));
-    await waitFor(() => expect(apiClient.post).toHaveBeenCalledWith("/tax/profile/verify-cac", {
-      rc_number: "RC1234567", consent: true, expected_fee_kobo: 5000,
-    }));
-  });
-
-  it("does not offer paid TIN checks or infer VAT from a Tax ID", async () => {
-    const user = await expand();
-    const input = screen.getByPlaceholderText("13-digit Tax ID or legacy TIN");
-    await user.clear(input);
-    await user.type(input, "9876543210123");
-    await user.click(screen.getByRole("checkbox", { name: /I am authorised/ }));
-    expect(screen.queryByRole("button", { name: "Verify TIN" })).not.toBeInTheDocument();
-    expect(screen.getByText(/A valid Tax ID alone does not establish VAT liability/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Validate separately on NRS" })).toHaveAttribute(
-      "href", "https://www.nrs.gov.ng/taxpayer-services/taxpayer-validation",
-    );
+describe("Shared tax profile", () => {
+  it("shows saved CAC details and sends verification to Settings without a new lookup", async () => {
+    setup();
+    expect(await screen.findByText(/Market Ltd · RC123/)).toBeVisible();
+    expect(screen.getByRole("link", { name: /verification in Settings/ })).toHaveAttribute("href", "/dashboard/settings#verification");
+    expect(apiClient.get).toHaveBeenCalledTimes(1);
     expect(apiClient.post).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: /Save/ })).toBeDisabled();
   });
 
-  it("supports entering and saving a legacy hyphenated TIN", async () => {
-    const user = await expand();
-    const input = screen.getByPlaceholderText("13-digit Tax ID or legacy TIN");
+  it("does not infer VAT or retain a verification badge for an edited legacy TIN", async () => {
+    const user = setup();
+    const input = await screen.findByLabelText("Tax ID or legacy TIN");
+    expect(screen.getByText(/Previously verified/)).toBeVisible();
     await user.clear(input);
     await user.type(input, "12345678-0001");
-    expect(input).toHaveValue("12345678-0001");
+    expect(screen.queryByText(/Previously verified/)).toBeNull();
+    expect(screen.getByText(/A valid Tax ID alone/)).toBeVisible();
+    expect(screen.getByRole("link", { name: /Validate separately/ })).toHaveAttribute("href", "https://www.nrs.gov.ng/taxpayer-services/taxpayer-validation");
     await user.click(screen.getByRole("button", { name: /Save/ }));
-    await waitFor(() => expect(apiClient.post).toHaveBeenCalledWith("/tax/profile", expect.objectContaining({ tin: "12345678-0001" })));
+    await waitFor(() => expect(apiClient.post).toHaveBeenCalledWith("/tax/profile", expect.objectContaining({
+      tin: "12345678-0001", vat_registered: false,
+    })));
   });
 
-  it("blocks paid checks when the provider is unavailable", async () => {
-    available = false;
-    const user = await expand();
-    expect(screen.getByText(/FastCAC registration lookup is not available yet/)).toBeInTheDocument();
-    await user.type(screen.getByPlaceholderText("e.g. RC1234567"), "RC1234567");
-    await user.click(screen.getByRole("checkbox", { name: /I am authorised/ }));
-    expect(screen.getByRole("button", { name: "Verify" })).toBeDisabled();
-    expect(apiClient.post).not.toHaveBeenCalled();
+  it("saves VAT rules separately and retains edits after a failed save", async () => {
+    vi.mocked(apiClient.post).mockRejectedValueOnce(new Error("Offline"));
+    const user = setup();
+    await user.selectOptions(await screen.findByLabelText("VAT status"), "registered");
+    await user.selectOptions(screen.getByLabelText("Apply VAT to"), "selected");
+    await user.click(screen.getByLabelText("Withholding VAT applies"));
+    await user.type(screen.getByLabelText("VAT registration number"), "ABC123");
+    await user.click(screen.getByRole("button", { name: /Save/ }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/Could not save/);
+    expect(screen.getByLabelText("VAT registration number")).toHaveValue("ABC123");
+    expect(apiClient.post).toHaveBeenCalledWith("/tax/profile", expect.objectContaining({
+      vat_registered: true, vat_registration_number: "ABC123", withholding_vat_applies: true, vat_apply_to: "selected",
+    }));
   });
 
-  it("surfaces quote errors and offers retry without enabling a check", async () => {
-    pricesFail = true;
-    const user = await expand();
-    expect(await screen.findByRole("alert")).toHaveTextContent("Could not load verification prices");
-    expect(screen.getByRole("button", { name: "Verify" })).toBeDisabled();
-    pricesFail = false;
-    await user.click(screen.getByRole("button", { name: "Retry verification prices" }));
-    expect(await screen.findByText("₦50.00 to verify")).toBeInTheDocument();
+  it("retries missing profile data without presenting a guessed status", async () => {
+    vi.mocked(apiClient.get).mockRejectedValueOnce(new Error("Offline"));
+    const user = setup();
+    await user.click(await screen.findByRole("button", { name: "Retry tax profile" }));
+    expect(await screen.findByLabelText("VAT status")).toHaveValue("not_registered");
+  });
+});
+
+describe("Tax overview", () => {
+  it("distinguishes readiness from compliance and respects report eligibility and dates", async () => {
+    setup(<TaxPage />);
+    expect(await screen.findByText(/not a tax bill/)).toBeVisible();
+    expect(screen.getByText(/do not confirm tax compliance/)).toBeVisible();
+    expect(screen.queryByText(/100%|₦567/)).toBeNull();
+    expect(screen.getByRole("link", { name: "Tax profile" })).toHaveAttribute("href", "/dashboard/tax/profile");
+    expect(screen.getByRole("link", { name: "Manage expenses" })).toHaveAttribute("href", "/dashboard/expenses");
+    expect(await screen.findByText(/No expenses recorded/)).toBeVisible();
+    expect(apiClient.get).toHaveBeenCalledWith("/expenses/", { params: {
+      start_date: report.start_date, end_date: report.end_date, limit: 200,
+    } });
   });
 
-  it("preserves historical verification badges without another check", async () => {
-    registered = true;
-    await expand();
-    expect(screen.getByText(/Previously verified Tax ID retained/)).toBeInTheDocument();
-    expect(apiClient.post).not.toHaveBeenCalled();
+  it("regenerates prior months while retaining basis and dropping weekly parameters", async () => {
+    const user = setup(<TaxPage />);
+    await user.selectOptions(screen.getByLabelText("Tax report period"), "week");
+    await user.click(screen.getByRole("button", { name: "All invoices" }));
+    await user.click(screen.getByText("Report history"));
+    const now = new Date();
+    const past = new Date(now.getFullYear(), now.getMonth() - 2, 1);
+    await user.click(screen.getByRole("button", { name: past.toLocaleString("en", { month: "short", year: "numeric" }) }));
+    expect(apiClient.post).toHaveBeenLastCalledWith("/tax/reports/generate", null, { params: {
+      basis: "all", period_type: "month", force: true, year: past.getFullYear(), month: past.getMonth() + 1,
+    } });
   });
 
-  it("requires fresh consent after the registration number changes", async () => {
-    const user = await expand();
-    const input = screen.getByPlaceholderText("e.g. RC1234567");
-    await user.type(input, "RC1234567");
-    const consent = screen.getByRole("checkbox", { name: /I am authorised/ });
-    await user.click(consent);
-    expect(consent).toBeChecked();
-    await user.type(input, "8");
-    expect(consent).not.toBeChecked();
-    expect(screen.getByRole("button", { name: "Verify" })).toBeDisabled();
+  it("requires confirmation and offers a fallback PDF link", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValue(true);
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    const user = setup(<TaxPage />);
+    await screen.findByText(/not a tax bill/);
+    const button = screen.getByRole("button", { name: "Download report" });
+    await user.click(button);
+    expect(apiClient.get).not.toHaveBeenCalledWith("/tax/reports/42/download");
+    await user.click(button);
+    expect(await screen.findByRole("link", { name: /Open PDF/ })).toHaveAttribute("href", "https://example.com/tax.pdf");
+    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(open).toHaveBeenCalledOnce();
   });
 });

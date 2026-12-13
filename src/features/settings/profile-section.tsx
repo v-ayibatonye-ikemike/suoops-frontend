@@ -3,16 +3,18 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
-import { Pencil, Check, X, Loader2 } from "lucide-react";
+import { Pencil, Check, X, Loader2, Mail, User } from "lucide-react";
 import { updateProfile } from "@/api/user";
 
 interface ProfileSectionProps {
   currentName?: string;
+  email?: string | null;
 }
 
-export function ProfileSection({ currentName }: ProfileSectionProps) {
+export function ProfileSection({ currentName, email }: ProfileSectionProps) {
   const queryClient = useQueryClient();
   const [isEditing, setIsEditing] = useState(false);
+  const [reveal, setReveal] = useState(false);
   const [name, setName] = useState(currentName || "");
 
   const updateMutation = useMutation({
@@ -38,7 +40,7 @@ export function ProfileSection({ currentName }: ProfileSectionProps) {
     }
 
     if (trimmedName.length > 120) {
-      toast.error("Name must be less than 120 characters");
+      toast.error("Name must be 120 characters or fewer");
       return;
     }
 
@@ -60,15 +62,19 @@ export function ProfileSection({ currentName }: ProfileSectionProps) {
   };
 
   return (
-    <div>
-      <label htmlFor="profile-full-name" className="block text-sm font-medium text-brand-textMuted mb-1.5">
-        Full Name
-      </label>
+    <>
+    <div className="py-5">
+      <p id="name-label" className="mb-2 flex items-center gap-2 text-sm font-semibold">
+        <User aria-hidden className="h-4 w-4" /> Full Name
+      </p>
       
       {isEditing ? (
         <div className="flex items-center gap-2">
           <input
             id="profile-full-name"
+            aria-labelledby="name-label"
+            autoComplete="name"
+            maxLength={120}
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -82,8 +88,8 @@ export function ProfileSection({ currentName }: ProfileSectionProps) {
           <button
             onClick={handleSave}
             disabled={updateMutation.isPending}
-            className="rounded-lg bg-brand-accent px-3 py-2 text-sm font-medium text-white transition hover:bg-brand-accent/90 disabled:opacity-50 disabled:cursor-not-allowed"
-            title="Save"
+            className="grid h-11 w-11 place-items-center rounded-lg bg-brand-evergreen text-white disabled:opacity-50"
+            aria-label="Save name"
           >
             {updateMutation.isPending ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -95,31 +101,38 @@ export function ProfileSection({ currentName }: ProfileSectionProps) {
           <button
             onClick={handleCancel}
             disabled={updateMutation.isPending}
-            className="rounded-lg border border-brand-border/60 bg-brand-card px-3 py-2 text-sm font-medium text-brand-textMuted transition hover:bg-brand-border/20 disabled:opacity-50 disabled:cursor-not-allowed"
-            title="Cancel"
+            className="grid h-11 w-11 place-items-center rounded-lg border border-brand-border text-brand-textMuted hover:bg-slate-50 disabled:opacity-50"
+            aria-label="Cancel editing"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
       ) : (
         <div className="flex items-center gap-3">
-          <div className="flex-1 rounded-lg border border-brand-border/60 bg-brand-card px-3 py-2 text-sm text-brand-text">
+          <div className="min-w-0 flex-1 break-words text-sm">
             {currentName || "No name set"}
           </div>
           
           <button
             onClick={() => { setName(currentName || ""); setIsEditing(true); }}
-            className="rounded-lg border border-brand-border/60 bg-brand-card px-3 py-2 text-sm font-medium text-brand-textMuted transition hover:bg-brand-border/20 hover:text-brand-text"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-brand-jadeText hover:bg-slate-50"
+            aria-label="Edit name"
             title="Edit name"
           >
             <Pencil className="h-4 w-4" />
           </button>
         </div>
-      )}
+          )}
       
       <p className="mt-2 text-xs text-brand-textMuted">
         Your name appears on invoices and team communications
       </p>
     </div>
+    {email && <div className="py-5 text-sm">
+      <p className="mb-2 flex items-center gap-2 font-semibold"><Mail aria-hidden className="h-4 w-4" /> Email</p>
+      <p className="break-words">{reveal ? email : email.replace(/^(.).*@/, "$1•••@")}</p>
+      <button type="button" className="min-h-11 font-medium text-brand-jadeText underline" onClick={() => setReveal(!reveal)}>{reveal ? "Hide email" : "Show email"}</button>
+    </div>}
+    </>
   );
 }

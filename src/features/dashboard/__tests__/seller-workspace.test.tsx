@@ -59,7 +59,7 @@ describe("Seller daily work", () => {
     setup(<SellerWorklist />);
     expect(await screen.findByRole("link", { name: label })).toHaveAttribute("href", `/dashboard/inventory?stock=${filter}`);
     expect(screen.getByRole("link", { name: "Manage and share your shop" }))
-      .toHaveAttribute("href", "/dashboard/settings#storefront");
+      .toHaveAttribute("href", "/dashboard/storefront");
   });
 
   it("does not describe failed checks as healthy stock or a disabled shop", async () => {

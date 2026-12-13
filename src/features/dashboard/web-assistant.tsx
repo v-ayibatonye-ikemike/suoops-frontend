@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Loader2, Sparkles } from "lucide-react";
@@ -29,6 +30,8 @@ export function WebAssistant() {
   const [showAll, setShowAll] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const launcherRef = useRef<HTMLButtonElement>(null);
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => { setSlot(document.getElementById("dashboard-assistant-slot")); }, []);
   const returningFromDraft = useRef(false);
   const request = useRef<AbortController | null>(null);
   const sessionScope = useId();
@@ -151,8 +154,7 @@ export function WebAssistant() {
   const actions = response?.actions ?? [];
   const visibleActions = showAll ? actions : actions.slice(0, 6);
 
-  return (
-    <>
+  const launcher = (
       <button
         ref={launcherRef}
         type="button"
@@ -162,11 +164,16 @@ export function WebAssistant() {
         aria-expanded={open}
         aria-keyshortcuts="Control+k Meta+k"
         title="Ask SuoOps (Ctrl/Cmd + K)"
-        className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] right-4 z-40 inline-flex items-center gap-2 rounded-full border border-white/30 bg-brand-evergreen px-4 py-3 text-sm font-semibold text-white shadow-lg hover:bg-brand-teal focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-teal md:bottom-6 md:right-6"
+        aria-label="Ask SuoOps"
+        className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg bg-brand-evergreen px-2 text-sm font-semibold text-white hover:bg-brand-teal focus-visible:outline focus-visible:outline-2 [&[hidden]]:hidden"
       >
         <Sparkles className="h-4 w-4" aria-hidden />
-        Ask SuoOps
+        <span className="hidden 2xl:inline">Ask SuoOps</span>
       </button>
+  );
+  return (
+    <>
+      {slot ? createPortal(launcher, slot) : launcher}
       <Drawer
         open={open}
         onClose={close}

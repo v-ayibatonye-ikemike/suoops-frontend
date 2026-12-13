@@ -23,7 +23,7 @@ export interface InvoiceListParams {
   end_date?: string;
 }
 
-async function fetchInvoices(
+export async function fetchInvoices(
   skip: number,
   limit: number,
   params?: InvoiceListParams

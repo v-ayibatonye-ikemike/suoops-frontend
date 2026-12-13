@@ -66,7 +66,7 @@ export function SellerWorklist({ manageShop = true }: { manageShop?: boolean }) 
                     ? "Your storefront is enabled. Review your products and copy your shop link in settings."
                     : "Ready to sell beyond your chats? Set up a shop using your existing catalogue."}
                 </p>
-                <Link href="/dashboard/settings#storefront"
+                <Link href="/dashboard/storefront"
                   className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-brand-jadeText underline">
                   {shop.data.enabled ? "Manage and share your shop" : "Set up your shop"}
                 </Link>
