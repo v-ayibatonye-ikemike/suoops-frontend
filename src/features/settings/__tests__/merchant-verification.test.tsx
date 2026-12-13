@@ -52,11 +52,15 @@ describe("Paid merchant verification", () => {
     expect(screen.queryByRole("button", { name: /Start identity/ })).not.toBeInTheDocument();
   });
   it("blocks identity fees when the profile differs from CAC", async () => {
+    current.cac_mismatch = true;
+    current.business_verified = false;
     current.business_matches = false;
     current.profile_business = "Other Biz";
     setup();
     await fill();
     expect(screen.getByRole("alert")).toHaveTextContent("must match the CAC name");
+    expect(screen.queryByText(/CAC registration confirmed/)).not.toBeInTheDocument();
+    expect(screen.getByLabelText("CAC registration number")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Start identity/ })).toBeDisabled();
     expect(apiClient.post).not.toHaveBeenCalled();
   });
