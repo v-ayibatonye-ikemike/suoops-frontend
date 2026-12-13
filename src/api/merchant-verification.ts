@@ -8,6 +8,7 @@ export interface MerchantVerificationStatus {
   cac_available: boolean;
   business_verified: boolean;
   business_matches: boolean;
+  cac_mismatch?: boolean;
   profile_name: string | null;
   profile_business: string | null;
   registered_name: string | null;

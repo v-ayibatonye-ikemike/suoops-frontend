@@ -72,6 +72,7 @@ export function MerchantVerificationSection() {
   });
   const busy = cac.isPending || identity.isPending || refresh.isPending || cancel.isPending;
   const data = status.data;
+  const mismatch = data?.cac_mismatch || (data?.business_verified && !data.business_matches);
   const unfinished = data && ["initializing", "pending", "review"].includes(data.status);
   const button = "rounded-lg border border-brand-border px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50";
 
@@ -97,7 +98,7 @@ export function MerchantVerificationSection() {
           <p>Business profile: {data.profile_business || "Not set"}</p>
           <p className="text-xs">Your legal first and last names must match your registration name in order.
             Tax ID is optional and managed in Tax Settings.</p>
-          {data.business_verified && !data.business_matches && <p role="alert" className="text-amber-800">
+          {mismatch && <p role="alert" className="text-amber-800">
             Your business profile must match the CAC name. Correct your profile or registration before starting identity verification.
           </p>}
           {data.eligible && <p className="text-emerald-800">Verified Business badge active on your storefront.</p>}
@@ -114,7 +115,7 @@ export function MerchantVerificationSection() {
         <p className="text-xs">
           Fee reserved: {naira(data.reserved_kobo)}. Fee charged for this identity attempt: {naira(data.charged_kobo)}.
         </p>
-        {data.business_verified
+        {data.business_verified && !mismatch
           ? <p className="text-sm">CAC registration confirmed: {data.registered_name}.</p>
           : !unfinished && <div className="flex flex-wrap items-end gap-2">
             <label className="text-sm">CAC registration number
@@ -122,12 +123,12 @@ export function MerchantVerificationSection() {
                 onChange={(event) => setRc(event.target.value)} placeholder="RC1234567 or BN1234567"
                 className="ml-2 rounded border p-2" />
             </label>
-            <button type="button" className={button} disabled={!consent || !rc.trim() || !data.cac_available || busy}
+            <button type="button" className={button} disabled={!consent || !rc.trim() || !data.profile_business?.trim() || !data.cac_available || busy}
               onClick={() => cac.mutate()}>Verify business - {naira(data.cac_fee_kobo)}</button>
-            <p className="w-full text-xs">Charged only for an exact CAC registration match. This does not verify ownership or VAT status.</p>
+            <p className="w-full text-xs">Charged only for an exact CAC registration match. Your saved business name must match the full CAC name, including suffixes. This does not verify ownership or VAT status.</p>
           </div>}
         {data.tier === "basic" && !unfinished && data.available && <>
-          {!data.business_verified && <p className="text-sm">
+          {!data.business_verified && !mismatch && <p className="text-sm">
             No CAC? Verify your identity with a bank account in your own name. For business approval, complete CAC first to avoid a second identity fee.
           </p>}
           <div className="flex flex-wrap gap-3">
@@ -147,7 +148,7 @@ export function MerchantVerificationSection() {
             We review payout ownership and, for registered businesses, authority and beneficial ownership.
           </p>
           <button type="button" className={button}
-            disabled={!consent || (data.business_verified && !data.business_matches) || !data.profile_name || !first.trim() || !last.trim() || busy}
+            disabled={!consent || mismatch || !data.profile_name || !first.trim() || !last.trim() || busy}
             onClick={() => identity.mutate()}>Start identity check - {naira(data.identity_fee_kobo)}</button>
         </>}
         {!data.available && <p className="text-sm text-amber-700">

@@ -433,10 +433,16 @@ export default function TaxProfileSettings() {
               <span className="font-normal text-brand-textMuted">(optional, small fee)</span>
             </h3>
             <p className="mb-3 text-xs text-brand-textMuted">
-              Find your registration number on CAC through FastCAC. This confirms a registry
+              Your saved business name must match the full CAC name, including suffixes.
+              A mismatch will not charge your wallet. This lookup confirms a registry
               record exists, not that it is active, that you own it, or that it is tax compliant.
               No Tax ID lookup, officer check, or registration action is performed.
             </p>
+            {profile?.registration.cac_registered_name && !profile.registration.cac_verified && (
+              <p role="alert" className="mb-3 text-xs text-red-800">
+                CAC not confirmed. Check your business profile against the saved CAC name: {profile.registration.cac_registered_name}.
+              </p>
+            )}
             {verificationQuery.isError ? (
               <div role="alert" className="mb-3 text-xs text-red-800">
                 Could not load verification prices. No verification can be started.
