@@ -18,7 +18,7 @@ export function StorefrontSetupBanner({ suggestions }: StorefrontSetupBannerProp
         <p className="mt-0.5 text-xs leading-relaxed text-brand-textMuted">
           Next: {nextTask} {suggestions.length > 1 ? `Then complete ${suggestions.length - 1} more ${suggestions.length === 2 ? "step" : "steps"}.` : ""}
         </p>
-        <Link href="/dashboard/settings#storefront" className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-brand-jadeText hover:text-brand-jadeHover">
+        <Link href="/dashboard/storefront" className="mt-1.5 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-brand-jadeText hover:text-brand-jadeHover">
           Continue setup <ArrowRight className="h-3 w-3" />
         </Link>
       </div>

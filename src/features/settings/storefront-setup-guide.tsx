@@ -106,7 +106,7 @@ export function StorefrontSetupGuide({
 
     if (index === 1) {
       return (
-        <a href="#logo" className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-brand-jadeText hover:text-brand-jadeHover">
+        <a href="/dashboard/settings#logo" className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-brand-jadeText hover:text-brand-jadeHover">
           Upload business logo <ArrowRight className="h-3 w-3" />
         </a>
       );
@@ -130,7 +130,7 @@ export function StorefrontSetupGuide({
 
     if (index === 4) {
       return (
-        <a href="#bank-details" className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-brand-jadeText hover:text-brand-jadeHover">
+        <a href="/dashboard/settings#bank" className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-brand-jadeText hover:text-brand-jadeHover">
           Add bank details <ArrowRight className="h-3 w-3" />
         </a>
       );
@@ -138,7 +138,7 @@ export function StorefrontSetupGuide({
 
     if (!hasBankDetails) {
       return (
-        <a href="#bank-details" className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-brand-jadeText hover:text-brand-jadeHover">
+        <a href="/dashboard/settings#bank" className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-brand-jadeText hover:text-brand-jadeHover">
           Add bank details first <ArrowRight className="h-3 w-3" />
         </a>
       );

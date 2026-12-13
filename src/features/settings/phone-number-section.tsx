@@ -144,7 +144,7 @@ export function PhoneNumberSection({
               WhatsApp Number
             </p>
             <p className="mt-1.5 text-lg font-semibold text-brand-text">
-              {phone}
+              {phone.replace(/\d(?=(?:\D*\d){4})/g, "•")}
             </p>
             <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-brand-primary">
               ✓ Connected

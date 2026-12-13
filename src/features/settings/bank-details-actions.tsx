@@ -22,24 +22,16 @@ export function BankDetailsActions({
       <div className="text-xs text-brand-textMuted">
         <span className="text-red-500">*</span> Required fields
       </div>
-      <div className="flex flex-wrap gap-2">
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          onClick={onClear}
-          disabled={!canClear || isDeleting}
-          className="min-w-[160px]"
-        >
-          {isDeleting ? "Clearing" : "Clear Bank Details"}
-        </Button>
+      <div className="grid gap-2">
         <Button
           type="submit"
-          disabled={!hasChanges || !isFormValid || isSaving}
-          className="min-w-[160px]"
+          disabled={!hasChanges || !isFormValid || isSaving || isDeleting}
+          className="min-h-12 min-w-[160px]"
         >
           {isSaving ? "Saving" : "Save Changes"}
         </Button>
+        {canClear && <button type="button" onClick={onClear} disabled={isDeleting || isSaving}
+          className="min-h-11 text-sm text-red-700">{isDeleting ? "Removing…" : "Remove bank account"}</button>}
       </div>
     </div>
   );

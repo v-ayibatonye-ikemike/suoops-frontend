@@ -49,6 +49,6 @@ describe("StoreCatalog merchandising", () => {
 
     await user.click(screen.getByRole("button", { name: "Add all" }));
 
-    expect(screen.getByText("2 items · ₦11,000")).toBeVisible();
+    expect(screen.getByText("2 items · ₦11,000 subtotal")).toBeVisible();
   });
 });

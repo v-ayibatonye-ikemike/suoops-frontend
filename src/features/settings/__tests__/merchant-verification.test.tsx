@@ -18,7 +18,7 @@ async function fill() {
   const user = userEvent.setup();
   await user.type(await screen.findByRole("textbox", { name: "Legal first name" }), "Owner");
   await user.type(screen.getByRole("textbox", { name: "Legal last name" }), "Person");
-  await user.click(screen.getByRole("checkbox"));
+  expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
   return user;
 }
 describe("Paid merchant verification", () => {
@@ -67,19 +67,20 @@ describe("Paid merchant verification", () => {
   it("does not offer or charge identity checks before provider activation", async () => {
     current.available = false;
     setup();
-    expect(await screen.findByText(/awaiting provider activation/)).toBeInTheDocument();
+    expect(await screen.findByText(/temporarily unavailable/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Start identity/ })).not.toBeInTheDocument();
     expect(apiClient.post).not.toHaveBeenCalled();
-    expect(screen.getByText(/Crypto is not available yet/)).toBeInTheDocument();
+    expect(screen.queryByText(/crypto|fastcac|ninja/i)).not.toBeInTheDocument();
   });
-  it("requires consent and the server CAC quote without claiming ownership or VAT", async () => {
+  it("authorizes only the selected quoted CAC check without a separate checkbox", async () => {
     current.business_verified = false;
     setup();
     const user = userEvent.setup();
     const button = await screen.findByRole("button", { name: /Verify business/ });
     expect(button).toBeDisabled();
     await user.type(screen.getByRole("textbox", { name: "CAC registration number" }), "RC1234567");
-    await user.click(screen.getByRole("checkbox"));
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    expect(apiClient.post).not.toHaveBeenCalled();
     await user.click(button);
     await waitFor(() => expect(apiClient.post).toHaveBeenCalledWith("/merchant-verification/cac", {
       rc_number: "RC1234567", consent: true, expected_fee_kobo: 5000,

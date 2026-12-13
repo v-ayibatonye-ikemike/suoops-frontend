@@ -31,7 +31,9 @@ import { BankDetailsFormFields } from "./bank-details-form-fields";
 import { InvoicePreview } from "./bank-details-invoice-preview";
 import { BankDetailsActions } from "./bank-details-actions";
 
-export function BankDetailsForm() {
+export function BankDetailsForm({ mode = "bank" }: { mode?: "business" | "bank" }) {
+  const business = mode === "business";
+  const [editing, setEditing] = useState(false);
   const queryClient = useQueryClient();
   const [formState, setFormState] = useState<BankFormState>(DEFAULT_FORM);
   const [initialValues, setInitialValues] =
@@ -79,7 +81,10 @@ export function BankDetailsForm() {
       // Bank details gate the "Enable online payments" button on the same
       // page; refresh its status so the button unlocks immediately.
       queryClient.invalidateQueries({ queryKey: ["onlinePaymentsStatus"] });
-      showSuccess("Bank details saved.");
+      setEditing(false);
+      void queryClient.invalidateQueries({ queryKey: ["merchantVerification"] });
+      void queryClient.invalidateQueries({ queryKey: ["currentUser"] });
+      showSuccess(business ? "Business name saved." : "Bank details saved.");
     },
   });
 
@@ -99,12 +104,14 @@ export function BankDetailsForm() {
       setFormState(DEFAULT_FORM);
       queryClient.invalidateQueries({ queryKey: ["bankDetails"] });
       queryClient.invalidateQueries({ queryKey: ["onlinePaymentsStatus"] });
-      showSuccess("Bank details cleared.");
+      void queryClient.invalidateQueries();
+      setEditing(false);
+      showSuccess("Bank details and business name removed.");
     },
   });
 
   useEffect(() => {
-    if (updateMutation.isPending || deleteMutation.isPending) {
+    if (editing || updateMutation.isPending || deleteMutation.isPending) {
       return;
     }
     const nextState = toFormState(bankDetails);
@@ -127,7 +134,7 @@ export function BankDetailsForm() {
           ? prev.accountName
           : nextState.accountName,
     }));
-  }, [bankDetails, updateMutation.isPending, deleteMutation.isPending]);
+  }, [bankDetails, editing, updateMutation.isPending, deleteMutation.isPending]);
 
   useEffect(
     () => () => {
@@ -204,6 +211,12 @@ export function BankDetailsForm() {
       event.preventDefault();
       const hasChanges = hasFormChanges(formState, initialValues);
       if (!hasChanges) return;
+      if (updateMutation.isPending || requestOtpMutation.isPending || deleteMutation.isPending) return;
+      if (business) {
+        if (formState.businessName.trim()) updateMutation.mutate({ business_name: formState.businessName.trim() });
+        return;
+      }
+      if (!isFormComplete(formState) || resolveStatus === "resolving" || (otpChallenge && otpCode.length < 4)) return;
       // Setting OR changing the payout account needs a step-up OTP first (a
       // hijacked session must not be able to point payouts at an attacker).
       const bankBeingSet =
@@ -215,11 +228,11 @@ export function BankDetailsForm() {
         return;
       }
       updateMutation.mutate({
-        ...toPayload(formState),
+        ...toPayload({ ...formState, businessName: "" }),
         otp: otpChallenge ? otpCode : undefined,
       });
     },
-    [formState, initialValues, updateMutation, requestOtpMutation, otpChallenge, otpCode]
+    [formState, initialValues, updateMutation, requestOtpMutation, deleteMutation.isPending, business, resolveStatus, otpChallenge, otpCode]
   );
 
   const handleClear = useCallback(() => {
@@ -230,7 +243,7 @@ export function BankDetailsForm() {
     const confirmed =
       typeof window === "undefined" ||
       window.confirm(
-        "Remove saved bank details? Invoices will no longer show payment instructions."
+        "Remove the bank account and saved business name? This also removes invoice payment instructions and may affect verification."
       );
     if (!confirmed) return;
     deleteMutation.mutate();
@@ -258,7 +271,7 @@ export function BankDetailsForm() {
 
   const isConfigured = bankDetails?.is_configured ?? false;
   const hasChanges = hasFormChanges(formState, initialValues);
-  const isFormValid = isFormComplete(formState);
+  const isFormValid = isFormComplete(formState) && resolveStatus !== "resolving";
   const canClear = canClearForm(initialValues);
   const isPending = updateMutation.isPending || deleteMutation.isPending;
   const updateError = updateMutation.isError
@@ -268,8 +281,50 @@ export function BankDetailsForm() {
     ? getErrorMessage(deleteMutation.error)
     : null;
 
+  const primary = "min-h-12 rounded-xl bg-brand-evergreen px-5 font-semibold text-white disabled:opacity-50";
+  const cancelEdit = () => {
+    userEditedRef.current = false;
+    setResolveStatus("idle");
+    setResolveError("");
+    setFormState(initialValues);
+    setEditing(false);
+    updateMutation.reset();
+    requestOtpMutation.reset();
+  };
+  if (business) return (
+    <form onSubmit={handleSubmit} className="grid gap-4">
+      <MessageDisplay successMessage={successMessage} updateError={updateError} deleteError={null} />
+      {editing || !bankDetails?.business_name ? <>
+        <label>Business name
+          <input required autoComplete="organization" className="mt-2 block min-h-12 w-full rounded-xl border px-3 text-base"
+            value={formState.businessName} onChange={e => handleFieldChange("businessName", e.target.value)} />
+        </label>
+        <p className="text-sm text-brand-textMuted">Use the full registered name, including its suffix. A name change may require verification again.</p>
+        <button className={primary} disabled={isPending || !hasChanges || !formState.businessName.trim()}>Save business name</button>
+        {editing && <button type="button" disabled={isPending} className="min-h-11" onClick={cancelEdit}>Cancel</button>}
+      </> : <>
+        <p className="break-words text-xl font-semibold">{bankDetails.business_name}</p>
+        <p className="text-sm text-brand-textMuted">Shown on invoices and receipts.</p>
+        <button type="button" className={primary} onClick={() => setEditing(true)}>Edit business name</button>
+        <a className="py-3 font-medium text-brand-jadeText underline" href="#verification">Check registration status</a>
+      </>}
+    </form>
+  );
+  if (!editing && isConfigured && bankDetails) return (
+    <section className="grid gap-4">
+      <MessageDisplay successMessage={successMessage} updateError={updateError} deleteError={deleteError} />
+      <div className="rounded-xl bg-slate-50 p-4">
+        <p className="text-sm font-medium">{bankDetails.bank_name} · Linked</p>
+        <p className="my-2 text-xl font-semibold tabular-nums">•••••• {bankDetails.account_number?.slice(-4)}</p>
+        <p className="break-words">{bankDetails.account_name}</p>
+      </div>
+      <p className="text-sm text-brand-textMuted">Changing this account pauses payouts for 48 hours.</p>
+      <button type="button" className={primary} disabled={isPending} onClick={() => setEditing(true)}>Change bank account</button>
+      <button type="button" className="min-h-11 text-sm text-red-700" disabled={isPending} onClick={handleClear}>Remove bank account</button>
+    </section>
+  );
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} className="space-y-4 [&_input]:text-base">
       <StatusBanner
         isConfigured={isConfigured}
         hasChanges={hasChanges}
@@ -278,7 +333,7 @@ export function BankDetailsForm() {
 
       <MessageDisplay
         successMessage={successMessage}
-        updateError={updateError}
+        updateError={updateError || (requestOtpMutation.isError ? getErrorMessage(requestOtpMutation.error) : null)}
         deleteError={deleteError}
       />
 
@@ -290,16 +345,17 @@ export function BankDetailsForm() {
         resolveError={resolveError}
       />
 
-      <InvoicePreview formState={formState} />
+      <details><summary className="cursor-pointer py-3">Preview invoice details</summary><InvoicePreview formState={formState} /></details>
 
       <BankDetailsActions
-        canClear={canClear}
+        canClear={canClear && !!initialValues.accountNumber && !editing}
         hasChanges={hasChanges}
         isFormValid={isFormValid}
         isDeleting={deleteMutation.isPending}
         isSaving={updateMutation.isPending || requestOtpMutation.isPending}
         onClear={handleClear}
       />
+      {editing && <button type="button" className="min-h-11 w-full" disabled={isPending || requestOtpMutation.isPending} onClick={cancelEdit}>Cancel editing</button>}
 
       {otpChallenge && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4">
@@ -312,6 +368,8 @@ export function BankDetailsForm() {
             <input
               type="text"
               inputMode="numeric"
+              aria-label="Confirmation code"
+              autoComplete="one-time-code"
               value={otpCode}
               onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 8))}
               placeholder="Enter code"
@@ -319,10 +377,7 @@ export function BankDetailsForm() {
             />
             <div className="mt-4 flex gap-2">
               <button
-                type="button"
-                onClick={() =>
-                  updateMutation.mutate({ ...toPayload(formState), otp: otpCode })
-                }
+                type="submit"
                 disabled={otpCode.length < 4 || updateMutation.isPending}
                 className="flex-1 rounded-lg bg-brand-jade py-2.5 text-sm font-semibold text-white transition hover:bg-brand-jadeHover disabled:cursor-not-allowed disabled:opacity-60"
               >

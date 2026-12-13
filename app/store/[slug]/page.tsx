@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { getConfig } from "@/lib/config";
 import { StoreCatalog } from "@/features/storefront/store-catalog";
+import { ShareStore } from "@/features/storefront/share-store";
 import { StoreReviews } from "@/features/storefront/store-reviews";
 import { BuyerProtectionNotice } from "@/features/storefront/buyer-protection-notice";
 import { ConfirmReceipt } from "@/features/storefront/confirm-receipt";
@@ -154,7 +155,7 @@ export default async function StorePage({ params }: RouteProps) {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 to-slate-100">
-      <header className="relative min-h-[220px] overflow-hidden bg-brand-evergreen px-4 pb-8 pt-6 sm:min-h-[280px]">
+      <header className="relative flex min-h-[220px] flex-col justify-end overflow-hidden bg-brand-evergreen px-4 pb-5 pt-14 sm:min-h-[280px]">
         {store.storefront_cover_url && (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -163,22 +164,22 @@ export default async function StorePage({ params }: RouteProps) {
             className="absolute inset-0 h-full w-full object-cover"
           />
         )}
-        <div className={`absolute inset-0 ${store.storefront_cover_url ? "bg-black/55" : "bg-transparent"}`} />
-        <div className="relative mx-auto flex max-w-3xl items-center gap-3">
+        <div className={`absolute inset-0 ${store.storefront_cover_url ? "bg-gradient-to-b from-black/45 to-black/90" : "bg-transparent"}`} />
+        <div className="relative mx-auto flex w-full max-w-5xl items-start gap-4">
           {store.logo_url ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={store.logo_url}
               alt={name}
-              className="h-14 w-14 rounded-2xl border-2 border-white/20 bg-white object-cover shadow-lg"
+              className="h-16 w-16 shrink-0 rounded-2xl bg-white object-contain shadow-lg sm:h-20 sm:w-20"
             />
           ) : (
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-white/20 bg-white/10 text-2xl font-bold text-white shadow-lg">
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-white text-2xl font-bold text-brand-evergreen">
               {initial}
             </div>
           )}
-          <div>
-            <h1 className="text-xl font-bold text-white">{name}</h1>
+          <div className="min-w-0 break-words">
+            <h1 className="text-2xl font-bold text-white sm:text-3xl">{name}</h1>
             {store.merchant_verified === true && (
               <span className="inline-block rounded-full bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-900">
                 Verified Business
@@ -210,16 +211,17 @@ export default async function StorePage({ params }: RouteProps) {
                 </span>
               )}
             </div>
-            <p className="mt-1 text-xs text-emerald-300">Powered by Suoops · suoops.com</p>
+            <p className="mt-2 text-xs text-emerald-100">Powered by SuoOps</p>
           </div>
         </div>
-        {store.location.address && (
-          <div className="relative mx-auto mt-3 max-w-3xl">
+        <div className="relative mx-auto mt-3 flex w-full max-w-5xl flex-wrap items-center justify-between gap-x-4 text-white">
+          <ShareStore title={name} url={`https://suoops.com/store/${encodeURIComponent(store.slug)}`} />
+        {store.location.address && store.location.maps_url && (
             <a
-              href={store.location.maps_url ?? "#"}
+              href={store.location.maps_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-xs text-emerald-100 hover:text-white"
+              className="inline-flex min-h-11 items-center gap-1.5 text-sm text-emerald-100 hover:text-white"
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-3.5 w-3.5">
                 <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0Z" />
@@ -227,12 +229,16 @@ export default async function StorePage({ params }: RouteProps) {
               </svg>
               {store.location.address} · Get directions
             </a>
-          </div>
         )}
+          {store.location.address && !store.location.maps_url && <span className="break-words text-sm">{store.location.address}</span>}
+        </div>
       </header>
 
-      <main className="mx-auto max-w-3xl px-4 py-6">
-        <BuyerProtectionNotice className="mb-4" />
+      <main className="mx-auto max-w-5xl px-4 py-6">
+        <details className="mb-4 rounded-xl bg-white px-4">
+          <summary className="cursor-pointer py-3 text-sm font-semibold text-brand-evergreen">Buyer protection · How online payments are held</summary>
+          <BuyerProtectionNotice className="mb-4" />
+        </details>
         {store.announcement && (
           <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900">
             {store.announcement}
@@ -240,9 +246,11 @@ export default async function StorePage({ params }: RouteProps) {
         )}
         {store.products.length === 0 ? (
           <div className="rounded-2xl bg-white px-6 py-12 text-center shadow-sm">
+            <h2 className="mb-2 text-lg font-semibold">No products listed yet</h2>
             <p className="text-sm text-slate-500">
               This store hasn&apos;t listed any products yet. Check back soon.
             </p>
+            <a href="/stores" className="mt-4 inline-flex min-h-11 items-center font-semibold text-brand-jadeText underline">Explore other stores</a>
           </div>
         ) : (
           <StoreCatalog

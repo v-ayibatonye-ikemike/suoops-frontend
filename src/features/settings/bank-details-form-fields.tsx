@@ -59,32 +59,6 @@ export function BankDetailsFormFields({
     <>
       <div>
         <label
-          htmlFor="businessName"
-          className="block text-xs font-semibold uppercase tracking-wide text-brand-textMuted"
-        >
-          Business Name{" "}
-          <span className="text-brand-textMuted/70 normal-case">
-            (optional)
-          </span>
-        </label>
-        <input
-          id="businessName"
-          type="text"
-          value={formState.businessName}
-          onChange={(event) =>
-            onFieldChange("businessName", event.target.value)
-          }
-          placeholder="Lagos Ventures Ltd"
-          autoComplete="organization"
-          className="mt-1.5 block w-full rounded-lg border border-brand-border bg-white px-3 py-2.5 text-sm text-brand-text focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/20"
-        />
-        <p className="mt-2 text-xs text-brand-textMuted">
-          Appears on invoices and receipts sent to customers.
-        </p>
-      </div>
-
-      <div>
-        <label
           htmlFor="bankName"
           className="block text-xs font-semibold uppercase tracking-wide text-brand-textMuted"
         >

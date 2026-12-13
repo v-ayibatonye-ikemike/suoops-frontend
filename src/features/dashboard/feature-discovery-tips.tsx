@@ -38,7 +38,7 @@ export const FEATURE_TIPS: FeatureTip[] = [
     title: "Sell from your own online storefront",
     description:
       "Add products or services, publish your shop, and share one link anywhere you sell.",
-    action: { label: "Set up Storefront", href: "/dashboard/settings#storefront" },
+    action: { label: "Set up Storefront", href: "/dashboard/storefront" },
   },
   {
     id: "buyer-protection-delivery",

@@ -10,6 +10,9 @@ export interface TaxProfileUpdateRequest {
   tin?: string;
   vat_registration_number?: string;
   vat_registered?: boolean;
+  business_type?: string;
+  vat_apply_to?: string;
+  withholding_vat_applies?: boolean;
 }
 
 export interface TaxProfileUpdateResponse {
@@ -28,10 +31,12 @@ export function useUpdateTaxProfile() {
     mutationFn: updateTaxProfile,
     onSuccess: () => {
       // Invalidate related cached tax data for fresh re-fetch
-      qc.invalidateQueries({ queryKey: TAX_QUERY_KEYS.profile });
+      qc.invalidateQueries({ queryKey: ["taxReport"] });
+      qc.invalidateQueries({ queryKey: ["business-snapshot"] });
       qc.invalidateQueries({ queryKey: TAX_QUERY_KEYS.compliance });
       qc.invalidateQueries({ queryKey: TAX_QUERY_KEYS.smallBusiness });
       qc.invalidateQueries({ queryKey: TAX_QUERY_KEYS.vat });
+      return qc.invalidateQueries({ queryKey: TAX_QUERY_KEYS.profile });
     },
   });
 }

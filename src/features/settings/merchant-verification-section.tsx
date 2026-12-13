@@ -8,11 +8,15 @@ import {
   startMerchantIdentity, verifyMerchantCAC,
 } from "@/api/merchant-verification";
 
+function customerCopy(text: string) {
+  return text.replace(/fastcac/gi, "CAC").replace(/ninja/gi, "identity verification");
+}
+
 function message(error: unknown): string {
   const response = error as { response?: { data?: { detail?: unknown; error?: { message?: string } } } };
   const data = response?.response?.data;
-  return typeof data?.detail === "string" ? data.detail
-    : data?.error?.message || "Verification could not be confirmed. Refresh the status before trying again.";
+  return customerCopy(typeof data?.detail === "string" ? data.detail
+    : data?.error?.message || "Verification could not be confirmed. Refresh the status before trying again.");
 }
 
 function naira(kobo: number): string {
@@ -21,7 +25,6 @@ function naira(kobo: number): string {
 
 export function MerchantVerificationSection() {
   const cache = useQueryClient();
-  const [consent, setConsent] = useState(false);
   const [rc, setRc] = useState("");
   const [first, setFirst] = useState("");
   const [last, setLast] = useState("");
@@ -33,7 +36,7 @@ export function MerchantVerificationSection() {
   const invalidate = () => { void cache.invalidateQueries(); };
   const cac = useMutation({
     mutationFn: () => {
-      if (!status.data || !consent) throw new Error("Review the current fee and consent before verification.");
+      if (!status.data?.cac_available) throw new Error("Registration checks are unavailable.");
       return verifyMerchantCAC({
         rc_number: rc.trim(), consent: true, expected_fee_kobo: status.data.cac_fee_kobo,
       });
@@ -48,7 +51,7 @@ export function MerchantVerificationSection() {
   });
   const identity = useMutation({
     mutationFn: () => {
-      if (!status.data || !consent) throw new Error("Review the current fee and consent before verification.");
+      if (!status.data?.available) throw new Error("Identity checks are unavailable.");
       const requestReference = reference && status.data.reference !== reference ? reference : crypto.randomUUID();
       setReference(requestReference);
       return startMerchantIdentity({
@@ -74,94 +77,90 @@ export function MerchantVerificationSection() {
   const data = status.data;
   const mismatch = data?.cac_mismatch || (data?.business_verified && !data.business_matches);
   const unfinished = data && ["initializing", "pending", "review"].includes(data.status);
-  const button = "rounded-lg border border-brand-border px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50";
+  const button = "min-h-12 rounded-xl border border-brand-border px-4 py-3 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50";
+  const primary = `${button} w-full border-0 bg-brand-evergreen text-white sm:w-fit`;
+  const field = "mt-1 block min-h-12 w-full rounded-xl border border-brand-border px-3 text-base";
 
   return (
-    <section id="merchant-verification" className="space-y-3 rounded-xl border border-brand-border bg-white p-4">
-      <h3 className="text-sm font-semibold text-brand-text">Business and identity verification</h3>
-      <p className="text-xs text-brand-textMuted">
-        Required before a business can unlock foreign-card payments. Local bank-transfer payments do not
-        require this extra setup. Crypto is not available yet and needs separate provider approval.
-      </p>
+    <section id="merchant-verification" className="space-y-4 break-words rounded-2xl border border-brand-border bg-white p-4 text-sm leading-relaxed sm:p-6">
       {status.isLoading && <p role="status">Loading verification status...</p>}
       {status.isError && <p role="alert">
         Could not load verification availability or fees.
         <button type="button" className={button} onClick={() => { void status.refetch(); }}>Retry</button>
       </p>}
       {data && <>
-        <div className="rounded-lg bg-slate-50 p-3 text-sm">
-          <p className="font-semibold">{data.tier === "identity" ? "Identity Verified" : data.tier === "business" ? "Business Verified" : "Basic"}</p>
+        <div className="space-y-2 rounded-xl bg-brand-evergreen p-5 text-white">
+          <p className="text-xs font-medium uppercase tracking-widest">Account level</p>
+          <h3 className="text-2xl font-semibold">{data.tier === "identity" ? "Identity Verified" : data.tier === "business" ? "Business Verified" : "Basic"}</h3>
           <p>Online collections: {data.order_limit_naira != null && data.held_limit_naira != null
             ? `${naira(data.order_limit_naira * 100)} per order · ${naira(data.held_limit_naira * 100)} held at once`
             : "Subject to provider and risk limits"}</p>
-          <p>Registration name: {data.profile_name || "Not set"}</p>
-          <p>Business profile: {data.profile_business || "Not set"}</p>
-          <p className="text-xs">Your legal first and last names must match your registration name in order.
-            Tax ID is optional and managed in Tax Settings.</p>
+        </div>
+        <div className="space-y-2">
           {mismatch && <p role="alert" className="text-amber-800">
-            Your business profile must match the CAC name. Correct your profile or registration before starting identity verification.
+            Your business profile must match the CAC name. <a className="font-semibold underline" href="#business-profile">Correct your business name</a> or enter the correct registration number.
           </p>}
           {data.eligible && <p className="text-emerald-800">Verified Business badge active on your storefront.</p>}
-          {!data.eligible && <p>Only approved businesses qualify for marketplace discovery, shopping recommendations and a storefront badge.</p>}
           {data.tier === "identity" && <p>Adding a CAC registration will reset your limits to Basic until a new paid identity check and business review are approved.</p>}
         </div>
         <p role="status" className="text-sm">
-          {data.eligible ? "Merchant verification approved. Payment-provider rollout controls still apply."
+          {data.eligible ? "Merchant verification approved."
             : data.tier === "identity" ? "Personal identity and payout account approved."
             : data.status === "approved" ? "Your details or verification validity changed. Verification is required again."
+            : data.status === "review" ? "Application under review"
+            : data.status === "pending" ? "Identity check in progress"
+            : data.status === "not_started" ? "Local bank transfers do not require these checks."
             : `Verification status: ${data.status.replaceAll("_", " ")}.`}
         </p>
-        <p className="text-xs text-brand-textMuted">{data.message}</p>
-        <p className="text-xs">
+        {data.status !== "not_started" && data.message && <p className="text-brand-textMuted">{customerCopy(data.message)}</p>}
+        {(data.reserved_kobo > 0 || data.charged_kobo > 0) && <p className="text-sm">
           Fee reserved: {naira(data.reserved_kobo)}. Fee charged for this identity attempt: {naira(data.charged_kobo)}.
-        </p>
+        </p>}
         {data.business_verified && !mismatch
           ? <p className="text-sm">CAC registration confirmed: {data.registered_name}.</p>
-          : !unfinished && <div className="flex flex-wrap items-end gap-2">
+          : !unfinished && <div className="grid gap-3 border-t pt-4">
+            <h3 className="text-lg font-semibold">Business registration</h3>
+            <p>{data.profile_business || "Add your business name first."} <a href="#business-profile" className="font-medium underline">Edit business name</a></p>
+            {data.tier === "basic" && <p>Registering a business? Check CAC first to avoid paying for identity twice. Individuals can skip this step.</p>}
             <label className="text-sm">CAC registration number
               <input aria-label="CAC registration number" value={rc} maxLength={20}
                 onChange={(event) => setRc(event.target.value)} placeholder="RC1234567 or BN1234567"
-                className="ml-2 rounded border p-2" />
+                className={field} />
             </label>
-            <button type="button" className={button} disabled={!consent || !rc.trim() || !data.profile_business?.trim() || !data.cac_available || busy}
+            <p>By selecting Verify business, you confirm you represent this business and authorize the wallet fee only for an exact match, including legal suffixes. This does not verify ownership or VAT status.</p>
+            {!data.cac_available && <p role="status">Registration checks are temporarily unavailable.</p>}
+            <button type="button" className={primary} disabled={!rc.trim() || !data.profile_business?.trim() || !data.cac_available || busy}
               onClick={() => cac.mutate()}>Verify business - {naira(data.cac_fee_kobo)}</button>
-            <p className="w-full text-xs">Charged only for an exact CAC registration match. Your saved business name must match the full CAC name, including suffixes. This does not verify ownership or VAT status.</p>
           </div>}
         {data.tier === "basic" && !unfinished && data.available && <>
-          {!data.business_verified && !mismatch && <p className="text-sm">
-            No CAC? Verify your identity with a bank account in your own name. For business approval, complete CAC first to avoid a second identity fee.
-          </p>}
-          <div className="flex flex-wrap gap-3">
+          <h3 className="border-t pt-4 text-lg font-semibold">Verify your identity</h3>
+          <p>Enter your legal names in the order shown on your <a className="underline" href="#profile">profile</a>: {data.profile_name || "Name not set"}.</p>
+          {!data.business_verified && <p>Use a <a className="underline" href="#bank">bank account</a> in your own name for personal verification.</p>}
+          <div className="grid gap-3 sm:grid-cols-2">
             <label className="text-sm">Legal first name
               <input aria-label="Legal first name" value={first} maxLength={100} autoComplete="given-name"
-                onChange={(event) => setFirst(event.target.value)} className="ml-2 rounded border p-2" />
+                onChange={(event) => setFirst(event.target.value)} className={field} />
             </label>
             <label className="text-sm">Legal last name
               <input aria-label="Legal last name" value={last} maxLength={100} autoComplete="family-name"
-                onChange={(event) => setLast(event.target.value)} className="ml-2 rounded border p-2" />
+                onChange={(event) => setLast(event.target.value)} className={field} />
             </label>
           </div>
-          <p className="text-xs">
-            Reserve {naira(data.identity_fee_kobo)} for the NIN, face and liveness check.
+          <p>
+            Starting authorizes a {naira(data.identity_fee_kobo)} wallet reservation for your NIN, face and liveness check.
             It is charged once you submit your ID, including no-match results.
-            Unused cancelled links release the reservation. Enter your NIN only on the provider&apos;s secure page.
-            We review payout ownership and, for registered businesses, authority and beneficial ownership.
+            Cancel an unused link to release the reservation.
           </p>
-          <button type="button" className={button}
-            disabled={!consent || mismatch || !data.profile_name || !first.trim() || !last.trim() || busy}
+          <button type="button" className={primary}
+            disabled={mismatch || !data.profile_name || !first.trim() || !last.trim() || busy}
             onClick={() => identity.mutate()}>Start identity check - {naira(data.identity_fee_kobo)}</button>
         </>}
         {!data.available && <p className="text-sm text-amber-700">
-          Identity checks are awaiting provider activation. No identity fee will be reserved or charged.
+          Identity checks are temporarily unavailable. No identity fee will be reserved or charged.
         </p>}
-        {!data.eligible && <label className="flex items-start gap-2 text-xs">
-          <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} />
-          I act for myself or am authorised to represent this business. I consent to the displayed fee for the check I select:
-          FastCAC registration or Ninja identity and liveness verification.
-        </label>}
-        {data.verification_url && <a className="inline-block text-sm font-medium underline"
-          href={data.verification_url} target="_blank" rel="noopener noreferrer">Continue identity check on Ninja</a>}
-        {data.status !== "not_started" && <div className="flex gap-2">
+        {data.verification_url && <a className={`${primary} block text-center`}
+          href={data.verification_url} target="_blank" rel="noopener noreferrer">Continue identity check</a>}
+        {data.status !== "not_started" && <div className="flex flex-wrap gap-2">
           <button type="button" className={button} disabled={busy} onClick={() => refresh.mutate()}>Refresh verification status</button>
           {["pending", "initializing"].includes(data.status) && <button type="button" className={button}
             disabled={busy} onClick={() => cancel.mutate()}>Cancel unfinished identity link</button>}
@@ -169,8 +168,11 @@ export function MerchantVerificationSection() {
         {data.status === "review" && !data.business_verified && <p className="text-xs">SuoOps must review your identity and personal payout account.</p>}
         {data.status === "review" && data.business_verified && <p className="text-xs">
           SuoOps must confirm your authority to represent the registered business and the ownership of
-          its payout account before approving card access. A registry match alone is not approval.
+          its payout account before approval. A registry match alone is not approval.
         </p>}
+        <details className="border-t"><summary className="cursor-pointer py-3 font-medium">How verification works</summary>
+          Enter your NIN only on the secure verification page. We review payout ownership and, for businesses, authority and beneficial ownership. Business approval unlocks marketplace discovery and a storefront badge. Tax ID is optional in <a href="/dashboard/tax/profile" className="underline">Tax profile</a>.
+        </details>
       </>}
     </section>
   );

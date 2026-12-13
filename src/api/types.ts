@@ -52,6 +52,7 @@ export interface components {
     };
     InvoiceOut: {
       invoice_id: string;
+      channel?: string | null;
       amount: string;
       currency?: string;
       status: string;

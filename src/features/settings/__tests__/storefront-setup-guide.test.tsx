@@ -50,7 +50,7 @@ describe("getStorefrontSetupCompletion", () => {
       />,
     );
 
-    expect(screen.getByRole("link", { name: /upload business logo/i })).toHaveAttribute("href", "#logo");
+    expect(screen.getByRole("link", { name: /upload business logo/i })).toHaveAttribute("href", "/dashboard/settings#logo");
     expect(screen.getByRole("link", { name: /complete store details/i })).toHaveAttribute(
       "href",
       "#storefront-details",

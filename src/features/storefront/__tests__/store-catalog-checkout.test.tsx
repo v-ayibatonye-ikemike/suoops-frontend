@@ -77,6 +77,24 @@ async function fetchQuote() {
 }
 
 describe("StoreCatalog checkout quotes", () => {
+  it("opens item details and adds only on explicit action, showing subtotal before delivery", () => {
+    render(<StoreCatalog slug="demo" storeName="Demo" products={[product]} onlinePaymentsEnabled />);
+    fireEvent.click(screen.getByRole("button", { name: "View details for Soap" }));
+    const sheet = screen.getByRole("dialog", { name: "Soap" });
+    expect(within(sheet).getByText("In stock")).toBeVisible();
+    fireEvent.click(within(sheet).getByRole("button", { name: "Add to cart" }));
+    fireEvent.click(screen.getByRole("button", { name: /subtotal.*Checkout/ }));
+    expect(screen.getByText(/Delivery is not included yet/)).toBeVisible();
+    expect(screen.getByRole("button", { name: /^Pay/ })).toBeDisabled();
+  });
+
+  it("never offers a cart action for sold-out products", () => {
+    render(<StoreCatalog slug="demo" storeName="Demo" products={[{ ...product, in_stock: false }]} onlinePaymentsEnabled />);
+    fireEvent.click(screen.getByRole("button", { name: "View details for Soap" }));
+    const sheet = screen.getByRole("dialog", { name: "Soap" });
+    expect(within(sheet).queryByRole("button", { name: "Add to cart" })).toBeNull();
+    expect(within(sheet).getByRole("button", { name: /Notify me/ })).toBeVisible();
+  });
   it("only shows the assistant for verified merchants, independently of local payments", () => {
     const props = { slug: "test", storeName: "Test", products: [product], onlinePaymentsEnabled: true };
     const { rerender } = render(<StoreCatalog {...props} />);
