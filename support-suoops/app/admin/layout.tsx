@@ -157,6 +157,7 @@ const navItems = [
   { href: "/admin/storefronts", label: "Storefronts", icon: Store },
   { href: "/admin/fraud", label: "Trust & Safety", icon: ShieldAlert },
   { href: "/admin/payment-reviews", label: "Payment Reviews", icon: ShieldAlert },
+  { href: "/admin/payment-infrastructure", label: "Payment Infrastructure", icon: ShieldAlert },
   { href: "/admin/merchant-verifications", label: "Merchant Verification", icon: ShieldAlert },
   { href: "/admin/disputes", label: "Disputes", icon: Scale },
   { href: "/admin/ai-governance", label: "AI Governance", icon: BrainCircuit },
@@ -208,6 +209,7 @@ function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) 
           {/* Navigation */}
           <nav className="flex-1 px-3 py-4 space-y-1">
             {navItems.map((item) => {
+              if (item.href === "/admin/payment-infrastructure" && !user?.is_super_admin) return null;
               const isActive = pathname === item.href || 
                 (item.href !== "/admin" && pathname.startsWith(item.href));
               return (
