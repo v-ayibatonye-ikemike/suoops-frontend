@@ -11,6 +11,7 @@ type InvoicePublic = components["schemas"]["InvoicePublicOut"] & {
   pdf_url?: string | null;
   receipt_pdf_url?: string | null;
   online_payments_enabled?: boolean;
+  usd_ngn_checkout_available?: boolean;
   online_only?: boolean;
 };
 
@@ -95,6 +96,9 @@ export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl }: Props) 
     }
   }, [invoiceId]);
 
+  const [ngnQuote, setNgnQuote] = useState<{
+    ngn_kobo: number; rate: string; expires_at: number; quote_token?: string; resume: boolean;
+  } | null>(null);
   const isPaid = invoice.status === "paid";
   const isAwaiting = invoice.status === "awaiting_confirmation";
   const isClosed = invoice.status === "cancelled";
@@ -147,8 +151,29 @@ export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl }: Props) 
     }
   }, [apiBaseUrl, invoiceId, isAwaiting, isClosed, isPaid, isSubmitting]);
 
+  const loadNgnQuote = useCallback(async () => {
+    setPayLoading(true);
+    setError(null);
+    setNgnQuote(null);
+    try {
+      const response = await fetch(`${apiBaseUrl}/public/invoices/${invoiceId}/ngn-quote`, { cache: "no-store" });
+      if (!response.ok) throw new Error("Unable to get an NGN quote. Please try again later.");
+      setNgnQuote(await response.json());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to get a quote.");
+    } finally {
+      setPayLoading(false);
+    }
+  }, [apiBaseUrl, invoiceId]);
+
   const handlePayNow = useCallback(async () => {
     if (payLoading || isPaid || isClosed) return;
+    if (cur === "USD" && !ngnQuote) return;
+    if (ngnQuote && !ngnQuote.resume && Date.now() >= ngnQuote.expires_at * 1000) {
+      setNgnQuote(null);
+      setError("This quote expired. Get a new quote before paying.");
+      return;
+    }
     setPayLoading(true);
     setError(null);
     try {
@@ -158,10 +183,13 @@ export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl }: Props) 
           method: "POST",
           headers: { "Content-Type": "application/json" },
           cache: "no-store",
+          ...(ngnQuote ? { body: JSON.stringify({ quote_token: ngnQuote.quote_token }) } : {}),
         },
       );
       if (!response.ok) {
-        throw new Error("Unable to start payment. Please try again.");
+        if (ngnQuote) setNgnQuote(null);
+        const failure = await response.json().catch(() => null);
+        throw new Error(typeof failure?.detail === "string" ? failure.detail : "Unable to start payment. Please try again.");
       }
       const data = (await response.json()) as { authorization_url?: string };
       if (data.authorization_url) {
@@ -173,7 +201,7 @@ export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl }: Props) 
       setError(err instanceof Error ? err.message : "Something went wrong.");
       setPayLoading(false);
     }
-  }, [apiBaseUrl, invoiceId, isClosed, isPaid, payLoading]);
+  }, [apiBaseUrl, cur, invoiceId, isClosed, isPaid, ngnQuote, payLoading]);
 
   // A paid invoice may still need escrow activation after a partial webhook.
   // The backend verifies on the original collecting provider.
@@ -565,7 +593,32 @@ export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl }: Props) 
             <div className="px-6 py-6">
               {!isPaid && !isClosed && (
                 <>
-                  {/* Pay Now — online payment via the business's Paystack subaccount */}
+                  {invoice.usd_ngn_checkout_available && !isAwaiting && (
+                    <div className="mb-5 space-y-3">
+                      {ngnQuote && (
+                        <div className="rounded-xl bg-slate-50 p-4 text-sm text-slate-700">
+                          <p>Invoice total: {formatCurrency(invoice.amount, "USD")} USD</p>
+                          <p>Reference rate: ₦{ngnQuote.rate} per $1 USD</p>
+                          <p>{ngnQuote.resume
+                            ? "Continuing your existing Paystack checkout at the locked amount."
+                            : `Quote expires at ${new Date(ngnQuote.expires_at * 1000).toLocaleTimeString()}.`}</p>
+                          <p>Paystack charges NGN. Your card issuer may apply its own conversion rate and fees.</p>
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        disabled={payLoading}
+                        onClick={ngnQuote ? handlePayNow : loadNgnQuote}
+                        className="w-full rounded-xl bg-brand-jade py-4 font-semibold text-white disabled:opacity-60"
+                      >
+                        {payLoading ? "Please wait…" : ngnQuote
+                          ? `${ngnQuote.resume ? "Continue paying" : "Pay"} ${formatCurrency(
+                            (ngnQuote.ngn_kobo / 100).toFixed(2), "NGN",
+                          )} via Paystack`
+                          : "Get an NGN payment quote"}
+                      </button>
+                    </div>
+                  )}
                   {invoice.online_payments_enabled && !isAwaiting && (
                     <div className="mb-5">
                       <button

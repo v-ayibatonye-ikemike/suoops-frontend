@@ -79,6 +79,29 @@ describe("Payment return recovery", () => {
     expect(screen.getByRole("button", { name: /sent the transfer/ })).toBeInTheDocument();
   });
 
+  it("shows a USD invoice with an explicit NGN charge before starting Paystack", async () => {
+    window.history.replaceState({}, "", "/pay/INV-1");
+    const fetchMock = vi.fn().mockResolvedValueOnce(json({
+      ngn_kobo: 15000000, rate: "1500", expires_at: Math.floor(Date.now() / 1000) + 60,
+      quote_token: "quoted-amount", resume: false,
+    })).mockResolvedValueOnce(json({ detail: "Refresh quote" }, 409));
+    vi.stubGlobal("fetch", fetchMock);
+    render(<InvoiceClient initialInvoice={{
+      ...invoice, status: "pending", currency: "USD", amount: "100", online_only: true,
+      usd_ngn_checkout_available: true,
+    }} invoiceId="INV-1" apiBaseUrl="http://api.test" />);
+
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Get an NGN payment quote" })));
+    expect(screen.getByText("Invoice total: $100.00 USD")).toBeVisible();
+    expect(screen.getByText(/Quote expires at/)).toBeVisible();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: /Pay .*150,000.* via Paystack/ })));
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      "http://api.test/public/invoices/INV-1/pay",
+      expect.objectContaining({ method: "POST", body: JSON.stringify({ quote_token: "quoted-amount" }) }),
+    );
+  });
+
   it("does not advertise cards or offline transfer for protected online-only orders", () => {
     window.history.replaceState({}, "", "/pay/INV-1");
     render(<InvoiceClient initialInvoice={{
