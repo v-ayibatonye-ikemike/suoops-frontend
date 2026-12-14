@@ -11,6 +11,11 @@ Use **Review merchant submissions** for existing applications. Quality scores an
 sales are not search requirements. The corporate transfer test UI is retired;
 payment reviews and merchant verification remain separate admin tools.
 
+Provider review is not identity approval. Resolve it before reviewing business
+authority. Require a matching corporate account for companies. For a BN using
+a personal account, explicitly confirm sole ownership from official records
+and retain the evidence ticket. Changed payout details require resubmission.
+
 ## Customer experience
 
 The home page searches reviewed task-based guidance in `app/help-topics.ts`,

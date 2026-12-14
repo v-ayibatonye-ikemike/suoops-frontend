@@ -133,6 +133,28 @@ describe("Paid merchant verification", () => {
     expect(screen.queryByText(/Merchant verification approved/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Start identity/ })).not.toBeInTheDocument();
   });
+  it("refreshes an existing attempt once and explains the provider review", async () => {
+    Object.assign(current, { status: "pending", reference: "existing", reserved_kobo: 30000 });
+    vi.mocked(apiClient.post).mockImplementation(async () => {
+      Object.assign(current, { status: "review", provider_review: true, reserved_kobo: 0, charged_kobo: 30000 });
+      return { data: { ...current } };
+    });
+    setup();
+    expect(await screen.findByText(/Your submission is complete/)).toBeVisible();
+    expect(apiClient.post).toHaveBeenCalledWith("/merchant-verification/refresh");
+    expect(apiClient.post).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button", { name: /Start identity|Cancel unfinished/ })).toBeNull();
+  });
+  it("submits existing identity for business review without another paid start", async () => {
+    Object.assign(current, { status: "approved", reference: "existing", identity_on_file: true,
+      business_payout_pending: true, can_resubmit_business: true, bank_linked: true, business_bank_matches: true });
+    setup();
+    expect(await screen.findByText(/No new identity fee/)).toBeVisible();
+    expect(screen.queryByRole("button", { name: /Start identity/ })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: /Submit for business review/ }));
+    await waitFor(() => expect(apiClient.post).toHaveBeenCalledWith("/merchant-verification/business-review",
+      { reference: "existing", consent: true }));
+  });
   it("shows failed fee-loading explicitly and never guesses a price", async () => {
     vi.mocked(apiClient.get).mockRejectedValue(new Error("Offline"));
     setup();

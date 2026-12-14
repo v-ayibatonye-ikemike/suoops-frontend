@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Mail } from "lucide-react";
 import { RetentionPreferences } from "@/features/settings/retention-preferences";
 import { useLogout } from "@/features/auth/use-auth-session";
-import { getMerchantVerification } from "@/api/merchant-verification";
+import { getMerchantVerification, verificationSummary } from "@/api/merchant-verification";
 import { apiClient } from "@/api/client";
 import type { components } from "@/api/types";
 import { BankDetailsForm } from "@/features/settings/bank-details-form";
@@ -26,7 +26,6 @@ export default function SettingsPage() {
   const verification = useQuery({
     queryKey: ["merchantVerification"], queryFn: getMerchantVerification, retry: false,
   });
-  const level = verification.data?.tier;
   const queryClient = useQueryClient();
   const account = useQuery({
     queryKey: ["currentUser"],
@@ -104,10 +103,7 @@ export default function SettingsPage() {
       whatsapp: user && connection,
       billing: "Invoice wallet & payment history",
       bank: "Invoice details & payouts",
-      verification: verification.data?.cac_mismatch ? "Correct business name" :
-        verification.data?.status === "review" ? "Under review" :
-        level === "business" ? "Business verified" : level === "identity" ? "Identity verified" :
-        level === "basic" ? "Basic" : "View checks & limits",
+      verification: verification.data ? verificationSummary(verification.data) : "View checks & limits",
     }}>
       {screen}
     </SettingsNavigation>
