@@ -83,6 +83,7 @@ describe("Payment return recovery", () => {
     window.history.replaceState({}, "", "/pay/INV-1");
     const fetchMock = vi.fn().mockResolvedValueOnce(json({
       ngn_kobo: 15000000, rate: "1500", expires_at: Math.floor(Date.now() / 1000) + 60,
+      rate_source: "CBN NFEM weighted average", rate_date: "2026-12-14",
       quote_token: "quoted-amount", resume: false,
     })).mockResolvedValueOnce(json({ detail: "Refresh quote" }, 409));
     vi.stubGlobal("fetch", fetchMock);
@@ -93,6 +94,7 @@ describe("Payment return recovery", () => {
 
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Get an NGN payment quote" })));
     expect(screen.getByText("Invoice total: $100.00 USD")).toBeVisible();
+    expect(screen.getByText(/Source: CBN NFEM weighted average.*Rate date: 2026-12-14/)).toBeVisible();
     expect(screen.getByText(/Quote expires at/)).toBeVisible();
     expect(fetchMock).toHaveBeenCalledTimes(1);
     await act(async () => fireEvent.click(screen.getByRole("button", { name: /Pay .*150,000.* via Paystack/ })));
