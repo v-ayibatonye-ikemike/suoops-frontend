@@ -14,17 +14,27 @@ interface Verification {
   business_rc: string;
   provider_id: string | null;
   identity_verified_at: string | null;
+  identity_expires_at?: string | null;
+  cac_checked_at?: string | null;
+  sole_proprietor_evidence_required?: boolean;
   provider_status?: string | null;
   provider_review?: boolean;
   bank_changed?: boolean;
   reserved_kobo: number;
 }
 interface Evidence {
-  active: boolean; authority: boolean; owners: boolean; bank: boolean; sole: boolean; noCharge: boolean; reference: string;
+  active: boolean; authority: boolean; owners: boolean; sole: boolean; noCharge: boolean; reference: string;
 }
-const emptyEvidence: Evidence = { active: false, authority: false, owners: false, bank: false, sole: false, noCharge: false, reference: "" };
+const emptyEvidence: Evidence = { active: false, authority: false, owners: false, sole: false, noCharge: false, reference: "" };
+function identityCurrent(row: Verification) {
+  return Boolean(row.identity_verified_at && row.identity_expires_at
+    && Date.parse(row.identity_expires_at) > Date.now() && !row.provider_review);
+}
 function confirmed(row: Verification, proof: Evidence) {
-  return !row.bank_changed && !row.provider_review && proof.bank && (!row.business_rc || (proof.active && proof.authority && proof.owners));
+  return row.status === "review" && identityCurrent(row) && !row.bank_changed && !row.reserved_kobo
+    && typeof row.sole_proprietor_evidence_required === "boolean"
+    && (!row.sole_proprietor_evidence_required || proof.sole)
+    && (!row.business_rc || (proof.active && proof.authority && proof.owners));
 }
 
 async function requireSuccess(response: Response) {
@@ -76,7 +86,7 @@ export default function MerchantVerificationsPage() {
       return;
     }
     if (action === "approve" && !confirmed(row, proof)) {
-      setError("Confirm payout ownership and all applicable business checks before approving.");
+      setError("Resolve the outstanding identity, business evidence or payout issues before approving.");
       return;
     }
     if (action === "release" && !proof.noCharge) {
@@ -97,9 +107,9 @@ export default function MerchantVerificationsPage() {
             provider_no_charge_confirmed: true, evidence_reference: proof.reference.trim(),
           } : {
             approve: action === "approve", business_active_confirmed: proof.active,
-            business_authority_confirmed: proof.authority, bank_ownership_confirmed: proof.bank,
+            business_authority_confirmed: proof.authority,
             ownership_structure_confirmed: proof.owners,
-            sole_proprietor_confirmed: row.business_rc.startsWith("BN") && proof.sole,
+            sole_proprietor_confirmed: row.sole_proprietor_evidence_required === true && proof.sole,
             evidence_reference: proof.reference.trim(),
           }),
         },
@@ -123,9 +133,8 @@ export default function MerchantVerificationsPage() {
     <header>
       <h1 className="text-2xl font-bold">Merchant Verification</h1>
       <p className="mt-2 text-sm text-slate-600">
-        A CAC record is not proof of ownership. Confirm current active registration, the verified person&apos;s
-        authority using official officer/authorisation evidence, and payout ownership. Store an evidence-ticket
-        reference, not NIN/BVN numbers or biometric images. Missing live biometrics cannot be overridden.
+        Review only what the providers haven&apos;t established. SuoOps rechecks Ninja identity and Paystack
+        account-name matching on approval. Record evidence references only, not ID numbers or biometric images.
       </p>
     </header>
     <div className="flex items-center gap-3">
@@ -148,11 +157,28 @@ export default function MerchantVerificationsPage() {
       return <section key={row.id} className="space-y-3 rounded-lg border bg-white p-4">
         <h2 className="font-semibold">{row.business_rc ? `${row.business_name} - ${row.business_rc}` : "Personal identity only"}</h2>
         <p>Merchant {row.user_id} | {row.legal_names.join(" ")} | {row.status}</p>
-        <p className="text-sm">Provider reference: {row.provider_id ?? "Unconfirmed link creation"}</p>
         {row.provider_review && <p className="text-amber-900">Provider review required. Resolve the identity result before approving this merchant.</p>}
         {row.bank_changed && <p className="text-amber-900">Registration or payout details changed. Ask the merchant to resubmit for review.</p>}
-        <p className="text-sm">Completed biometric proof: {row.identity_verified_at
-          ? new Date(row.identity_verified_at).toLocaleString() : "Not verified"}</p>
+        <div className="rounded-lg bg-slate-50 p-4">
+          <h3 className="font-semibold">Automated checks</h3>
+          <dl className="mt-2 grid gap-3 text-sm sm:grid-cols-3">
+            <div>
+              <dt className="font-medium">Identity · Ninja</dt>
+              <dd>{identityCurrent(row) ? "Verified" : row.provider_review ? "Provider review required" : "No current biometric proof"}</dd>
+              {row.identity_verified_at && <dd>{new Date(row.identity_verified_at).toLocaleString()}</dd>}
+            </div>
+            {row.business_rc && <div>
+              <dt className="font-medium">Registration · FastCAC</dt>
+              <dd>{row.cac_checked_at ? "Registered name and number matched" : "No matching lookup on file"}</dd>
+              {row.cac_checked_at && <dd>{new Date(row.cac_checked_at).toLocaleString()}</dd>}
+            </div>}
+            <div>
+              <dt className="font-medium">Payout account · Paystack</dt>
+              <dd>{row.bank_changed ? "Changed since submission" : "Account name rechecked on approval"}</dd>
+            </div>
+          </dl>
+          <p className="mt-3 break-all text-xs text-slate-600">Ninja reference: {row.provider_id ?? "Not assigned"}</p>
+        </div>
         <label className="block text-sm">Evidence ticket / provider confirmation reference
           <input value={proof.reference} minLength={10} maxLength={200} className="ml-2 rounded border p-2"
             onChange={(event) => update(row.id, { reference: event.target.value })} />
@@ -169,6 +195,8 @@ export default function MerchantVerificationsPage() {
             Release unconfirmed reservation
           </button>
         </> : <>
+          {row.status === "review" && identityCurrent(row) && !row.bank_changed && (row.business_rc || row.sole_proprietor_evidence_required) && <fieldset className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-4">
+          <legend className="px-1 font-semibold">Evidence still needed</legend>
           {row.business_rc && <>
           <label className="block text-sm"><input type="checkbox" checked={proof.active}
             onChange={(event) => update(row.id, { active: event.target.checked })} /> Current CAC registration is active.</label>
@@ -177,15 +205,14 @@ export default function MerchantVerificationsPage() {
           <label className="block text-sm"><input type="checkbox" checked={proof.owners}
             onChange={(event) => update(row.id, { owners: event.target.checked })} /> Current official records confirm directors and beneficial owners or sole proprietor. Evidence is in the referenced ticket.</label>
           </>}
-          <label className="block text-sm"><input type="checkbox" checked={proof.bank}
-            onChange={(event) => update(row.id, { bank: event.target.checked })} /> Payout account belongs to {row.business_rc ? (row.business_rc.startsWith("BN") ? "the business or its sole proprietor" : "the registered company") : "the verified individual"}.</label>
-          {row.business_rc.startsWith("BN") && <label className="block text-sm"><input type="checkbox" checked={proof.sole}
+          {row.sole_proprietor_evidence_required && <label className="block text-sm"><input type="checkbox" checked={proof.sole}
             onChange={event => update(row.id, { sole: event.target.checked })} /> For a personal bank account only: official records confirm the verified individual is the sole proprietor, not a partner.</label>}
+          </fieldset>}
           <div className="flex gap-3">
-            <button disabled={saving !== null || !valid || !row.identity_verified_at || !confirmed(row, proof)}
-              onClick={() => { void decide(row, "approve"); }} className="rounded bg-emerald-700 px-3 py-2 text-white">Approve merchant</button>
-            <button disabled={saving !== null || !valid} onClick={() => { void decide(row, "reject"); }}
-              className="rounded border border-rose-300 px-3 py-2 text-rose-800">Reject / revoke approval</button>
+            {row.status === "review" && <button disabled={saving !== null || !valid || !confirmed(row, proof)}
+              onClick={() => { void decide(row, "approve"); }} className="rounded bg-emerald-700 px-3 py-2 text-white disabled:opacity-50">Approve merchant</button>}
+            {row.status !== "rejected" && <button disabled={saving !== null || !valid} onClick={() => { void decide(row, "reject"); }}
+              className="rounded border border-rose-300 px-3 py-2 text-rose-800 disabled:opacity-50">{row.status === "approved" ? "Revoke approval" : "Reject attempt"}</button>}
           </div>
         </>}
       </section>;
