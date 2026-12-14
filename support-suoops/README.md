@@ -13,11 +13,10 @@ payment reviews and merchant verification remain separate admin tools.
 
 The merchant verification queue separates **Automated checks** from **Evidence
 still needed**. A provider review is not identity approval. FastCAC's recorded
-name and registration match does not establish current active status or company
-authority. Approval now also requires FastCAC to have reported active status
-within the last 30 days. Ask the merchant to recheck missing or stale results
-from their Verification settings. Review authority and current directors or
-beneficial owners against official evidence. The server rechecks identity and the linked payout name on
+name and registration match is required for standard business approval; no
+registry-status recheck is needed. The match does not establish company
+authority or how long the business has operated. Review authority and current
+directors or beneficial owners against official evidence. The server rechecks identity and the linked payout name on
 approval; don't repeat the bank name match manually. For a BN using a personal
 account, confirm sole ownership from official records. Record the evidence
 ticket reference, not identity numbers or account details. Changed registration

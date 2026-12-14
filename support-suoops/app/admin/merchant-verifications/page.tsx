@@ -16,8 +16,6 @@ interface Verification {
   identity_verified_at: string | null;
   identity_expires_at?: string | null;
   cac_checked_at?: string | null;
-  cac_registry_status?: "active" | "inactive" | "stale" | "missing";
-  cac_status_checked_at?: string | null;
   sole_proprietor_evidence_required?: boolean;
   provider_status?: string | null;
   provider_review?: boolean;
@@ -28,12 +26,6 @@ interface Evidence {
   authority: boolean; owners: boolean; sole: boolean; noCharge: boolean; reference: string;
 }
 const emptyEvidence: Evidence = { authority: false, owners: false, sole: false, noCharge: false, reference: "" };
-const registryLabels = {
-  active: "Active registration confirmed",
-  inactive: "Inactive — approval blocked",
-  stale: "Status expired — merchant must recheck",
-  missing: "No status on file — merchant must recheck",
-};
 function identityCurrent(row: Verification) {
   return Boolean(row.identity_verified_at && row.identity_expires_at
     && Date.parse(row.identity_expires_at) > Date.now() && !row.provider_review);
@@ -42,7 +34,7 @@ function confirmed(row: Verification, proof: Evidence) {
   return row.status === "review" && identityCurrent(row) && !row.bank_changed && !row.reserved_kobo
     && typeof row.sole_proprietor_evidence_required === "boolean"
     && (!row.sole_proprietor_evidence_required || proof.sole)
-    && (!row.business_rc || (row.cac_registry_status === "active" && proof.authority && proof.owners));
+    && (!row.business_rc || (Boolean(row.cac_checked_at) && proof.authority && proof.owners));
 }
 
 async function requireSuccess(response: Response) {
@@ -178,8 +170,7 @@ export default function MerchantVerificationsPage() {
             {row.business_rc && <div>
               <dt className="font-medium">Registration · FastCAC</dt>
               <dd>{row.cac_checked_at ? "Registered name and number matched" : "No matching lookup on file"}</dd>
-              <dd>{registryLabels[row.cac_registry_status ?? "missing"]}</dd>
-              {row.cac_status_checked_at && <dd>Checked {new Date(row.cac_status_checked_at).toLocaleString()}</dd>}
+              {row.cac_checked_at && <dd>Matched {new Date(row.cac_checked_at).toLocaleString()}</dd>}
             </div>}
             <div>
               <dt className="font-medium">Payout account · Paystack</dt>
