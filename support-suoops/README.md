@@ -11,10 +11,15 @@ Use **Review merchant submissions** for existing applications. Quality scores an
 sales are not search requirements. The corporate transfer test UI is retired;
 payment reviews and merchant verification remain separate admin tools.
 
-Provider review is not identity approval. Resolve it before reviewing business
-authority. Require a matching corporate account for companies. For a BN using
-a personal account, explicitly confirm sole ownership from official records
-and retain the evidence ticket. Changed payout details require resubmission.
+The merchant verification queue separates **Automated checks** from **Evidence
+still needed**. A provider review is not identity approval. FastCAC's recorded
+name and registration match does not establish current active status or company
+authority. Review those gaps and current directors/beneficial owners against
+official evidence. The server rechecks identity and the linked payout name on
+approval; don't repeat the bank name match manually. For a BN using a personal
+account, confirm sole ownership from official records. Record the evidence
+ticket reference, not identity numbers or account details. Changed registration
+or payout details require resubmission.
 
 ## Customer experience
 
