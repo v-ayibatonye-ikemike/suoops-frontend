@@ -15,7 +15,7 @@ const settings = "/dashboard/settings#";
 const businessRows: Row[] = [
   ["Business information", settings + "business-profile", Building2],
   ["Logo & branding", settings + "logo", ImageIcon],
-  ["Verification & limits", settings + "verification", BadgeCheck],
+  ["Increase limits & verification", settings + "verification", BadgeCheck],
   ["Bank account", settings + "bank", Landmark],
   ["Payment methods", settings + "online-payments", CreditCard],
   ["Team members", settings + "team", Users],
@@ -83,7 +83,9 @@ export function BusinessHub() {
         </Link>)}
       </section>}
     {data && data.tier !== "business" && <Link className="flex min-h-12 items-center justify-between rounded-xl bg-emerald-50 p-4 text-sm font-medium" href={settings + "verification"}>
-      {data.tier === "identity" ? "Verify a registered business (optional)" : "Explore identity and business verification (optional)"} <ChevronRight aria-hidden className="h-4 w-4" />
+      {data.tier === "identity" ? "Verify a registered business (optional)" : data.provider_review
+        ? "Identity submitted · Review required" : data.business_payout_pending
+          ? "Complete business verification for payouts" : "Explore identity and business verification (optional)"} <ChevronRight aria-hidden className="h-4 w-4" />
     </Link>}
     <h2 className="text-lg font-semibold">Manage business</h2>
     <Menu rows={businessRows} />

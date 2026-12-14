@@ -24,7 +24,7 @@ const groups = [
   { title: "Payments", items: [
     { id: "bank", label: "Bank account", icon: Landmark },
     { id: "online-payments", label: "Online payments", icon: CreditCard },
-    { id: "verification", label: "Identity & business verification", icon: BadgeCheck },
+    { id: "verification", label: "Increase limits & verification", icon: BadgeCheck },
   ] },
   { title: "Privacy & access", items: [
     { id: "privacy", label: "AI & data privacy", icon: ShieldCheck },

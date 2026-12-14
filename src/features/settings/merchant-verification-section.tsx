@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { MerchantBadge } from "@/components/merchant-badge";
 import {
   cancelMerchantIdentity, getMerchantVerification, refreshMerchantIdentity,
-  startMerchantIdentity, verifyMerchantCAC,
+  startMerchantIdentity, submitBusinessReview, verificationSummary, verifyMerchantCAC,
 } from "@/api/merchant-verification";
 
 function customerCopy(text: string) {
@@ -66,18 +66,49 @@ export function MerchantVerificationSection() {
   });
   const refresh = useMutation({
     mutationFn: refreshMerchantIdentity,
-    onSuccess: invalidate,
+    onSuccess: (result) => {
+      cache.setQueryData(["merchantVerification"], result);
+      invalidate();
+    },
     onError: (error) => toast.error(message(error)),
+  });
+  const review = useMutation({
+    mutationFn: submitBusinessReview,
+    onSuccess: () => { toast.success("Business submitted for review."); invalidate(); },
+    onError: (error) => { toast.error(message(error)); invalidate(); },
   });
   const cancel = useMutation({
     mutationFn: cancelMerchantIdentity,
     onSuccess: () => { setReference(null); invalidate(); },
     onError: (error) => toast.error(message(error)),
   });
-  const busy = cac.isPending || identity.isPending || refresh.isPending || cancel.isPending;
+  const busy = cac.isPending || identity.isPending || refresh.isPending || cancel.isPending || review.isPending;
   const data = status.data;
+  const lastSync = useRef<{ reference: string; time: number } | null>(null);
+  const sync = refresh.mutate;
+  const pendingReference = data?.status === "pending" || data?.provider_review ? data.reference : null;
+  useEffect(() => {
+    if (!pendingReference || busy) return;
+    const check = () => {
+      if (document.hidden) return;
+      const last = lastSync.current;
+      if (last?.reference === pendingReference && Date.now() - last.time < 15000) return;
+      lastSync.current = { reference: pendingReference, time: Date.now() };
+      sync();
+    };
+    if (lastSync.current?.reference !== pendingReference) check();
+    window.addEventListener("focus", check);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      window.removeEventListener("focus", check);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [pendingReference, busy, sync]);
   const mismatch = data?.cac_mismatch || (data?.business_verified && !data.business_matches);
-  const unfinished = data && ["initializing", "pending", "review"].includes(data.status);
+  const unfinished = data && (data.reserved_kobo > 0 || data.can_resubmit_business ||
+    ["initializing", "pending"].includes(data.status) || (data.status === "review" && !data.identity_expired));
+  const needsBank = data?.bank_linked === false ||
+    (data?.bank_requirement === "corporate" && !data.business_bank_matches);
   const button = "min-h-12 rounded-xl border border-brand-border px-4 py-3 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50";
   const primary = `${button} w-full border-0 bg-brand-evergreen text-white sm:w-fit`;
   const field = "mt-1 block min-h-12 w-full rounded-xl border border-brand-border px-3 text-base";
@@ -102,17 +133,29 @@ export function MerchantVerificationSection() {
             Your business profile must match the CAC name. <a className="font-semibold underline" href="#business-profile">Correct your business name</a> or enter the correct registration number.
           </p>}
           <MerchantBadge tier={data.tier} />
-          {data.tier === "identity" && <p>Adding a CAC registration will reset your limits to Basic until a new paid identity check and business review are approved.</p>}
+          {data.tier === "identity" && <p>Adding CAC returns your limits to Basic and pauses company payouts until business approval. You can reuse a current identity check.</p>}
         </div>
         <p role="status" className="text-sm">
-          {data.eligible ? "Merchant verification approved."
-            : data.tier === "identity" ? "Personal identity and payout account approved."
-            : data.status === "approved" ? "Your details or verification validity changed. Verification is required again."
-            : data.status === "review" ? "Application under review"
-            : data.status === "pending" ? "Identity check in progress"
-            : data.status === "not_started" ? "Local bank transfers do not require these checks."
-            : `Verification status: ${data.status.replaceAll("_", " ")}.`}
+          {refresh.isPending ? "Checking identity status..." : verificationSummary(data)}
         </p>
+        {refresh.isError && <p role="alert">Showing the last saved status. Refresh again before taking any action.</p>}
+        {data.provider_review && <p>Your submission is complete. The identity provider returned it for review, not approval or rejection. Do not start another check.</p>}
+        {data.last_provider_update && <p>Last provider update: {new Date(data.last_provider_update).toLocaleString("en-NG")} (local time)</p>}
+        {data.business_payout_pending && <div className="space-y-2 rounded-xl bg-amber-50 p-4 text-amber-950">
+          <h3 className="font-semibold">Company payouts paused until business approval</h3>
+          {data.business_bank_matches ? <p>Business account name matches CAC. Ownership still needs review.</p>
+            : data.bank_requirement === "business_or_sole_proprietor"
+              ? <p>Use a business account. Personal accounts require proof that you are the sole proprietor.</p>
+              : <p>Link a corporate account in the registered company name. You can complete owner identity first.</p>}
+          {!data.business_bank_matches && <a href="#bank" className="font-semibold underline">Manage payout account</a>}
+          {data.can_resubmit_business && data.reference && !needsBank && <>
+            <p>By submitting, you authorize SuoOps to review your existing identity, registration and payout account. No new identity fee.</p>
+            <button type="button" disabled={busy} className={primary}
+              onClick={() => data.reference && review.mutate(data.reference)}>Submit for business review</button>
+          </>}
+        </div>}
+        {data.payout_frozen_until && Date.parse(data.payout_frozen_until) > Date.now() &&
+          <p>Separate bank-change hold until {new Date(data.payout_frozen_until).toLocaleString("en-NG")} (local time).</p>}
         {data.status !== "not_started" && data.message && <p className="text-brand-textMuted">{customerCopy(data.message)}</p>}
         {(data.reserved_kobo > 0 || data.charged_kobo > 0) && <p className="text-sm">
           Fee reserved: {naira(data.reserved_kobo)}. Fee charged for this identity attempt: {naira(data.charged_kobo)}.
@@ -122,7 +165,7 @@ export function MerchantVerificationSection() {
           : !unfinished && <div className="grid gap-3 border-t pt-4">
             <h3 className="text-lg font-semibold">Business registration</h3>
             <p>{data.profile_business || "Add your business name first."} <a href="#business-profile" className="font-medium underline">Edit business name</a></p>
-            {data.tier === "basic" && <p>Registering a business? Check CAC first to avoid paying for identity twice. Individuals can skip this step.</p>}
+            {data.tier === "basic" && <p>Individuals can skip registration. Registered businesses need CAC and payout account approval.</p>}
             <label className="text-sm">CAC registration number
               <input aria-label="CAC registration number" value={rc} maxLength={20}
                 onChange={(event) => setRc(event.target.value)} placeholder="RC1234567 or BN1234567"
@@ -160,11 +203,11 @@ export function MerchantVerificationSection() {
         {!data.available && <p className="text-sm text-amber-700">
           Identity checks are temporarily unavailable. No identity fee will be reserved or charged.
         </p>}
-        {data.verification_url && <a className={`${primary} block text-center`}
+        {data.verification_url && !refresh.isError && !refresh.isPending && <a className={`${primary} block text-center`}
           href={data.verification_url} target="_blank" rel="noopener noreferrer">Continue identity check</a>}
         {data.status !== "not_started" && <div className="flex flex-wrap gap-2">
           <button type="button" className={button} disabled={busy} onClick={() => refresh.mutate()}>Refresh verification status</button>
-          {["pending", "initializing"].includes(data.status) && <button type="button" className={button}
+          {!data.charged_kobo && !refresh.isError && ["pending", "initializing"].includes(data.status) && <button type="button" className={button}
             disabled={busy} onClick={() => cancel.mutate()}>Cancel unfinished identity link</button>}
         </div>}
         {data.status === "review" && !data.business_verified && <p className="text-xs">SuoOps must review your identity and personal payout account.</p>}
