@@ -98,6 +98,7 @@ export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl }: Props) 
 
   const [ngnQuote, setNgnQuote] = useState<{
     ngn_kobo: number; rate: string; expires_at: number; quote_token?: string; resume: boolean;
+    rate_source?: string; rate_date?: string;
   } | null>(null);
   const isPaid = invoice.status === "paid";
   const isAwaiting = invoice.status === "awaiting_confirmation";
@@ -599,6 +600,9 @@ export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl }: Props) 
                         <div className="rounded-xl bg-slate-50 p-4 text-sm text-slate-700">
                           <p>Invoice total: {formatCurrency(invoice.amount, "USD")} USD</p>
                           <p>Reference rate: ₦{ngnQuote.rate} per $1 USD</p>
+                          {ngnQuote.rate_source && ngnQuote.rate_date && (
+                            <p>Source: {ngnQuote.rate_source} · Rate date: {ngnQuote.rate_date}</p>
+                          )}
                           <p>{ngnQuote.resume
                             ? "Continuing your existing Paystack checkout at the locked amount."
                             : `Quote expires at ${new Date(ngnQuote.expires_at * 1000).toLocaleTimeString()}.`}</p>
