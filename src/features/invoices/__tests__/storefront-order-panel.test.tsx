@@ -38,6 +38,23 @@ function setup(overrides: Partial<OrderEscrow> = {}) {
 describe("Storefront courier booking", () => {
   beforeEach(() => vi.resetAllMocks());
 
+  it.each([true, false])("shows actual settlement credit and remaining payout, delivery=%s", async requires_delivery => {
+    setup({ requires_delivery, status: "released", held: false, international_fees: {
+      gross_kobo: 500000, processor_kobo: 20000, platform_kobo: 15000, credit_kobo: 10001, net_kobo: 475001,
+    } });
+    fireEvent.click(await screen.findByText(/Settlement receipt/));
+    for (const value of ["₦5,000.00", "−₦200.00", "−₦150.00", "+₦100.01", "₦4,750.01"]) {
+      expect(screen.getByText(value)).toBeVisible();
+    }
+    expect(screen.queryByText(/You get/)).toBeNull();
+  });
+
+  it("keeps domestic payout unchanged without fee metadata", async () => {
+    setup();
+    expect(await screen.findByText("You get ₦4,850.00")).toBeVisible();
+    expect(screen.queryByText(/International card/)).toBeNull();
+  });
+
   it.each(
     ["disputed", "refund_pending", "refunded", "released"].flatMap((status) =>
       [true, false].map((requires_delivery) => ({ status, requires_delivery })),

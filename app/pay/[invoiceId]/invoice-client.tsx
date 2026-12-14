@@ -584,7 +584,7 @@ export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl }: Props) 
                       </p>
                       {invoice.international_cards_available && (
                         <p className="mt-2 text-center text-[11px] text-slate-400">
-                          The business receives naira, less payment-provider fees. Bank settlement is not instant.
+                          For international cards, the business receives naira after processor and platform fees. Bank settlement is not instant.
                         </p>
                       )}
                       {!invoice.online_only && (

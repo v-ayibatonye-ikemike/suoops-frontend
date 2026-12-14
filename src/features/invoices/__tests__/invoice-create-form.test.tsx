@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { InvoiceCreateForm } from "../invoice-create-form";
+import { apiClient } from "@/api/client";
 import type { InvoiceCreatePayload } from "../use-create-invoice";
 import { NewInvoiceProvider, useNewInvoiceDrawer } from "@/features/dashboard/new-invoice-provider";
 import type { AssistantInvoiceDraft } from "@/api/web-assistant";
@@ -13,6 +14,7 @@ const { mutateAsync, interpretInvoice } = vi.hoisted(() => ({
 }));
 
 vi.mock("../invoice-interpretation", () => ({ interpretInvoice }));
+vi.mock("@/api/client", () => ({ apiClient: { get: vi.fn() } }));
 vi.mock("../use-create-invoice", () => ({
   useCreateInvoice: () => ({ mutateAsync, isPending: false }),
 }));
@@ -74,6 +76,61 @@ async function prepareDescription() {
   fireEvent.click(screen.getByRole("button", { name: "Prepare draft" }));
   await screen.findByText("Draft total: NGN 6001.00");
 }
+
+describe("International NGN calculator", () => {
+  const data = { gross_kobo: 110029, processor_kobo: 7000, platform_kobo: 3000, net_kobo: 100029 };
+  function openCalculator(quantity = 1) {
+    render(<InvoiceCreateForm initialDraft={assistantDraft} />);
+    fireEvent.change(screen.getByLabelText("Qty"), { target: { value: String(quantity) } });
+    fireEvent.click(screen.getByText(/International card calculator/));
+    const input = screen.getByLabelText(/Target after fees/);
+    fireEvent.change(input, { target: { value: "1000.29" } });
+    return input;
+  }
+  beforeEach(() => {
+    vi.mocked(apiClient.get).mockReset().mockResolvedValue({ data });
+    mutateAsync.mockReset().mockResolvedValue({ pdf_url: null });
+  });
+
+  it("only applies a reviewed gross price and submits it through the normal form", async () => {
+    openCalculator();
+    fireEvent.click(screen.getByText("Calculate price"));
+    const apply = await screen.findByText("Apply recommended price");
+    expect(apiClient.get).toHaveBeenCalledWith("/invoices/international-quote", { params: { target_kobo: 100029, amex: false } });
+    expect(screen.getByLabelText("Unit Price (₦)")).toHaveValue(50000);
+    fireEvent.click(apply);
+    expect(screen.getByLabelText("Unit Price (₦)")).toHaveValue(1100.29);
+    expect(mutateAsync).not.toHaveBeenCalled();
+    submit();
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalledOnce());
+    expect(mutateAsync.mock.calls[0][0]).toMatchObject({ amount: 1100.29, lines: [{ description: "Design", unit_price: 1100.29 }] });
+  });
+
+  it("rejects fractional kobo, stale responses and inconsistent fees", async () => {
+    const input = openCalculator();
+    fireEvent.change(input, { target: { value: "1.001" } });
+    expect(screen.getByText("Calculate price")).toBeDisabled();
+    fireEvent.change(input, { target: { value: "1000.29" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    fireEvent.click(screen.getByLabelText(/American Express/));
+    await act(async () => {});
+    expect(screen.queryByText("Apply recommended price")).toBeNull();
+    vi.mocked(apiClient.get).mockResolvedValueOnce({ data: { ...data, net_kobo: 100030 } });
+    fireEvent.click(screen.getByText("Calculate price"));
+    expect(apiClient.get).toHaveBeenLastCalledWith("/invoices/international-quote", { params: { target_kobo: 100029, amex: true } });
+    expect(await screen.findByText(/Could not get a valid quote/)).toBeVisible();
+    expect(mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("does not overwrite multiple units or reuse a quote after line edits", async () => {
+    openCalculator(2);
+    fireEvent.click(screen.getByText("Calculate price"));
+    expect(await screen.findByText(/Adjust prices manually/)).toBeVisible();
+    expect(screen.queryByText("Apply recommended price")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Qty"), { target: { value: "1" } });
+    expect(screen.queryByText("Recommended price")).toBeNull();
+  });
+});
 
 describe("Described invoice integration", () => {
   beforeEach(() => {
@@ -302,6 +359,7 @@ describe("Invoice creation line consistency", () => {
       customer_name: "Ada", currency: "USD",
       lines: [{ description: "Design", quantity: 1, unit_price: 25.5 }],
     }} />);
+    expect(screen.queryByText(/International card calculator/)).toBeNull();
     expect(screen.getByRole("textbox", { name: "Customer name" })).toHaveValue("Ada");
     expect(screen.getByRole("spinbutton", { name: "Unit Price ($)" })).toHaveValue(25.5);
     expect(screen.getByRole("status")).toHaveTextContent("Nothing has been saved or sent");
