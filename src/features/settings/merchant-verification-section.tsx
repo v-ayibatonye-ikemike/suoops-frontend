@@ -36,13 +36,22 @@ export function MerchantVerificationSection() {
   });
   const invalidate = () => { void cache.invalidateQueries(); };
   const cac = useMutation({
-    mutationFn: () => {
+    mutationFn: (refresh: boolean) => {
       if (!status.data?.cac_available) throw new Error("Registration checks are unavailable.");
+      const number = refresh ? status.data.registered_rc : rc.trim();
+      if (!number) throw new Error("A CAC registration number is required.");
       return verifyMerchantCAC({
-        rc_number: rc.trim(), consent: true, expected_fee_kobo: status.data.cac_fee_kobo,
+        rc_number: number, consent: true, expected_fee_kobo: status.data.cac_fee_kobo,
+        ...(refresh && { refresh_status: true }),
       });
     },
     onSuccess: (result) => {
+      if (result.cac_registry_status === "inactive") {
+        toast.error(`FastCAC reports that the registration is inactive. ${result.charged_kobo
+          ? `${naira(result.charged_kobo)} charged for the exact registration match.` : "No new charge."}`);
+        invalidate();
+        return;
+      }
       toast.success(result.charged_kobo
         ? `CAC registration confirmed. ${naira(result.charged_kobo)} charged.`
         : "CAC registration already confirmed. No new charge.");
@@ -161,7 +170,19 @@ export function MerchantVerificationSection() {
           Fee reserved: {naira(data.reserved_kobo)}. Fee charged for this identity attempt: {naira(data.charged_kobo)}.
         </p>}
         {data.business_verified && !mismatch
-          ? <p className="text-sm">CAC registration confirmed: {data.registered_name}.</p>
+          ? <div className="space-y-2 text-sm">
+            <p>CAC registration confirmed: {data.registered_name}.</p>
+            {data.cac_registry_status === "active" && <p>FastCAC confirms the registration is active.</p>}
+            {data.registered_rc && data.cac_registry_status && data.cac_registry_status !== "active" && <>
+              <p>{data.cac_registry_status === "inactive"
+                ? "FastCAC reports that this registration is inactive. Resolve it with CAC before requesting approval."
+                : "Business approval needs an active FastCAC result from the last 30 days."}</p>
+              <p>By rechecking, you authorize a wallet fee of {naira(data.cac_fee_kobo)} for a new exact registry match. Reusing a recent result is free.</p>
+              {!data.cac_available && <p role="status">Registration checks are temporarily unavailable.</p>}
+              <button type="button" className={primary} disabled={busy || !data.cac_available}
+                onClick={() => cac.mutate(true)}>Recheck CAC status</button>
+            </>}
+          </div>
           : !unfinished && <div className="grid gap-3 border-t pt-4">
             <h3 className="text-lg font-semibold">Business registration</h3>
             <p>{data.profile_business || "Add your business name first."} <a href="#business-profile" className="font-medium underline">Edit business name</a></p>
@@ -174,7 +195,7 @@ export function MerchantVerificationSection() {
             <p>By selecting Verify business, you confirm you represent this business and authorize the wallet fee only for an exact match, including legal suffixes. This does not verify ownership or VAT status.</p>
             {!data.cac_available && <p role="status">Registration checks are temporarily unavailable.</p>}
             <button type="button" className={primary} disabled={!rc.trim() || !data.profile_business?.trim() || !data.cac_available || busy}
-              onClick={() => cac.mutate()}>Verify business - {naira(data.cac_fee_kobo)}</button>
+              onClick={() => cac.mutate(false)}>Verify business - {naira(data.cac_fee_kobo)}</button>
           </div>}
         {data.tier === "basic" && !unfinished && data.available && <>
           <h3 className="border-t pt-4 text-lg font-semibold">Verify your identity</h3>

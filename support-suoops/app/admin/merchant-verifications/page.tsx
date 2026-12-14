@@ -16,6 +16,8 @@ interface Verification {
   identity_verified_at: string | null;
   identity_expires_at?: string | null;
   cac_checked_at?: string | null;
+  cac_registry_status?: "active" | "inactive" | "stale" | "missing";
+  cac_status_checked_at?: string | null;
   sole_proprietor_evidence_required?: boolean;
   provider_status?: string | null;
   provider_review?: boolean;
@@ -23,9 +25,15 @@ interface Verification {
   reserved_kobo: number;
 }
 interface Evidence {
-  active: boolean; authority: boolean; owners: boolean; sole: boolean; noCharge: boolean; reference: string;
+  authority: boolean; owners: boolean; sole: boolean; noCharge: boolean; reference: string;
 }
-const emptyEvidence: Evidence = { active: false, authority: false, owners: false, sole: false, noCharge: false, reference: "" };
+const emptyEvidence: Evidence = { authority: false, owners: false, sole: false, noCharge: false, reference: "" };
+const registryLabels = {
+  active: "Active registration confirmed",
+  inactive: "Inactive — approval blocked",
+  stale: "Status expired — merchant must recheck",
+  missing: "No status on file — merchant must recheck",
+};
 function identityCurrent(row: Verification) {
   return Boolean(row.identity_verified_at && row.identity_expires_at
     && Date.parse(row.identity_expires_at) > Date.now() && !row.provider_review);
@@ -34,7 +42,7 @@ function confirmed(row: Verification, proof: Evidence) {
   return row.status === "review" && identityCurrent(row) && !row.bank_changed && !row.reserved_kobo
     && typeof row.sole_proprietor_evidence_required === "boolean"
     && (!row.sole_proprietor_evidence_required || proof.sole)
-    && (!row.business_rc || (proof.active && proof.authority && proof.owners));
+    && (!row.business_rc || (row.cac_registry_status === "active" && proof.authority && proof.owners));
 }
 
 async function requireSuccess(response: Response) {
@@ -106,7 +114,7 @@ export default function MerchantVerificationsPage() {
           body: JSON.stringify(release ? {
             provider_no_charge_confirmed: true, evidence_reference: proof.reference.trim(),
           } : {
-            approve: action === "approve", business_active_confirmed: proof.active,
+            approve: action === "approve",
             business_authority_confirmed: proof.authority,
             ownership_structure_confirmed: proof.owners,
             sole_proprietor_confirmed: row.sole_proprietor_evidence_required === true && proof.sole,
@@ -170,7 +178,8 @@ export default function MerchantVerificationsPage() {
             {row.business_rc && <div>
               <dt className="font-medium">Registration · FastCAC</dt>
               <dd>{row.cac_checked_at ? "Registered name and number matched" : "No matching lookup on file"}</dd>
-              {row.cac_checked_at && <dd>{new Date(row.cac_checked_at).toLocaleString()}</dd>}
+              <dd>{registryLabels[row.cac_registry_status ?? "missing"]}</dd>
+              {row.cac_status_checked_at && <dd>Checked {new Date(row.cac_status_checked_at).toLocaleString()}</dd>}
             </div>}
             <div>
               <dt className="font-medium">Payout account · Paystack</dt>
@@ -198,8 +207,6 @@ export default function MerchantVerificationsPage() {
           {row.status === "review" && identityCurrent(row) && !row.bank_changed && (row.business_rc || row.sole_proprietor_evidence_required) && <fieldset className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-4">
           <legend className="px-1 font-semibold">Evidence still needed</legend>
           {row.business_rc && <>
-          <label className="block text-sm"><input type="checkbox" checked={proof.active}
-            onChange={(event) => update(row.id, { active: event.target.checked })} /> Current CAC registration is active.</label>
           <label className="block text-sm"><input type="checkbox" checked={proof.authority}
             onChange={(event) => update(row.id, { authority: event.target.checked })} /> Verified person is authorised to represent this business.</label>
           <label className="block text-sm"><input type="checkbox" checked={proof.owners}
