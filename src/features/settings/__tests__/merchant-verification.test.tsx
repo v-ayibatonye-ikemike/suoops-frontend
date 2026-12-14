@@ -88,17 +88,16 @@ describe("Paid merchant verification", () => {
     }));
     expect(screen.getByText(/does not verify ownership or VAT/)).toBeInTheDocument();
   });
-  it("only refreshes a stale CAC lookup after the merchant authorizes the displayed fee", async () => {
-    Object.assign(current, { registered_rc: "RC1234567", cac_registry_status: "stale", status: "review" });
+  it.each(["missing", "stale", "inactive"])("does not ask for a paid CAC recheck when registry status is %s", async (registryStatus) => {
+    Object.assign(current, {
+      business_verified: true, registered_name: "Example Ltd",
+      registered_rc: "RC1234567", cac_registry_status: registryStatus, status: "review",
+    });
     setup();
-    const user = userEvent.setup();
-    const button = await screen.findByRole("button", { name: "Recheck CAC status" });
+    expect(await screen.findByText("CAC registration confirmed: Example Ltd.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Recheck CAC status" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/active FastCAC result|registration is inactive/)).not.toBeInTheDocument();
     expect(apiClient.post).not.toHaveBeenCalled();
-    expect(screen.getByText(/authorize a wallet fee of.*50/)).toBeInTheDocument();
-    await user.click(button);
-    await waitFor(() => expect(apiClient.post).toHaveBeenCalledWith("/merchant-verification/cac", {
-      rc_number: "RC1234567", consent: true, expected_fee_kobo: 5000, refresh_status: true,
-    }));
   });
   it("reserves the quoted fee explicitly and keeps BVN and selfie collection on the provider page", async () => {
     setup();
