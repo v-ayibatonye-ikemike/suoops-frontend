@@ -23,6 +23,8 @@ export interface MerchantVerificationStatus {
   profile_name: string | null;
   profile_business: string | null;
   registered_name: string | null;
+  registered_rc?: string | null;
+  cac_registry_status?: "active" | "inactive" | "stale" | "missing";
   cac_fee_kobo: number;
   identity_fee_kobo: number;
   status: string;
@@ -40,8 +42,8 @@ export async function getMerchantVerification(): Promise<MerchantVerificationSta
 }
 
 export async function verifyMerchantCAC(data: {
-  rc_number: string; consent: true; expected_fee_kobo: number;
-}): Promise<{ verified: boolean; charged_kobo: number }> {
+  rc_number: string; consent: true; expected_fee_kobo: number; refresh_status?: boolean;
+}): Promise<{ verified: boolean; charged_kobo: number; cac_registry_status?: MerchantVerificationStatus["cac_registry_status"] }> {
   return (await apiClient.post("/merchant-verification/cac", data)).data;
 }
 
