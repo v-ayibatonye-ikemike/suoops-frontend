@@ -88,7 +88,7 @@ describe("Paid merchant verification", () => {
     }));
     expect(screen.getByText(/does not verify ownership or VAT/)).toBeInTheDocument();
   });
-  it("reserves the quoted fee explicitly and never asks for NIN or a selfie in SuoOps", async () => {
+  it("reserves the quoted fee explicitly and keeps BVN and selfie collection on the provider page", async () => {
     setup();
     const button = await screen.findByRole("button", { name: /Start identity/ });
     expect(button).toBeDisabled();
@@ -99,6 +99,8 @@ describe("Paid merchant verification", () => {
       reference: expect.stringMatching(/^[0-9a-f-]{36}$/),
     }));
     expect(screen.getAllByRole("textbox")).toHaveLength(2);
+    expect(screen.getByText(/BVN, face and liveness check/)).toBeInTheDocument();
+    expect(screen.getByText(/Enter your BVN only on the identity provider/)).toBeInTheDocument();
     expect(screen.getByText(/including no-match results/)).toBeInTheDocument();
   });
   it("keeps the same request reference after an uncertain network response", async () => {

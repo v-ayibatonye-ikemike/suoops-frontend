@@ -192,8 +192,8 @@ export function MerchantVerificationSection() {
             </label>
           </div>
           <p>
-            Starting authorizes a {naira(data.identity_fee_kobo)} wallet reservation for your NIN, face and liveness check.
-            It is charged once you submit your ID, including no-match results.
+            Starting authorizes a {naira(data.identity_fee_kobo)} wallet reservation for your BVN, face and liveness check.
+            Enter your BVN only on the identity provider&apos;s page. The fee is charged once you submit your ID, including no-match results.
             Cancel an unused link to release the reservation.
           </p>
           <button type="button" className={primary}
