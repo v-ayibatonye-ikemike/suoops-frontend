@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import type { components } from "@/api/types";
+import { MerchantBadge } from "@/components/merchant-badge";
 import { formatPaidAt } from "../../../src/utils/formatDate";
 import { printPdf } from "../../../src/utils/printPdf";
 
@@ -309,12 +310,7 @@ export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl }: Props) 
               <h1 className="text-base font-bold text-white">
                 {invoice.business_name || "Business"}
               </h1>
-              {invoice.merchant_verified === true && <div className="flex items-center gap-1.5">
-                <CheckCircleIcon className="h-3 w-3 text-emerald-400" />
-                <span className="text-xs text-emerald-300">
-                  Verified Business
-                </span>
-              </div>}
+              <MerchantBadge tier={invoice.merchant_tier} legacyBusiness={invoice.merchant_verified} />
             </div>
             <span className="rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-medium text-white/70">
               {invoice.invoice_id.length > 12

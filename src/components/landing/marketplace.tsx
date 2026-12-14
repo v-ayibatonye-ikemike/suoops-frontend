@@ -4,12 +4,15 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ShoppingBag } from "lucide-react";
+import { MerchantBadge, type MerchantTier } from "@/components/merchant-badge";
 
 import { getConfig } from "@/lib/config";
 
 type StoreCard = {
   slug: string;
   business_name: string | null;
+  merchant_verified?: boolean;
+  merchant_tier?: MerchantTier;
   logo_url: string | null;
 };
 
@@ -144,7 +147,7 @@ export function Marketplace() {
                     key={s.slug}
                     href={`/store/${s.slug}`}
                     title={name}
-                    className="group flex flex-col items-center gap-1.5"
+                    className="group relative flex flex-col items-center gap-1.5"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
@@ -156,6 +159,7 @@ export function Marketplace() {
                       decoding="async"
                       className="h-14 w-14 rounded-2xl bg-white object-cover shadow-sm ring-1 ring-brand-teal/10 transition group-hover:scale-105 group-hover:shadow-md sm:h-16 sm:w-16"
                     />
+                    <MerchantBadge tier={s.merchant_tier} legacyBusiness={s.merchant_verified} compact />
                     <span className="max-w-[72px] truncate text-[11px] text-brand-charcoal/50">
                       {name}
                     </span>

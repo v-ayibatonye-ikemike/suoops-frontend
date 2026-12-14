@@ -53,6 +53,12 @@ describe("Payment return recovery", () => {
     expect(screen.getAllByText("Payment Confirmed")).toHaveLength(2);
   });
 
+  it("shows a personal badge without a business endorsement", () => {
+    render(<InvoiceClient initialInvoice={{ ...invoice, status: "pending", merchant_tier: "identity", merchant_verified: false }}
+      invoiceId="INV-1" apiBaseUrl="http://api.test" />);
+    expect(screen.getByText("Verified Seller")).toBeVisible();
+    expect(screen.queryByText("Verified Business")).toBeNull();
+  });
   it.each([true, false, undefined])("shows business verification only for explicit approval: %s", (verified) => {
     render(<InvoiceClient initialInvoice={{ ...invoice, status: "pending", merchant_verified: verified }}
       invoiceId="INV-1" apiBaseUrl="http://api.test" />);

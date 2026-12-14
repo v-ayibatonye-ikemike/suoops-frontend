@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { getConfig } from "@/lib/config";
+import { MerchantBadge, type MerchantTier } from "@/components/merchant-badge";
 import { StoreCatalog } from "@/features/storefront/store-catalog";
 import { ShareStore } from "@/features/storefront/share-store";
 import { StoreReviews } from "@/features/storefront/store-reviews";
@@ -30,6 +31,7 @@ type Storefront = {
   online_payments_enabled: boolean;
   international_cards_available?: boolean;
   merchant_verified?: boolean;
+  merchant_tier?: MerchantTier;
   whatsapp_url: string | null;
   announcement: string | null;
   location: {
@@ -180,11 +182,7 @@ export default async function StorePage({ params }: RouteProps) {
           )}
           <div className="min-w-0 break-words">
             <h1 className="text-2xl font-bold text-white sm:text-3xl">{name}</h1>
-            {store.merchant_verified === true && (
-              <span className="inline-block rounded-full bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-900">
-                Verified Business
-              </span>
-            )}
+            <MerchantBadge tier={store.merchant_tier} legacyBusiness={store.merchant_verified} />
             {store.description && (
               <p className="mt-0.5 text-sm text-emerald-100">{store.description}</p>
             )}

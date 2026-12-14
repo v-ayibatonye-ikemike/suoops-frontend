@@ -77,7 +77,7 @@ function StatCard({
   href?: string;
 }) {
   const content = (
-    <div className="rounded-xl border border-slate-200 bg-white p-6 hover:shadow-md transition-shadow">
+    <div className={`h-full rounded-xl border border-slate-200 bg-white p-5 ${href ? "hover:border-emerald-400 transition-colors" : ""}`}>
       <div className="flex items-start justify-between">
         <div>
           <p className="text-sm font-medium text-slate-500">{title}</p>
@@ -92,7 +92,7 @@ function StatCard({
             </p>
           )}
         </div>
-        <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-emerald-100">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50">
           <Icon className="h-6 w-6 text-emerald-600" />
         </div>
       </div>
@@ -215,15 +215,34 @@ export default function AdminDashboard() {
     );
   }
 
+  const enabled = stats?.users.storefronts_enabled;
+  const live = stats?.users.storefronts_live;
+  const hidden = enabled != null && live != null ? enabled - live : null;
+
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Dashboard</h1>
-        <p className="text-slate-500">Welcome back! Here&apos;s your support overview.</p>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Operations overview</h1>
       </div>
 
+      <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-5">
+        <div>
+          <h2 className="font-semibold text-slate-900">Storefront search</h2>
+          <p className="mt-1 text-sm text-slate-600">
+            {hidden === null ? "Visibility data unavailable" : (
+              <><strong className="text-slate-900">{live} of {enabled}</strong> enabled stores appear in search.
+                {hidden > 0 && <span className="font-medium text-amber-800"> {hidden} not listed.</span>}
+              </>
+            )}
+          </p>
+        </div>
+        <Link href="/admin/storefronts" className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-medium text-white hover:bg-emerald-800">
+          Review visibility <ArrowUpRight className="h-4 w-4" />
+        </Link>
+      </section>
+
       {/* Stats Grid */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           title="Total Users"
           value={stats?.users.total || 0}
@@ -248,13 +267,14 @@ export default function AdminDashboard() {
         <StatCard
           title="Commission This Month"
           value={fmtNaira(summary?.commission ?? stats?.revenue.this_month ?? 0)}
-          subtitle={`${fmtNaira(summary?.gmv ?? 0)} GMV this month`}
+          subtitle={summary ? `${fmtNaira(summary.gmv)} GMV this month` : "GMV unavailable"}
           icon={TrendingUp}
+          href="/admin/metrics"
         />
       </div>
 
       {/* Secondary Stats */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <div className="rounded-xl border border-slate-200 bg-white p-6">
           <h3 className="text-sm font-medium text-slate-500 mb-4">Feature Adoption</h3>
           <div className="space-y-3">
@@ -265,9 +285,9 @@ export default function AdminDashboard() {
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-sm text-slate-600">Storefronts live</span>
+              <span className="text-sm text-slate-600">Storefronts enabled</span>
               <span className="text-sm font-semibold text-slate-900">
-                {stats?.users.storefronts_live || 0}
+                {enabled ?? "—"}
               </span>
             </div>
             <div className="flex items-center justify-between">
