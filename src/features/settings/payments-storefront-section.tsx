@@ -342,7 +342,8 @@ export function PaymentsStorefrontSection({ mode = "storefront" }: { mode?: "pay
         </div>
         <details>
           <summary className="cursor-pointer font-semibold">Fees, currency & payouts</summary>
-          <p className="mt-3 text-brand-textMuted">Manual invoices use your invoice wallet, with no second SuoOps checkout fee. Storefront orders use a checkout fee instead.</p>
+          <p className="mt-3 text-brand-textMuted">Domestic manual invoices use your invoice wallet, with no second SuoOps checkout fee. Storefront orders use a checkout fee instead.</p>
+          <p className="mt-2 text-brand-textMuted">International cards incur processor and platform fees. We credit wallet or storefront fees already covered against those charges. Use the NGN calculator when creating an invoice to estimate what you’ll keep.</p>
           <p className="mt-2 text-brand-textMuted">Invoices are priced in naira. Payouts follow settlement and buyer protection checks.</p>
         </details>
       </div>

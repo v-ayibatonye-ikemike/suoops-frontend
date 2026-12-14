@@ -8,8 +8,10 @@ import { Bike, CheckCircle2, Package, Truck } from "lucide-react";
 import { apiClient } from "@/api/client";
 
 import { OrderMessageThread } from "./order-message-thread";
+import { InternationalSettlement, type InternationalFees } from "./international-pricing";
 
 export interface OrderEscrow {
+  international_fees?: InternationalFees | null;
   next_step?: string;
   status: string;
   held: boolean;
@@ -193,6 +195,15 @@ export function StorefrontOrderPanel({ invoiceId }: { invoiceId: string | null }
   );
   if (!escrow) return null;
 
+  const settlement = escrow.international_fees && (
+    <InternationalSettlement fees={escrow.international_fees} released={escrow.status === "released"} />
+  );
+  const domesticPayout = !escrow.international_fees && (
+    <span className="text-xs font-medium text-brand-textMuted">
+      You get ₦{escrow.payout_naira.toLocaleString("en-NG", { minimumFractionDigits: 2 })}
+    </span>
+  );
+
   const statusLine = (() => {
     if (escrow.status === "released") return "✓ Released — paid out to you.";
     if (escrow.status === "refunded") return "Buyer refund initiated — bank processing times apply.";
@@ -246,15 +257,14 @@ export function StorefrontOrderPanel({ invoiceId }: { invoiceId: string | null }
           <p className="text-xs font-semibold uppercase tracking-wide text-brand-jade">
             Buyer protection
           </p>
-          <span className="text-xs font-medium text-brand-textMuted">
-            You get ₦{escrow.payout_naira.toLocaleString("en-NG", { minimumFractionDigits: 2 })}
-          </span>
+          {domesticPayout}
         </div>
         <p className="mt-2 text-sm text-brand-text">{statusLine}</p>
+        {settlement}
         {nextStep}
         <div className="mt-2 rounded-md bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
           🛠️ This is a service order — nothing to deliver. You&apos;ll be paid your
-          full amount after protection clears and the settlement date is reached.
+          {escrow.international_fees ? "net payout" : "full amount"} after protection clears and the settlement date is reached.
           Buyer confirmation clears protection; it does not make settlement instant.
         </div>
         {escrow.confirmed_at ? (
@@ -289,11 +299,10 @@ export function StorefrontOrderPanel({ invoiceId }: { invoiceId: string | null }
         <p className="text-xs font-semibold uppercase tracking-wide text-brand-jade">
           Buyer protection
         </p>
-        <span className="text-xs font-medium text-brand-textMuted">
-          You get ₦{escrow.payout_naira.toLocaleString("en-NG", { minimumFractionDigits: 2 })}
-        </span>
+        {domesticPayout}
       </div>
       <p className="mt-2 text-sm text-brand-text">{statusLine}</p>
+      {settlement}
       {nextStep}
 
       {escrow.delivery_status &&

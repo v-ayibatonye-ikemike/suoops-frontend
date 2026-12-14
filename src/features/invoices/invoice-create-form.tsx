@@ -17,6 +17,7 @@ import type { InterpretedInvoice } from "./invoice-interpretation";
 import { WhatsAppTip } from "./whatsapp-tip";
 import { RevenueFields } from "./revenue-fields";
 import { InvoiceLineItems, type LineDraft } from "./invoice-line-items";
+import { InternationalCalculator } from "./international-pricing";
 import { InvoiceFormMessages } from "./invoice-form-messages";
 import type { AssistantInvoiceDraft } from "@/api/web-assistant";
 import type { Invoice } from "./use-invoices";
@@ -320,6 +321,11 @@ export function InvoiceCreateForm({
         showProductPicker
         currency={currency}
       />
+
+      {currency === "NGN" && (
+        <InternationalCalculator key={`calculator-${helperKey}`} lines={lines} busy={mutation.isPending}
+          onApply={price => updateLine(lines[0].id, { unit_price: price })} />
+      )}
 
       {/* Due Date */}
       <div className="space-y-1">
