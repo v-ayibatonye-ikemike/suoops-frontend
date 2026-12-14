@@ -1,6 +1,8 @@
 export interface DirectoryStore {
   slug: string;
   business_name: string | null;
+  merchant_verified?: boolean;
+  merchant_tier?: "basic" | "identity" | "business";
   logo_url: string | null;
   description: string | null;
   location?: string | null;
@@ -22,6 +24,9 @@ function isStore(value: unknown): value is DirectoryStore {
   if (!isRecord(value)) return false;
   return typeof value.slug === "string" && value.slug.length > 0
     && (value.business_name === null || typeof value.business_name === "string")
+    && (value.merchant_verified === undefined || typeof value.merchant_verified === "boolean")
+    && (value.merchant_tier === undefined || value.merchant_tier === "basic"
+      || value.merchant_tier === "identity" || value.merchant_tier === "business")
     && (value.logo_url === null || typeof value.logo_url === "string")
     && (value.description === null || typeof value.description === "string")
     && (value.location == null || typeof value.location === "string")

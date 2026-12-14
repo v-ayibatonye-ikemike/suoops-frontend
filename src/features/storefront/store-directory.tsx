@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, MapPin, Search, Store, X } from "lucide-react";
+import { badgeLabel, MerchantBadge } from "@/components/merchant-badge";
 
 import { directoryPage, fetchStoreDirectory, type DirectoryStore, type StoreDirectoryResult } from "./store-directory-api";
 
@@ -221,11 +222,12 @@ export function StoreDirectory({
 function ShopCard({ store }: { store: DirectoryStore }) {
   const [failedLogo, setFailedLogo] = useState<string | null>(null);
   const name = store.business_name?.trim() || "Shop";
+  const badge = badgeLabel(store.merchant_tier, store.merchant_verified);
   const initials = name.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
   return (
     <Link
       href={`/store/${encodeURIComponent(store.slug)}`}
-      aria-label={`Visit ${name}`}
+      aria-label={`Visit ${name}${badge ? `, ${badge}` : ""}`}
       className="group flex min-w-0 flex-col rounded-2xl border border-brand-teal/15 bg-white p-5 shadow-sm transition-colors hover:border-brand-teal/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-teal sm:p-6"
     >
       <div className="flex items-start gap-4">
@@ -237,6 +239,7 @@ function ShopCard({ store }: { store: DirectoryStore }) {
         )}
         <div className="min-w-0">
           <h3 className="break-words text-lg font-bold leading-snug text-brand-evergreen">{name}</h3>
+          <MerchantBadge tier={store.merchant_tier} legacyBusiness={store.merchant_verified} />
           {store.location && <p className="mt-2 flex items-start gap-1 text-sm text-brand-charcoal/75"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-brand-teal" aria-hidden /><span className="break-words">{store.location}</span></p>}
         </div>
       </div>

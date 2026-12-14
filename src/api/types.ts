@@ -121,6 +121,7 @@ export interface components {
       currency?: string;
       international_cards_available?: boolean;
       merchant_verified?: boolean;
+      merchant_tier?: "basic" | "identity" | "business";
       status: "pending" | "awaiting_confirmation" | "paid" | "cancelled" | string;
       due_date?: string | null;
       created_at?: string | null;

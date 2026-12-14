@@ -36,6 +36,17 @@ describe("StoreDirectory", () => {
     vi.restoreAllMocks();
   });
 
+  it("identifies personal sellers without implying business registration", () => {
+    setup({ initialData: { ...initialData, stores: [{ ...shop, merchant_tier: "identity", merchant_verified: false }] } });
+    expect(screen.getByText("Verified Seller")).toBeVisible();
+    expect(screen.queryByText("Verified Business")).toBeNull();
+  });
+
+  it.each([true, false, undefined])("shows a badge only with current approval: %s", (merchant_verified) => {
+    setup({ initialData: { ...initialData, stores: [{ ...shop, merchant_verified }] } });
+    expect(Boolean(screen.queryByText("Verified Business"))).toBe(merchant_verified === true);
+  });
+
   it("shows readable real shop information and totals without re-fetching server results", async () => {
     setup();
     await advanceSearch();

@@ -23,6 +23,8 @@ import {
   ShieldAlert,
   Scale,
   BrainCircuit,
+  CreditCard,
+  BadgeCheck,
 } from "lucide-react";
 
 function AdminAuthProvider({ children }: { children: React.ReactNode }) {
@@ -152,22 +154,28 @@ function AdminAuthProvider({ children }: { children: React.ReactNode }) {
 const navItems = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
   { href: "/admin/tickets", label: "Tickets", icon: Ticket },
+  { href: "/admin/tasks", label: "Tasks", icon: Zap },
+  { href: "/admin/metrics", label: "Metrics", icon: BarChart3 },
   { href: "/admin/users", label: "Users", icon: Users },
   { href: "/admin/businesses", label: "Businesses", icon: Briefcase },
   { href: "/admin/storefronts", label: "Storefronts", icon: Store },
+  { href: "/admin/onboard", label: "SME Onboard", icon: Building2 },
   { href: "/admin/fraud", label: "Trust & Safety", icon: ShieldAlert },
-  { href: "/admin/payment-reviews", label: "Payment Reviews", icon: ShieldAlert },
-  { href: "/admin/payment-infrastructure", label: "Payment Infrastructure", icon: ShieldAlert },
-  { href: "/admin/merchant-verifications", label: "Merchant Verification", icon: ShieldAlert },
+  { href: "/admin/payment-reviews", label: "Payment Reviews", icon: CreditCard },
+  { href: "/admin/merchant-verifications", label: "Merchant Verification", icon: BadgeCheck },
   { href: "/admin/disputes", label: "Disputes", icon: Scale },
   { href: "/admin/ai-governance", label: "AI Governance", icon: BrainCircuit },
   { href: "/admin/testimonials", label: "Testimonials", icon: MessageSquare },
-  { href: "/admin/metrics", label: "Metrics", icon: BarChart3 },
   { href: "/admin/influencers", label: "Influencers", icon: Megaphone },
-  { href: "/admin/onboard", label: "SME Onboard", icon: Building2 },
-  { href: "/admin/tasks", label: "Tasks", icon: Zap },
   { href: "/admin/settings", label: "Settings", icon: Settings },
 ];
+
+const sectionStarts: Record<string, string> = {
+  "/admin": "Operations",
+  "/admin/users": "Accounts & stores",
+  "/admin/fraud": "Reviews & disputes",
+  "/admin/ai-governance": "Platform",
+};
 
 function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
   const pathname = usePathname();
@@ -185,20 +193,22 @@ function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) 
 
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 transform transition-transform duration-200 ease-in-out lg:translate-x-0 ${
-          isOpen ? "translate-x-0" : "-translate-x-full"
+        id="admin-sidebar"
+        className={`fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 lg:visible ${
+          isOpen ? "visible" : "invisible"
         }`}
       >
         <div className="flex h-full flex-col">
           {/* Header */}
           <div className="flex h-16 items-center justify-between px-4 border-b border-slate-800">
-            <Link href="/admin" className="flex items-center gap-2">
+            <Link href="/admin" onClick={onClose} className="flex items-center gap-2">
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-600 text-white font-bold">
                 S
               </div>
               <span className="text-lg font-semibold text-white">SuoOps Admin</span>
             </Link>
             <button
+              aria-label="Close navigation"
               onClick={onClose}
               className="lg:hidden text-slate-400 hover:text-white"
             >
@@ -207,17 +217,19 @@ function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) 
           </div>
 
           {/* Navigation */}
-          <nav className="flex-1 px-3 py-4 space-y-1">
+          <nav aria-label="Admin navigation" className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
             {navItems.map((item) => {
-              if (item.href === "/admin/payment-infrastructure" && !user?.is_super_admin) return null;
-              const isActive = pathname === item.href || 
-                (item.href !== "/admin" && pathname.startsWith(item.href));
+              const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`) && item.href !== "/admin";
               return (
+                <div key={item.href}>
+                {sectionStarts[item.href] && (
+                  <p className="px-3 pb-1 pt-5 text-xs font-semibold tracking-wide text-slate-400">{sectionStarts[item.href]}</p>
+                )}
                 <Link
-                  key={item.href}
+                  aria-current={isActive ? "page" : undefined}
                   href={item.href}
                   onClick={onClose}
-                  className={`flex items-center gap-3 px-3 py-2 rounded-lg transition-colors ${
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
                     isActive
                       ? "bg-emerald-600 text-white"
                       : "text-slate-300 hover:bg-slate-800 hover:text-white"
@@ -226,6 +238,7 @@ function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) 
                   <item.icon className="h-5 w-5" />
                   {item.label}
                 </Link>
+                </div>
               );
             })}
           </nav>
@@ -301,16 +314,10 @@ function AdminContent({ children }: { children: React.ReactNode }) {
     return null;
   }
 
-  // Get page title from path
-  const getPageTitle = () => {
-    if (pathname === "/admin") return "Dashboard";
-    if (pathname.startsWith("/admin/tickets")) return "Support Tickets";
-    if (pathname.startsWith("/admin/users")) return "Users";
-    return "Admin";
-  };
+  const pageTitle = navItems.find(item => item.href === pathname || (item.href !== "/admin" && pathname.startsWith(`${item.href}/`)))?.label;
 
   return (
-    <div className="min-h-screen bg-slate-100">
+    <div className="min-h-screen bg-slate-50" onKeyDown={event => { if (event.key === "Escape") setSidebarOpen(false); }}>
       <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
       {/* Main content */}
@@ -318,6 +325,9 @@ function AdminContent({ children }: { children: React.ReactNode }) {
         {/* Top bar */}
         <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b border-slate-200 bg-white px-4 shadow-xs">
           <button
+            aria-label="Open navigation"
+            aria-controls="admin-sidebar"
+            aria-expanded={sidebarOpen}
             onClick={() => setSidebarOpen(true)}
             className="lg:hidden text-slate-600 hover:text-slate-900"
           >
@@ -329,10 +339,10 @@ function AdminContent({ children }: { children: React.ReactNode }) {
             <Link href="/admin" className="text-slate-500 hover:text-slate-900">
               Admin
             </Link>
-            {pathname !== "/admin" && (
+            {pageTitle && (
               <>
                 <ChevronRight className="h-4 w-4 text-slate-400" />
-                <span className="text-slate-900 font-medium">{getPageTitle()}</span>
+                <span className="text-slate-900 font-medium">{pageTitle}</span>
               </>
             )}
           </nav>

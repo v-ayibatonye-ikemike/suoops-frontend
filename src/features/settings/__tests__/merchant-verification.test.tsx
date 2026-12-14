@@ -48,7 +48,8 @@ describe("Paid merchant verification", () => {
       order_limit_naira: 400000, held_limit_naira: 1000000 });
     setup();
     expect(await screen.findByText(/400,000.*1,000,000/)).toBeInTheDocument();
-    expect(screen.queryByText(/badge active/)).not.toBeInTheDocument();
+    expect(screen.getByText("Verified Seller")).toBeVisible();
+    expect(screen.queryByText("Verified Business")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Start identity/ })).not.toBeInTheDocument();
   });
   it("blocks identity fees when the profile differs from CAC", async () => {

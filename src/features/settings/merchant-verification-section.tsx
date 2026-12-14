@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
+import { MerchantBadge } from "@/components/merchant-badge";
 import {
   cancelMerchantIdentity, getMerchantVerification, refreshMerchantIdentity,
   startMerchantIdentity, verifyMerchantCAC,
@@ -100,7 +101,7 @@ export function MerchantVerificationSection() {
           {mismatch && <p role="alert" className="text-amber-800">
             Your business profile must match the CAC name. <a className="font-semibold underline" href="#business-profile">Correct your business name</a> or enter the correct registration number.
           </p>}
-          {data.eligible && <p className="text-emerald-800">Verified Business badge active on your storefront.</p>}
+          <MerchantBadge tier={data.tier} />
           {data.tier === "identity" && <p>Adding a CAC registration will reset your limits to Basic until a new paid identity check and business review are approved.</p>}
         </div>
         <p role="status" className="text-sm">
@@ -134,7 +135,8 @@ export function MerchantVerificationSection() {
           </div>}
         {data.tier === "basic" && !unfinished && data.available && <>
           <h3 className="border-t pt-4 text-lg font-semibold">Verify your identity</h3>
-          <p>Enter your legal names in the order shown on your <a className="underline" href="#profile">profile</a>: {data.profile_name || "Name not set"}.</p>
+          <p>Enter your first name and surname as shown on your ID. Your <a className="underline" href="#profile">profile</a> shows: {data.profile_name || "Name not set"}.</p>
+          <p>For a personal payout account, one additional middle name between your first name and surname is OK. Leave it out of both fields. Companies need a matching company account.</p>
           {!data.business_verified && <p>Use a <a className="underline" href="#bank">bank account</a> in your own name for personal verification.</p>}
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="text-sm">Legal first name
@@ -171,7 +173,7 @@ export function MerchantVerificationSection() {
           its payout account before approval. A registry match alone is not approval.
         </p>}
         <details className="border-t"><summary className="cursor-pointer py-3 font-medium">How verification works</summary>
-          Enter your NIN only on the secure verification page. We review payout ownership and, for businesses, authority and beneficial ownership. Business approval unlocks marketplace discovery and a storefront badge. Tax ID is optional in <a href="/dashboard/tax/profile" className="underline">Tax profile</a>.
+          Enter your NIN only on the secure verification page. Eligible stores can appear in search without a badge. Personal identity and payout approval earns Verified Seller. Verified Business also requires registration, authority and beneficial ownership checks. Higher limits and faster settlement depend on your track record, risk checks and provider requirements. Tax ID is optional in <a href="/dashboard/tax/profile" className="underline">Tax profile</a>.
         </details>
       </>}
     </section>

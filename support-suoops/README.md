@@ -1,5 +1,16 @@
 # Support site
 
+## Admin storefronts
+
+Open **Review visibility** on the dashboard. **Not in search** includes disabled
+stores; **Live without badge** finds visible stores without either current
+approval. Verified Seller covers identity and personal payout ownership;
+Verified Business also covers registration and authority to represent the business.
+Badge requirements are separate from public listing requirements.
+Use **Review merchant submissions** for existing applications. Quality scores and
+sales are not search requirements. The corporate transfer test UI is retired;
+payment reviews and merchant verification remain separate admin tools.
+
 ## Customer experience
 
 The home page searches reviewed task-based guidance in `app/help-topics.ts`,
