@@ -1,5 +1,7 @@
 "use client";
 
+import { coins, isCoin } from "@/lib/crypto-checkout";
+
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { Drawer } from "@/components/ui/drawer";
@@ -34,6 +36,7 @@ type Props = {
   merchantVerified?: boolean;
   internationalCardsAvailable?: boolean;
   usdtCheckoutAvailable?: boolean;
+  cryptoAssets?: string[];
 };
 
 const MAX_CART_PRODUCTS = 20;
@@ -56,6 +59,7 @@ export function StoreCatalog({
   merchantVerified = false,
   internationalCardsAvailable = false,
   usdtCheckoutAvailable = false,
+  cryptoAssets,
 }: Props) {
   const { apiBaseUrl } = getConfig();
 
@@ -68,7 +72,8 @@ export function StoreCatalog({
   const [location, setLocation] = useState<CapturedLocation | null>(null);
   const [deliveryNote, setDeliveryNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [useUsdt, setUseUsdt] = useState(false);
+  const [coin, setCoin] = useState("");
+  const choices = (cryptoAssets ?? (usdtCheckoutAvailable ? ["USDT"] : [])).filter(isCoin);
   const submittingRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -366,7 +371,7 @@ export function StoreCatalog({
           customer_lat: location?.lat,
           customer_lng: location?.lng,
           delivery_note: deliveryNote.trim(),
-          ...(usdtCheckoutAvailable && useUsdt && { usdt_checkout: true }),
+          ...(coin === "USDT" ? { usdt_checkout: true } : coin ? { crypto_asset: coin } : {}),
           delivery_courier_id: selectedCourier?.courier_id,
           delivery_service_code: selectedCourier?.service_code,
           expected_total_kobo: Math.round(grandTotal * 100),
@@ -951,12 +956,17 @@ export function StoreCatalog({
               aria-describedby={checkoutHint ? `${checkoutId}-hint` : undefined}
               className="mt-4 w-full rounded-xl bg-brand-jade py-3 text-sm font-semibold text-white transition hover:bg-brand-jadeHover disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {submitting ? "Starting secure checkout…" : usdtCheckoutAvailable && useUsdt
-                ? "Continue with USDT" : `Pay ${formatCurrency(grandTotal)}`}
+              {submitting ? "Starting secure checkout…" : coin
+                ? `Continue with ${coin}` : `Pay ${formatCurrency(grandTotal)}`}
             </button>
-            {usdtCheckoutAvailable && <label className="mt-3 block text-sm">
-              <input type="checkbox" checked={useUsdt} disabled={submitting}
-                onChange={event => setUseUsdt(event.target.checked)} /> Pay with USDT on Ethereum
+            {choices.length > 0 && <label className="mt-3 block text-sm">
+              Payment method
+              <select value={coin} disabled={submitting} className="mt-1 w-full rounded-lg border p-2"
+                onChange={event => setCoin(event.target.value)}>
+                <option value="">Pay in naira</option>
+                {choices.map(asset => <option key={asset} value={asset}>{coins[asset].label}</option>)}
+              </select>
+              {coin && <span>Continuing reserves this order for {coin} only.</span>}
             </label>}
             {internationalCardsAvailable && (
               <p className="mt-2 text-center text-xs text-brand-textMuted">

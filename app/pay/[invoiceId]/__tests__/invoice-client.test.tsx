@@ -7,6 +7,54 @@ const invoice = { invoice_id: "INV-1", status: "paid", amount: "1000", business_
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status });
 
 describe("Payment return recovery", () => {
+  it.each([
+    ["BTC", "bitcoin", "1BoatSLRHtKNngkdXEeobR76b53LETtpyT", "0.01234567 BTC"],
+    ["USDC", "ethereum", "0x" + "b".repeat(40), "1.234567 USDC"],
+    ["USDT", "ethereum", "0x" + "c".repeat(40), "1.234567 USDT"],
+  ])("reserves only the selected %s and displays its exact precision", async (asset, chain, address, amount) => {
+    window.history.replaceState({}, "", "/pay/INV-1");
+    const fetchMock = vi.fn().mockResolvedValueOnce(json({
+      asset, chain, address, estimated_units: 1234567, state: "awaiting_deposit", reference: `SUOOPS-${asset}-ref`,
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    render(<InvoiceClient initialInvoice={{ ...invoice, currency: "NGN", status: "pending",
+      crypto_assets: ["USDT", "BTC", "USDC", "ETH", "SOL"], online_payments_enabled: true,
+    }} invoiceId="INV-1" apiBaseUrl="http://api.test" />);
+    expect(screen.getAllByRole("radio")).toHaveLength(3);
+    fireEvent.click(screen.getByRole("radio", { name: new RegExp(asset) }));
+    await act(async () => fireEvent.click(screen.getByText(`Continue with ${asset}`)));
+    expect(fetchMock).toHaveBeenCalledWith(`http://api.test/public/invoices/INV-1/crypto/${asset}`,
+      expect.objectContaining({ method: "POST" }));
+    expect(screen.getByText(`Estimated amount: ${amount}`)).toBeInTheDocument();
+    expect(screen.getByText(address)).toBeInTheDocument();
+    expect(screen.getAllByRole("radio")).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: /Pay .* now/ })).toBeNull();
+  });
+
+  it("does not show an address when the returned network differs", async () => {
+    window.history.replaceState({}, "", "/pay/INV-1");
+    const address = "0x" + "a".repeat(40);
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(json({
+      asset: "USDC", chain: "bitcoin", address, estimated_units: 1234567,
+      state: "awaiting_deposit", reference: "SUOOPS-USDC-ref",
+    })));
+    render(<InvoiceClient initialInvoice={{ ...invoice, currency: "NGN", status: "pending",
+      crypto_assets: ["USDC"], crypto_reserved_asset: "USDC",
+    }} invoiceId="INV-1" apiBaseUrl="http://api.test" />);
+    await act(async () => fireEvent.click(screen.getByText("Continue with USDC")));
+    expect(screen.getByRole("alert")).toHaveTextContent("Do not send funds");
+    expect(screen.queryByText(address)).toBeNull();
+  });
+  it.each(["10.00", null])("keeps the international charge in NGN with USD estimate %s", estimate => {
+    window.history.replaceState({}, "", "/pay/INV-1");
+    render(<InvoiceClient initialInvoice={{ ...invoice, status: "pending", currency: "NGN",
+      amount: 15000, online_payments_enabled: true, international_cards_available: true,
+      usd_estimate: estimate, usdt_checkout_available: true,
+    }} invoiceId="INV-1" apiBaseUrl="http://api.test" />);
+    expect(screen.getByText(estimate ? /Estimated USD \$10\.00/ : /USD estimate unavailable/))
+      .toHaveTextContent(/charged .*15,000.* in NGN/);
+    expect(screen.getByText("Continue with USDT")).toBeInTheDocument();
+  });
   beforeEach(() => {
     vi.useFakeTimers();
     window.history.replaceState({}, "", "/pay/INV-1?ref=INVPAY-RETURN");

@@ -31,6 +31,7 @@ type Storefront = {
   online_payments_enabled: boolean;
   international_cards_available?: boolean;
   usdt_checkout_available?: boolean;
+  crypto_assets?: string[];
   merchant_verified?: boolean;
   merchant_tier?: MerchantTier;
   whatsapp_url: string | null;
@@ -260,6 +261,7 @@ export default async function StorePage({ params }: RouteProps) {
             merchantVerified={store.merchant_verified === true}
             internationalCardsAvailable={store.international_cards_available ?? false}
             usdtCheckoutAvailable={store.usdt_checkout_available === true}
+            cryptoAssets={store.crypto_assets}
           />
         )}
         <ConfirmReceipt slug={store.slug} />

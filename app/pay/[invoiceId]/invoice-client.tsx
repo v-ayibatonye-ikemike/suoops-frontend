@@ -7,6 +7,7 @@ import { MerchantBadge } from "@/components/merchant-badge";
 import { formatPaidAt } from "../../../src/utils/formatDate";
 import { printPdf } from "../../../src/utils/printPdf";
 import { UsdtCheckout } from "./usdt-checkout";
+import { CryptoCheckout } from "./crypto-checkout";
 import { formatUsdt, usdtDecimal } from "@/lib/invoice-usdt";
 
 type InvoicePublic = components["schemas"]["InvoicePublicOut"] & {
@@ -14,7 +15,10 @@ type InvoicePublic = components["schemas"]["InvoicePublicOut"] & {
   receipt_pdf_url?: string | null;
   online_payments_enabled?: boolean;
   usd_ngn_checkout_available?: boolean;
+  usd_estimate?: string | null;
   usdt_checkout_available?: boolean;
+  crypto_assets?: string[];
+  crypto_reserved_asset?: string | null;
   usdt_checkout_reserved?: boolean;
   online_only?: boolean;
 };
@@ -75,6 +79,8 @@ function LockIcon({ className = "" }: { className?: string }) {
 
 export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl }: Props) {
   const [invoice, setInvoice] = useState<InvoicePublic>(initialInvoice);
+  const [localCoin, setLocalCoin] = useState<string>();
+  const reservedCoin = invoice.crypto_reserved_asset || localCoin;
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [copiedField, setCopiedField] = useState<string | null>(null);
@@ -490,7 +496,7 @@ export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl }: Props) 
             )}
 
             {/* Bank Details — For unpaid invoices */}
-            {!fixed && !isPaid && !isClosed && !invoice.online_only && (
+            {!reservedCoin && !fixed && !isPaid && !isClosed && !invoice.online_only && (
               <div className="border-b border-slate-100 px-6 py-5">
                 <h3 className="mb-4 text-xs font-semibold uppercase tracking-widest text-slate-400">
                   Bank Transfer Details
@@ -629,14 +635,18 @@ export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl }: Props) 
                       </button>
                     </div>
                   )}
-                  {!isAwaiting && (invoice.usdt_checkout_available || invoice.usdt_checkout_reserved) && (
+                  {!isAwaiting && cur === "NGN" && (invoice.crypto_assets?.length || reservedCoin) ? (
+                    <CryptoCheckout key={`${invoiceId}:${invoice.crypto_reserved_asset ?? ""}`}
+                      assets={invoice.crypto_assets ?? []} reserved={reservedCoin} disabled={payLoading}
+                      apiBaseUrl={apiBaseUrl} invoiceId={invoiceId} onReserve={setLocalCoin} />
+                  ) : !isAwaiting && (invoice.usdt_checkout_available || invoice.usdt_checkout_reserved) && (
                     <UsdtCheckout apiBaseUrl={apiBaseUrl} invoiceId={invoiceId}
                       fixedCents={fixed ? Number(invoice.amount) : undefined} />
                   )}
                   {fixed && !isAwaiting && !invoice.usdt_checkout_available && !invoice.usdt_checkout_reserved && (
                     <p>USDT checkout is unavailable. Do not send funds.</p>
                   )}
-                  {!fixed && invoice.online_payments_enabled && !isAwaiting && (
+                  {!reservedCoin && !fixed && invoice.online_payments_enabled && !isAwaiting && (
                     <div className="mb-5">
                       <button
                         onClick={handlePayNow}
@@ -649,13 +659,27 @@ export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl }: Props) 
                       </button>
                       <p className="mt-2 text-center text-[11px] text-slate-400">
                         {invoice.international_cards_available
-                          ? "Pay with a local or foreign card. Charged in NGN; your bank sets the exchange rate and may charge conversion fees."
+                          ? "Pay in naira using the local payment options at checkout."
                           : "Secure online payment · confirmation after provider verification"}
                       </p>
-                      {invoice.international_cards_available && (
-                        <p className="mt-2 text-center text-[11px] text-slate-400">
-                          For international cards, the business receives naira after processor and platform fees. Bank settlement is not instant.
-                        </p>
+                      {cur === "NGN" && invoice.international_cards_available && (
+                        <div className="mt-4 rounded-xl border border-slate-200 p-4">
+                          <h3 className="font-semibold">International card</h3>
+                          <p className="my-2 text-sm text-slate-600">
+                            {invoice.usd_estimate
+                              ? `Estimated USD $${invoice.usd_estimate} at the CBN rate. `
+                              : "USD estimate unavailable. "}
+                            You’ll be charged {formatCurrency(invoice.amount, cur)} in NGN.
+                            For foreign cards, your bank sets the exchange rate and may add fees.
+                          </p>
+                          <button type="button" onClick={handlePayNow} disabled={payLoading}
+                            className="w-full rounded-xl border border-brand-jade py-3 font-semibold text-brand-jade disabled:opacity-60">
+                            Continue with international card
+                          </button>
+                          <p className="mt-2 text-xs text-slate-500">
+                            The business receives naira after fees. Bank settlement is not instant.
+                          </p>
+                        </div>
                       )}
                       {!invoice.online_only && (
                         <div className="my-4 flex items-center gap-3">
@@ -670,7 +694,7 @@ export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl }: Props) 
                   )}
 
                   {/* How It Works — Reduces fear */}
-                  {!fixed && !isAwaiting && !invoice.online_only && (
+                  {!reservedCoin && !fixed && !isAwaiting && !invoice.online_only && (
                     <div className="mb-5 rounded-xl bg-blue-50 px-4 py-3.5 ring-1 ring-blue-100">
                       <p className="mb-2 text-xs font-semibold text-blue-800">
                         How it works:
@@ -700,7 +724,7 @@ export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl }: Props) 
                     </div>
                   )}
 
-                  {!fixed && !invoice.online_only && (
+                  {!reservedCoin && !fixed && !invoice.online_only && (
                     <button
                       onClick={handleConfirmTransfer}
                       disabled={isSubmitting || isAwaiting}
@@ -794,7 +818,8 @@ export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl }: Props) 
                     Invoice Cancelled
                   </p>
                   <p className="mt-1 text-sm text-slate-500">
-                    Contact {invoice.business_name || "the business"} for a new
+                    Do not pay using a saved link or address. If you already paid, contact support.
+                    Otherwise, contact {invoice.business_name || "the business"} for a new
                     invoice.
                   </p>
                 </div>

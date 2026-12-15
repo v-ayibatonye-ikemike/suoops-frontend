@@ -20,7 +20,7 @@ export interface components {
     };
     InvoiceCreate: {
       amount: number | string;
-      currency?: "NGN" | "USD" | "USDT";
+      currency?: "NGN" | "USD";
       due_date?: string | null;
       lines?: components["schemas"]["InvoiceLineIn"][] | null;
       discount_amount?: number | string | null;

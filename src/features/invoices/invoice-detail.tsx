@@ -400,7 +400,7 @@ export function InvoiceDetailPanel({
                 <button
                   type="button"
                   onClick={() => {
-                    if (confirm("Cancel this invoice? This action cannot be undone.")) {
+                    if (confirm("Cancel this invoice and close its payment page? Tell the buyer not to use any saved payment link or address. Reserved checkouts cannot be reopened.")) {
                       mutation.mutate("cancelled");
                     }
                   }}
@@ -413,7 +413,10 @@ export function InvoiceDetailPanel({
             )}
 
             {/* Re-open cancelled invoice */}
-            {invoice.status === "cancelled" && (
+            {invoice.status === "cancelled" && invoice.checkout_closed && (
+              <p>This checkout is closed. Create a new invoice if payment is still needed.</p>
+            )}
+            {invoice.status === "cancelled" && !invoice.checkout_closed && (
               <div className="flex flex-wrap gap-3">
                 <button
                   type="button"

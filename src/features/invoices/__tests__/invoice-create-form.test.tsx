@@ -82,28 +82,15 @@ async function prepareDescription() {
   await screen.findByText("Draft total: NGN 6001.00");
 }
 
-describe("Fixed USDT", () => {
-  it("requires eligibility and submits exact cents without rounding invalid prices", async () => {
+describe("Naira invoices", () => {
+  it("never offers foreign prices even for a crypto-enabled merchant", () => {
     mutateAsync.mockReset().mockResolvedValue({ pdf_url: null });
-    const form = <InvoiceCreateForm initialDraft={assistantDraft} />;
-    const { rerender } = render(form);
-    expect(screen.queryByText("USDT")).toBeNull();
     profile.usdt_invoice_enabled = true;
-    rerender(<InvoiceCreateForm initialDraft={assistantDraft} />);
-    fireEvent.click(screen.getByText("USDT"));
-    const price = screen.getByLabelText("Unit Price (USDT)");
-    expect(price).toHaveValue("");
-    fireEvent.change(price, { target: { value: "50.251" } });
-    submit();
+    render(<InvoiceCreateForm initialDraft={{ ...assistantDraft, currency: "USD" }} />);
+    expect(screen.queryByRole("button", { name: /USD|USDT/ })).toBeNull();
+    expect(screen.getByText(/Dollar prices were not converted/)).toBeInTheDocument();
+    expect(screen.getByLabelText("Unit Price (₦)")).toHaveValue(0);
     expect(mutateAsync).not.toHaveBeenCalled();
-    fireEvent.change(price, { target: { value: "50.25" } });
-    fireEvent.change(screen.getByLabelText("Qty"), { target: { value: "2" } });
-    expect(screen.getAllByText("100.50 USDT")).toHaveLength(2);
-    submit();
-    await waitFor(() => expect(mutateAsync).toHaveBeenCalledOnce());
-    expect(mutateAsync.mock.calls[0][0]).toMatchObject({
-      currency: "USDT", amount: 10050, lines: [{ quantity: 2, unit_price: 5025 }],
-    });
     profile.usdt_invoice_enabled = false;
   });
 });
@@ -387,19 +374,18 @@ describe("Invoice creation line consistency", () => {
 
   it("prefills a reviewed draft without submitting until the normal create action", async () => {
     render(<InvoiceCreateForm initialDraft={{
-      customer_name: "Ada", currency: "USD",
+      customer_name: "Ada", currency: "NGN",
       lines: [{ description: "Design", quantity: 1, unit_price: 25.5 }],
     }} />);
-    expect(screen.queryByText(/International card calculator/)).toBeNull();
     expect(screen.getByRole("textbox", { name: "Customer name" })).toHaveValue("Ada");
-    expect(screen.getByRole("spinbutton", { name: "Unit Price ($)" })).toHaveValue(25.5);
+    expect(screen.getByRole("spinbutton", { name: "Unit Price (₦)" })).toHaveValue(25.5);
     expect(screen.getByRole("status")).toHaveTextContent("Nothing has been saved or sent");
     expect(mutateAsync).not.toHaveBeenCalled();
     line(0, "Reviewed design", "26.75");
     submit();
     await waitFor(() => expect(mutateAsync).toHaveBeenCalledOnce());
     expect(mutateAsync.mock.calls[0][0]).toMatchObject({
-      customer_name: "Ada", currency: "USD", amount: 26.75,
+      customer_name: "Ada", currency: "NGN", amount: 26.75,
       lines: [{ description: "Reviewed design", quantity: 1, unit_price: 26.75 }],
     });
     expect(screen.queryByText(/Prepared from your request/)).not.toBeInTheDocument();
