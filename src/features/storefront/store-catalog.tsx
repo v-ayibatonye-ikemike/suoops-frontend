@@ -33,6 +33,7 @@ type Props = {
   onlinePaymentsEnabled: boolean;
   merchantVerified?: boolean;
   internationalCardsAvailable?: boolean;
+  usdtCheckoutAvailable?: boolean;
 };
 
 const MAX_CART_PRODUCTS = 20;
@@ -54,6 +55,7 @@ export function StoreCatalog({
   onlinePaymentsEnabled,
   merchantVerified = false,
   internationalCardsAvailable = false,
+  usdtCheckoutAvailable = false,
 }: Props) {
   const { apiBaseUrl } = getConfig();
 
@@ -66,6 +68,7 @@ export function StoreCatalog({
   const [location, setLocation] = useState<CapturedLocation | null>(null);
   const [deliveryNote, setDeliveryNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [useUsdt, setUseUsdt] = useState(false);
   const submittingRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -363,6 +366,7 @@ export function StoreCatalog({
           customer_lat: location?.lat,
           customer_lng: location?.lng,
           delivery_note: deliveryNote.trim(),
+          ...(usdtCheckoutAvailable && useUsdt && { usdt_checkout: true }),
           delivery_courier_id: selectedCourier?.courier_id,
           delivery_service_code: selectedCourier?.service_code,
           expected_total_kobo: Math.round(grandTotal * 100),
@@ -947,8 +951,13 @@ export function StoreCatalog({
               aria-describedby={checkoutHint ? `${checkoutId}-hint` : undefined}
               className="mt-4 w-full rounded-xl bg-brand-jade py-3 text-sm font-semibold text-white transition hover:bg-brand-jadeHover disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {submitting ? "Starting secure checkout…" : `Pay ${formatCurrency(grandTotal)}`}
+              {submitting ? "Starting secure checkout…" : usdtCheckoutAvailable && useUsdt
+                ? "Continue with USDT" : `Pay ${formatCurrency(grandTotal)}`}
             </button>
+            {usdtCheckoutAvailable && <label className="mt-3 block text-sm">
+              <input type="checkbox" checked={useUsdt} disabled={submitting}
+                onChange={event => setUseUsdt(event.target.checked)} /> Pay with USDT on Ethereum
+            </label>}
             {internationalCardsAvailable && (
               <p className="mt-2 text-center text-xs text-brand-textMuted">
                 Pay in naira by bank transfer or an accepted foreign card. Your bank

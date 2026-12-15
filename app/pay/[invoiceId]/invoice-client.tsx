@@ -6,12 +6,15 @@ import type { components } from "@/api/types";
 import { MerchantBadge } from "@/components/merchant-badge";
 import { formatPaidAt } from "../../../src/utils/formatDate";
 import { printPdf } from "../../../src/utils/printPdf";
+import { UsdtCheckout } from "./usdt-checkout";
 
 type InvoicePublic = components["schemas"]["InvoicePublicOut"] & {
   pdf_url?: string | null;
   receipt_pdf_url?: string | null;
   online_payments_enabled?: boolean;
   usd_ngn_checkout_available?: boolean;
+  usdt_checkout_available?: boolean;
+  usdt_checkout_reserved?: boolean;
   online_only?: boolean;
 };
 
@@ -622,6 +625,9 @@ export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl }: Props) 
                           : "Get an NGN payment quote"}
                       </button>
                     </div>
+                  )}
+                  {!isAwaiting && (invoice.usdt_checkout_available || invoice.usdt_checkout_reserved) && (
+                    <UsdtCheckout apiBaseUrl={apiBaseUrl} invoiceId={invoiceId} />
                   )}
                   {invoice.online_payments_enabled && !isAwaiting && (
                     <div className="mb-5">
