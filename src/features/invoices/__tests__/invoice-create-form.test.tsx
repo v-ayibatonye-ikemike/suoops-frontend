@@ -14,6 +14,11 @@ const { mutateAsync, interpretInvoice } = vi.hoisted(() => ({
 }));
 
 vi.mock("../invoice-interpretation", () => ({ interpretInvoice }));
+const profile = vi.hoisted(() => ({ usdt_invoice_enabled: false }));
+vi.mock("@tanstack/react-query", async importOriginal => ({
+  ...await importOriginal<typeof import("@tanstack/react-query")>(),
+  useQuery: () => ({ data: profile }),
+}));
 vi.mock("@/api/client", () => ({ apiClient: { get: vi.fn() } }));
 vi.mock("../use-create-invoice", () => ({
   useCreateInvoice: () => ({ mutateAsync, isPending: false }),
@@ -76,6 +81,32 @@ async function prepareDescription() {
   fireEvent.click(screen.getByRole("button", { name: "Prepare draft" }));
   await screen.findByText("Draft total: NGN 6001.00");
 }
+
+describe("Fixed USDT", () => {
+  it("requires eligibility and submits exact cents without rounding invalid prices", async () => {
+    mutateAsync.mockReset().mockResolvedValue({ pdf_url: null });
+    const form = <InvoiceCreateForm initialDraft={assistantDraft} />;
+    const { rerender } = render(form);
+    expect(screen.queryByText("USDT")).toBeNull();
+    profile.usdt_invoice_enabled = true;
+    rerender(<InvoiceCreateForm initialDraft={assistantDraft} />);
+    fireEvent.click(screen.getByText("USDT"));
+    const price = screen.getByLabelText("Unit Price (USDT)");
+    expect(price).toHaveValue("");
+    fireEvent.change(price, { target: { value: "50.251" } });
+    submit();
+    expect(mutateAsync).not.toHaveBeenCalled();
+    fireEvent.change(price, { target: { value: "50.25" } });
+    fireEvent.change(screen.getByLabelText("Qty"), { target: { value: "2" } });
+    expect(screen.getAllByText("100.50 USDT")).toHaveLength(2);
+    submit();
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalledOnce());
+    expect(mutateAsync.mock.calls[0][0]).toMatchObject({
+      currency: "USDT", amount: 10050, lines: [{ quantity: 2, unit_price: 5025 }],
+    });
+    profile.usdt_invoice_enabled = false;
+  });
+});
 
 describe("International NGN calculator", () => {
   const data = { gross_kobo: 110029, processor_kobo: 7000, platform_kobo: 3000, net_kobo: 100029 };

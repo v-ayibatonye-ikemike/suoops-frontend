@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { formatUsdt } from "@/lib/invoice-usdt";
 import { notFound } from "next/navigation";
 
 import { getConfig } from "@/lib/config";
@@ -29,9 +30,10 @@ async function fetchInvoice(invoiceId: string, apiBaseUrl: string): Promise<Invo
 }
 
 /* ── Dynamic OG metadata for rich link previews in WhatsApp / iMessage ── */
-function formatOgAmount(amount: string | null | undefined, currency = "NGN") {
+function formatOgAmount(amount: string | number | null | undefined, currency = "NGN") {
   if (!amount) return "";
   const n = Number(amount);
+  if (currency === "USDT") return formatUsdt(n);
   if (Number.isNaN(n)) return amount;
   const cur = currency === "USD" ? "USD" : "NGN";
   const locale = cur === "USD" ? "en-US" : "en-NG";

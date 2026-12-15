@@ -18,6 +18,25 @@ describe("Payment return recovery", () => {
     window.history.replaceState({}, "", "/");
   });
 
+  it.each([100500000, 100500001])("only reveals matched Ethereum instructions for fixed USDT (%i)", async units => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(json({
+      state: "awaiting_deposit", reference: "REF", chain: "ethereum", address: "deposit-address",
+      estimated_usdt_units: units,
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    render(<InvoiceClient initialInvoice={{ ...invoice, status: "pending", amount: 10050, currency: "USDT",
+      usdt_checkout_available: true, online_payments_enabled: true, usd_ngn_checkout_available: true,
+      lines: [{ description: "Service", quantity: 2, unit_price: 5025 }],
+    }} invoiceId="INV-1" apiBaseUrl="http://api.test" />);
+    expect(screen.getByText("2 × 50.25 USDT")).toBeInTheDocument();
+    expect(screen.queryByText(/transfer|Paystack|NGN payment quote|pay .* now/i)).toBeNull();
+    await act(async () => fireEvent.click(screen.getByText("Continue with USDT")));
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(screen.queryByText(/estimate/i)).toBeNull();
+    expect(Boolean(screen.queryByText("deposit-address"))).toBe(units === 100500000);
+    expect(Boolean(screen.queryByText("Send exactly 100.50 USDT"))).toBe(units === 100500000);
+  });
+
   it("reconciles protection on return even when the invoice is already paid", async () => {
     const fetchMock = vi.fn().mockResolvedValueOnce(json({ status: "paid" })).mockResolvedValueOnce(json(invoice));
     vi.stubGlobal("fetch", fetchMock);
