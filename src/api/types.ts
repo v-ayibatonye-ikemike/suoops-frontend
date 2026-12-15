@@ -20,7 +20,7 @@ export interface components {
     };
     InvoiceCreate: {
       amount: number | string;
-      currency?: "NGN" | "USD";
+      currency?: "NGN" | "USD" | "USDT";
       due_date?: string | null;
       lines?: components["schemas"]["InvoiceLineIn"][] | null;
       discount_amount?: number | string | null;
@@ -48,12 +48,12 @@ export interface components {
       id: number;
       description: string;
       quantity: number;
-      unit_price: string;
+      unit_price: string | number;
     };
     InvoiceOut: {
       invoice_id: string;
       channel?: string | null;
-      amount: string;
+      amount: string | number;
       currency?: string;
       status: string;
       payment_review_status?: "pending" | "approved" | "rejected" | null;
@@ -78,7 +78,7 @@ export interface components {
     };
     InvoiceOutDetailed: {
       invoice_id: string;
-      amount: string;
+      amount: string | number;
       currency?: string;
       status: string;
       payment_review_status?: "pending" | "approved" | "rejected" | null;
@@ -89,7 +89,7 @@ export interface components {
       receipt_pdf_url?: string | null;
       created_at?: string | null;
       due_date?: string | null;
-      discount_amount?: string | null;
+      discount_amount?: string | number | null;
       customer?: components["schemas"]["CustomerOut"] | null;
       lines?: components["schemas"]["InvoiceLineOut"][];
       paid_at?: string | null;
@@ -117,7 +117,7 @@ export interface components {
     };
     InvoicePublicOut: {
       invoice_id: string;
-      amount: string;
+      amount: string | number;
       currency?: string;
       international_cards_available?: boolean;
       merchant_verified?: boolean;
@@ -132,7 +132,7 @@ export interface components {
       account_number?: string | null;
       account_name?: string | null;
       paid_at?: string | null;
-      lines?: { description: string; quantity: number; unit_price: string }[];
+      lines?: { description: string; quantity: number; unit_price: string | number }[];
     };
     RefreshRequest: {
       refresh_token?: string | null;
@@ -153,6 +153,7 @@ export interface components {
       password: string;
     };
     UserOut: {
+      usdt_invoice_enabled?: boolean;
       id: number;
       phone?: string | null;
       phone_verified?: boolean;

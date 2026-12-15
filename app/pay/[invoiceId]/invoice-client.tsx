@@ -7,6 +7,7 @@ import { MerchantBadge } from "@/components/merchant-badge";
 import { formatPaidAt } from "../../../src/utils/formatDate";
 import { printPdf } from "../../../src/utils/printPdf";
 import { UsdtCheckout } from "./usdt-checkout";
+import { formatUsdt, usdtDecimal } from "@/lib/invoice-usdt";
 
 type InvoicePublic = components["schemas"]["InvoicePublicOut"] & {
   pdf_url?: string | null;
@@ -24,7 +25,8 @@ type Props = {
   apiBaseUrl: string;
 };
 
-const formatCurrency = (value: string | null | undefined, currency = "NGN") => {
+const formatCurrency = (value: string | number | null | undefined, currency = "NGN") => {
+  if (currency === "USDT" && value != null) return formatUsdt(Number(value));
   if (!value) return "—";
   const amount = Number(value);
   if (Number.isNaN(amount)) return value;
@@ -107,6 +109,7 @@ export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl }: Props) 
   const isAwaiting = invoice.status === "awaiting_confirmation";
   const isClosed = invoice.status === "cancelled";
   const cur = invoice.currency ?? "NGN";
+  const fixed = cur === "USDT";
 
   // Security: if the checkout was cancelled/closed, wipe the stashed release
   // code. An unpaid order's code is meaningless and must never linger on the
@@ -210,7 +213,7 @@ export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl }: Props) 
   // A paid invoice may still need escrow activation after a partial webhook.
   // The backend verifies on the original collecting provider.
   useEffect(() => {
-    if (isClosed) return;
+    if (isClosed || fixed) return;
     let reference: string | null = null;
     try {
       reference = new URLSearchParams(window.location.search).get("ref");
@@ -242,7 +245,7 @@ export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl }: Props) 
     return () => {
       cancelled = true;
     };
-  }, [apiBaseUrl, invoiceId, isClosed, verificationAttempt]);
+  }, [apiBaseUrl, invoiceId, isClosed, fixed, verificationAttempt]);
 
   // Poll for status updates with exponential backoff
   useEffect(() => {
@@ -378,7 +381,7 @@ export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl }: Props) 
               </p>
               {!isPaid && !isClosed && invoice.amount && (
                 <button
-                  onClick={() => copyField("amount", String(invoice.amount))}
+                  onClick={() => copyField("amount", fixed ? usdtDecimal(Number(invoice.amount)) : String(invoice.amount))}
                   className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-500 transition hover:bg-slate-200"
                   aria-label="Copy amount"
                 >
@@ -487,7 +490,7 @@ export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl }: Props) 
             )}
 
             {/* Bank Details — For unpaid invoices */}
-            {!isPaid && !isClosed && !invoice.online_only && (
+            {!fixed && !isPaid && !isClosed && !invoice.online_only && (
               <div className="border-b border-slate-100 px-6 py-5">
                 <h3 className="mb-4 text-xs font-semibold uppercase tracking-widest text-slate-400">
                   Bank Transfer Details
@@ -597,7 +600,7 @@ export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl }: Props) 
             <div className="px-6 py-6">
               {!isPaid && !isClosed && (
                 <>
-                  {invoice.usd_ngn_checkout_available && !isAwaiting && (
+                  {!fixed && invoice.usd_ngn_checkout_available && !isAwaiting && (
                     <div className="mb-5 space-y-3">
                       {ngnQuote && (
                         <div className="rounded-xl bg-slate-50 p-4 text-sm text-slate-700">
@@ -627,9 +630,13 @@ export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl }: Props) 
                     </div>
                   )}
                   {!isAwaiting && (invoice.usdt_checkout_available || invoice.usdt_checkout_reserved) && (
-                    <UsdtCheckout apiBaseUrl={apiBaseUrl} invoiceId={invoiceId} />
+                    <UsdtCheckout apiBaseUrl={apiBaseUrl} invoiceId={invoiceId}
+                      fixedCents={fixed ? Number(invoice.amount) : undefined} />
                   )}
-                  {invoice.online_payments_enabled && !isAwaiting && (
+                  {fixed && !isAwaiting && !invoice.usdt_checkout_available && !invoice.usdt_checkout_reserved && (
+                    <p>USDT checkout is unavailable. Do not send funds.</p>
+                  )}
+                  {!fixed && invoice.online_payments_enabled && !isAwaiting && (
                     <div className="mb-5">
                       <button
                         onClick={handlePayNow}
@@ -663,7 +670,7 @@ export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl }: Props) 
                   )}
 
                   {/* How It Works — Reduces fear */}
-                  {!isAwaiting && !invoice.online_only && (
+                  {!fixed && !isAwaiting && !invoice.online_only && (
                     <div className="mb-5 rounded-xl bg-blue-50 px-4 py-3.5 ring-1 ring-blue-100">
                       <p className="mb-2 text-xs font-semibold text-blue-800">
                         How it works:
@@ -693,7 +700,7 @@ export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl }: Props) 
                     </div>
                   )}
 
-                  {!invoice.online_only && (
+                  {!fixed && !invoice.online_only && (
                     <button
                       onClick={handleConfirmTransfer}
                       disabled={isSubmitting || isAwaiting}
@@ -707,7 +714,8 @@ export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl }: Props) 
                     </button>
                   )}
 
-                  {isAwaiting && (
+                  {fixed && isAwaiting && <p>Waiting for payment confirmation. Do not send more funds.</p>}
+                  {!fixed && isAwaiting && (
                     <p className="mt-3 text-center text-xs text-slate-400">
                       {invoice.business_name || "The business"} has been
                       notified. This page will update automatically once they
@@ -819,8 +827,7 @@ export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl }: Props) 
                 using Suoops.
               </p>
               <p className="text-[11px] text-slate-400">
-                Suoops does not process payments. You pay the business directly
-                via bank transfer.
+                {fixed ? "USDT on Ethereum only." : "Suoops does not process payments. You pay the business directly via bank transfer."}
               </p>
               <p className="mt-3 text-[11px] text-slate-300">
                 Having trouble? Contact the business directly.

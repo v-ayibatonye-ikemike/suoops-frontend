@@ -1,8 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { formatUsdt } from "@/lib/invoice-usdt";
 
-export function UsdtCheckout({ apiBaseUrl, invoiceId }: { apiBaseUrl: string; invoiceId: string }) {
+export function UsdtCheckout({ apiBaseUrl, invoiceId, fixedCents }: {
+  apiBaseUrl: string; invoiceId: string; fixedCents?: number;
+}) {
   const [result, setResult] = useState<{
     state: string; reference: string; address?: string; estimated_usdt_units?: number; chain?: string;
   }>();
@@ -27,15 +30,21 @@ export function UsdtCheckout({ apiBaseUrl, invoiceId }: { apiBaseUrl: string; in
   }
 
   const showAddress = result?.state === "awaiting_deposit" && result.chain === "ethereum"
-    && result.address && typeof result.estimated_usdt_units === "number";
+    && result.address && typeof result.estimated_usdt_units === "number"
+    && (fixedCents === undefined || (Number.isSafeInteger(fixedCents) && fixedCents > 0
+      && Number.isSafeInteger(result.estimated_usdt_units)
+      && result.estimated_usdt_units === fixedCents * 10_000));
   return <section className="mb-5 space-y-3 rounded-xl border p-4 text-sm">
     <strong>Pay with USDT on Ethereum</strong>
-    <p>Starting USDT checkout reserves this invoice for USDT. The amount is an estimate.
+    {fixedCents === undefined ? <p>Starting USDT checkout reserves this invoice for USDT. The amount is an estimate.
       The exchange rate is checked again after confirmation; a shortfall requires review.</p>
+      : <p>The seller’s protection fee is deducted after conversion to NGN. Do not add it to your payment.</p>}
     {failed && <p role="alert">Could not load USDT instructions. Do not send funds. Check the status again.</p>}
     {result && <div role="status" className="break-all">
       {showAddress ? <>
-        <p>Estimated amount: {((result.estimated_usdt_units ?? 0) / 1_000_000).toFixed(6)} USDT</p>
+        {fixedCents === undefined
+          ? <p>Estimated amount: {((result.estimated_usdt_units ?? 0) / 1_000_000).toFixed(6)} USDT</p>
+          : <p>Send exactly {formatUsdt(fixedCents)}</p>}
         <p>Use the Ethereum network only.</p>
         <code>{result.address}</code>
       </> : <p>{result.state === "deposit_received"

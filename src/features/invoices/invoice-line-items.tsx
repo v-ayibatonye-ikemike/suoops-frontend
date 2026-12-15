@@ -3,12 +3,14 @@ import { useState } from "react";
 import { useProducts } from "@/features/inventory";
 import type { Product } from "@/features/inventory";
 import { useCurrency } from "@/hooks/use-currency";
+import { formatUsdt, parseUsdtCents } from "@/lib/invoice-usdt";
 
 export interface LineDraft {
   id: string;
   description: string;
   quantity: number;
   unit_price: number;
+  usdtInput?: string;
   product_id?: number | null;  // Link to inventory product
 }
 
@@ -19,7 +21,7 @@ interface InvoiceLineItemsProps {
   onAddLine: () => void;
   showProductPicker?: boolean;  // Enable inventory product selection
   /** The invoice's own currency — determines symbol and formatting (no conversion). */
-  currency?: "NGN" | "USD";
+  currency?: "NGN" | "USD" | "USDT";
   heading?: string;
   subtitle?: string;
   totalLabel?: string;
@@ -27,6 +29,7 @@ interface InvoiceLineItemsProps {
 
 /** Format an amount using the invoice's own currency (no exchange-rate conversion). */
 function fmtInvoice(amount: number, cur: string): string {
+  if (cur === "USDT") return formatUsdt(amount);
   const sym = cur === "USD" ? "$" : "₦";
   return `${sym}${amount.toLocaleString("en-US", {
     minimumFractionDigits: 0,
@@ -134,7 +137,8 @@ export function InvoiceLineItems({
   subtitle = "What your customer is paying for",
   totalLabel = "Invoice Total:",
 }: InvoiceLineItemsProps) {
-  const symbol = currency === "USD" ? "$" : "₦";
+  const fixed = currency === "USDT";
+  const symbol = fixed ? "USDT" : currency === "USD" ? "$" : "₦";
   const { exchangeRate } = useCurrency();
   const usdExchangeRate =
     exchangeRate != null && Number.isFinite(exchangeRate) && exchangeRate > 0
@@ -187,7 +191,7 @@ export function InvoiceLineItems({
             className="space-y-2"
           >
             {/* Product Picker Row (when enabled) */}
-            {showProductPicker && (currency !== "USD" || usdExchangeRate !== null) && (
+            {showProductPicker && !fixed && (currency !== "USD" || usdExchangeRate !== null) && (
               <div className="grid gap-2 grid-cols-1 sm:grid-cols-[1fr_auto]">
                 <ProductSelector
                   value={line.product_id}
@@ -229,11 +233,14 @@ export function InvoiceLineItems({
                   <label htmlFor={`line-${line.id}-price`} className="mb-1 block text-xs font-medium text-brand-textMuted">Unit Price ({symbol})</label>
                   <input
                     id={`line-${line.id}-price`}
-                    type="number"
+                    type={fixed ? "text" : "number"}
+                    inputMode="decimal"
                     min="0.01"
                     step="0.01"
-                    value={line.unit_price}
-                    onChange={(e) => onUpdateLine(line.id, { unit_price: Number(e.target.value) })}
+                    value={fixed ? line.usdtInput ?? "" : line.unit_price}
+                    onChange={({ target: { value } }) => onUpdateLine(line.id, fixed
+                      ? { usdtInput: value, unit_price: parseUsdtCents(value) }
+                      : { unit_price: Number(value) })}
                     placeholder="0.00"
                     className="w-full rounded-lg border border-brand-border bg-white px-3 py-2 text-sm text-brand-text outline-none transition focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20"
                   />

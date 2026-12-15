@@ -1,5 +1,7 @@
 "use client";
 
+import { formatUsdt, usdtDecimal } from "@/lib/invoice-usdt";
+
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
@@ -8,6 +10,7 @@ import { type Invoice, useInvoices } from "./use-invoices";
 
 /** Format an amount using the invoice's own currency (no conversion). */
 function formatInvoiceAmount(amount: number, currency: string): string {
+  if (currency === "USDT") return formatUsdt(amount);
   const sym = currency === "USD" ? "$" : "₦";
   return `${sym}${amount.toLocaleString("en-US", {
     minimumFractionDigits: 0,
@@ -37,7 +40,7 @@ export function InvoiceList() {
       filtered = filtered.filter(
         (inv) =>
           inv.invoice_id.toLowerCase().includes(query) ||
-          inv.amount.toString().includes(query)
+          (inv.currency === "USDT" ? usdtDecimal(Number(inv.amount)) : inv.amount.toString()).includes(query)
       );
     }
 

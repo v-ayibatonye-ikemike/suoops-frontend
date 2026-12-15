@@ -1,5 +1,7 @@
 "use client";
 
+import { formatUsdt } from "@/lib/invoice-usdt";
+
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 
@@ -19,6 +21,7 @@ function initialStatus(value: string | null, invoiceId: string | null): string {
 
 /** Format an amount using the invoice's own currency (no conversion). */
 function formatInvoiceAmount(amount: number, currency: string): string {
+  if (currency === "USDT") return formatUsdt(amount);
   if (currency === "USD") {
     return `$${amount.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
   }

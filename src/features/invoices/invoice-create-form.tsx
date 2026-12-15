@@ -1,6 +1,9 @@
 "use client";
 
 import { useState, useRef } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { apiClient } from "@/api/client";
+import type { components } from "@/api/types";
 import { Button } from "@/components/ui/button";
 import {
   useCreateInvoice,
@@ -45,7 +48,13 @@ export function InvoiceCreateForm({
   const [customerEmail, setCustomerEmail] = useState(initialDraft?.customer_email ?? "");
 
   // Shared Fields
-  const [currency, setCurrency] = useState<"NGN" | "USD">(initialDraft?.currency ?? "NGN");
+  const { data: user } = useQuery({
+    queryKey: ["currentUser"],
+    queryFn: async () => (await apiClient.get<components["schemas"]["UserOut"]>("/users/me")).data,
+  });
+  const enabled = user?.usdt_invoice_enabled === true;
+  const [currency, setCurrency] = useState<"NGN" | "USD" | "USDT">(initialDraft?.currency ?? "NGN");
+  const fixed = currency === "USDT";
   const [dueDate, setDueDate] = useState("");
   const [lines, setLines] = useState<LineDraft[]>(() =>
     initialDraft?.lines.length
@@ -136,6 +145,14 @@ export function InvoiceCreateForm({
       return;
     }
 
+    if (fixed && !enabled) {
+      setError("USDT invoices are unavailable. Select NGN or USD.");
+      return;
+    }
+    if (fixed && lines.some(line => !Number.isSafeInteger(line.unit_price))) {
+      setError("Enter a valid USDT price with at most two decimal places.");
+      return;
+    }
     const preparedLines = lines.map<InvoiceLineInput>((line) => ({
       description: line.description.trim() || "Item",
       quantity: line.quantity,
@@ -153,9 +170,16 @@ export function InvoiceCreateForm({
       return;
     }
 
-    const parsedAmount = Math.round(
-      preparedLines.reduce((sum, line) => sum + line.quantity * Number(line.unit_price), 0) * 100,
-    ) / 100;
+    const total = preparedLines.reduce((sum, line) => sum + line.quantity * Number(line.unit_price), 0);
+    if (fixed && !Number.isSafeInteger(total * 10_000)) {
+      setError("USDT total is too large.");
+      return;
+    }
+    const parsedAmount = fixed ? total : Math.round(total * 100) / 100;
+    if (fixed && parsedAmount < 100) {
+      setError("The minimum invoice total is 1.00 USDT.");
+      return;
+    }
     if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
       setError("A positive invoice amount is required.");
       return;
@@ -280,29 +304,35 @@ export function InvoiceCreateForm({
         <label className="text-sm font-medium text-brand-text">
           Invoice Currency
         </label>
-        <div className="flex gap-2">
-          {(["NGN", "USD"] as const).map((c) => (
+        <div className="flex flex-wrap gap-2">
+          {(["NGN", "USD", "USDT"] as const).filter(c => c !== "USDT" || enabled).map((c) => (
             <button
               key={c}
               type="button"
               aria-pressed={currency === c}
-              onClick={() => setCurrency(c)}
+              onClick={() => {
+                if (fixed !== (c === "USDT")) {
+                  setLines(lines.map(line => ({ ...line, unit_price: 0, usdtInput: undefined, product_id: null })));
+                }
+                setCurrency(c);
+              }}
               className={`rounded-lg border px-4 py-2 text-sm font-semibold transition ${
                 currency === c
                   ? "border-brand-jade bg-brand-jade text-white shadow-sm"
                   : "border-brand-border bg-white text-brand-text hover:border-brand-jade/40"
               }`}
             >
-              {c === "NGN" ? "🇳🇬 NGN (₦)" : "🇺🇸 USD ($)"}
+              {c === "NGN" ? "🇳🇬 NGN (₦)" : c === "USD" ? "🇺🇸 USD ($)" : "USDT"}
             </button>
           ))}
         </div>
         <p className="text-xs text-brand-textMuted">
-          Changing currency does not convert prices. Review before sending.
+          {fixed ? "Enter up to two decimal places. The buyer sends exactly the total on Ethereum. Your protection fee is deducted after conversion to NGN."
+            : "Changing currency does not convert prices. Review before sending."}
         </p>
       </div>
 
-      <InvoiceDescriptionHelper key={helperKey} currency={currency} onApply={applyInterpretedDraft} />
+      {!fixed && <InvoiceDescriptionHelper key={helperKey} currency={currency} onApply={applyInterpretedDraft} />}
       <RevenueFields
         customerName={customerName}
         customerPhone={customerPhone}

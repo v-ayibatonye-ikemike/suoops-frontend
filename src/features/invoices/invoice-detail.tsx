@@ -8,12 +8,14 @@ import { getInvoiceStatusMeta, invoiceStatusHelpText } from "./status-map";
 import { formatPaidAt } from "../../utils/formatDate";
 import { useInvoiceDetail, InvoiceDetail } from "./use-invoice-detail";
 import { buildInvoiceShareLink } from "@/lib/share-link";
+import { formatUsdt } from "@/lib/invoice-usdt";
 import { getInvoiceStatusErrorMessage, useUpdateInvoiceStatus } from "./use-update-invoice-status";
 import { StorefrontOrderPanel } from "./storefront-order-panel";
 import { InvoiceWhatsAppDelivery } from "./invoice-whatsapp-delivery";
 
 /** Format an amount using the invoice's own currency (no conversion). */
 function formatInvoiceAmount(amount: number, currency: string): string {
+  if (currency === "USDT") return formatUsdt(amount);
   if (currency === "USD") {
     return `$${amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   }
@@ -123,7 +125,8 @@ export function InvoiceDetailPanel({
     );
   }
 
-  const helpText = invoiceStatusHelpText[invoice.status];
+  const fixed = invoiceCurrency === "USDT";
+  const helpText = fixed ? null : invoiceStatusHelpText[invoice.status];
   // Storefront orders are paid online at checkout via buyer-protection escrow —
   // no due date, no payment link to share, and the buyer's contact stays with
   // the courier/chat (never surfaced to the seller here).
@@ -378,7 +381,7 @@ export function InvoiceDetailPanel({
             {invoice.status !== "paid" && invoice.status !== "cancelled" && (
               <div className="flex flex-wrap gap-3">
                 {/* Mark as Paid - Available for pending and awaiting_confirmation */}
-                {(invoice.status === "pending" || invoice.status === "awaiting_confirmation") && (
+                {!fixed && (invoice.status === "pending" || invoice.status === "awaiting_confirmation") && (
                   <button
                     type="button"
                     onClick={() => {
@@ -435,7 +438,7 @@ export function InvoiceDetailPanel({
 
         {/* Awaiting Confirmation Alert - Only for revenue invoices */}
         {invoice.invoice_type !== "expense" &&
-          invoice.status === "awaiting_confirmation" && (
+          !fixed && invoice.status === "awaiting_confirmation" && (
             <div className="rounded-lg border border-amber-200 bg-amber-50 p-4">
               <p className="text-sm font-medium text-amber-900">
                 ⚠️ Customer reported that they have transferred the funds.
@@ -453,8 +456,8 @@ export function InvoiceDetailPanel({
               Customer Payment Link
             </p>
             <p className="mt-1 text-xs text-brand-textMuted">
-              Share this link so your customer can view payment instructions and
-              confirm their transfer.
+              {fixed ? "Share this link for payment of the exact total in USDT on Ethereum."
+                : "Share this link so your customer can view payment instructions and confirm their transfer."}
             </p>
             <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
               <code className="flex-1 truncate rounded-lg border border-brand-border bg-white px-3 py-2 text-xs text-brand-text">
@@ -530,6 +533,7 @@ export function InvoiceDetailPanel({
         <p className="text-xs text-brand-textMuted">
           {invoice.invoice_type === "expense"
             ? "💡 Expenses are automatically marked as paid for tax tracking. View the QR code verification by clicking the PDF button above."
+            : fixed ? "Payment is confirmed automatically. Your protection fee is deducted after conversion to NGN."
             : "💡 Keep the status in sync as you reconcile payments. Customers can flag transfers via the shared link, and marking an invoice as paid automatically triggers the WhatsApp receipt when configured."}
         </p>
       </footer>
