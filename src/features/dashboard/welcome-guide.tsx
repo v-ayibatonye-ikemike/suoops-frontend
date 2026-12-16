@@ -143,7 +143,7 @@ export function WelcomeGuide() {
     {
       id: "online_payments",
       label: "Get paid online",
-      description: "Card & transfer — auto-confirmed, flat 3%",
+      description: "Online invoices: 1% when paid, capped at ₦2,000. Shop orders: 3%.",
       done: hasOnlinePayments,
       href: "/dashboard/settings#online-payments",
       icon: <CreditCard className="h-4 w-4" />,

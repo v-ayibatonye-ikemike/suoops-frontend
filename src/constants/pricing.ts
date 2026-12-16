@@ -17,7 +17,13 @@
 
 /** Manual-invoice (wallet) commission (percent). */
 export const MANUAL_FEE_PERCENT = 0.5;
-/** Storefront / online commission. */
+export const ONLINE_INVOICE_PERCENT = 1;
+export const ONLINE_INVOICE_CAP = 2000;
+export function onlineInvoiceFeeKobo(principalKobo: number) {
+  if (!Number.isSafeInteger(principalKobo) || principalKobo <= 0) throw new RangeError("Invalid invoice amount");
+  return Math.min(ONLINE_INVOICE_CAP * 100, Math.round(principalKobo * ONLINE_INVOICE_PERCENT / 100));
+}
+/** Storefront commission. */
 export const STOREFRONT_FEE_PERCENT = 3;
 export const STOREFRONT_MIN_FEE = 20;
 export const STOREFRONT_MAX_FEE = 2000;
@@ -56,13 +62,13 @@ export const FEE_HEADLINE = `No subscription · fees from ${MANUAL_FEE_PERCENT}%
 export const FEE_TAGLINE_SHORT = `Fees as low as ${MANUAL_FEE_PERCENT}%`;
 
 /** One-line "who pays what" summary for the billing card. */
-export const FEE_SUMMARY_SHORT = `No feature tiers. Manual invoices are just ${MANUAL_FEE_PERCENT}%, and on your storefront the customer pays the ${STOREFRONT_FEE_PERCENT}% — you keep your full price.`;
+export const FEE_SUMMARY_SHORT = `Manual invoices: ${MANUAL_FEE_PERCENT}% at creation. Online invoices: ${ONLINE_INVOICE_PERCENT}% on payment, capped at ₦2,000. Shop orders: customers pay ${STOREFRONT_FEE_PERCENT}%.`;
 
 /** Wallet card subtitle. */
 export const WALLET_FEE_TAGLINE = `Funds manual invoices (${MANUAL_FEE_PERCENT}%, min ₦${MANUAL_INVOICE_MIN_FEE}, ${MANUAL_FEE_CAP_DESCRIPTION}, charged at creation)`;
 
 /** Full explainer for the top-up page header. */
-export const FEE_EXPLAINER = `Fees as low as ${MANUAL_FEE_PERCENT}%. We take just ${MANUAL_FEE_PERCENT}% per invoice (minimum ₦${MANUAL_INVOICE_MIN_FEE}; ${MANUAL_FEE_CAP_DESCRIPTION}), charged from your wallet when you create one. Storefront orders pay ${STOREFRONT_FEE_PERCENT}% only when the customer pays online.`;
+export const FEE_EXPLAINER = `${FEE_SUMMARY_SHORT} Your wallet covers manual invoices and Quick Sale only (minimum ₦${MANUAL_INVOICE_MIN_FEE}; ${MANUAL_FEE_CAP_DESCRIPTION}).`;
 
 /** Fine print for the top-up summary. */
 export const WALLET_FEE_FINEPRINT = `Each invoice takes a small ${MANUAL_FEE_PERCENT}% fee from your wallet — minimum ₦${MANUAL_INVOICE_MIN_FEE}; ${MANUAL_FEE_CAP_DESCRIPTION}. A ₦100,000 invoice costs ₦${MANUAL_INVOICE_MAX_FEE}; a ₦1,140,000 invoice costs ₦${MANUAL_FEE_CAP_TIERS[0].cap}.`;
@@ -121,12 +127,13 @@ export const FREE_PLAN: Plan = {
   displayName: "Free",
   price: 0,
   priceDisplay: "₦0",
-  invoicesDisplay: "All features free · 0.5% per invoice",
+  invoicesDisplay: "Manual invoices 0.5% · Online invoices 1% on payment",
   icon: "🚀",
   description: "Everything included. You pay commission only when you transact.",
   features: [
     "All features included — no plans",
-    `0.5% per invoice (min ₦100; ${MANUAL_FEE_CAP_DESCRIPTION}), from your wallet`,
+    `0.5% per manual invoice (min ₦100; ${MANUAL_FEE_CAP_DESCRIPTION}), from your wallet`,
+    "Online invoices: 1% on payment, capped at ₦2,000",
     "Buyer-protected storefront with courier delivery",
     "Storefront: 3% only when the customer pays",
     "Custom branding, inventory, team & voice",

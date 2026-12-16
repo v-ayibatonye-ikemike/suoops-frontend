@@ -77,11 +77,16 @@ export default function TermsPage() {
             </p>
             <ul className="mt-4 list-disc space-y-2 pl-6">
               <li><strong>Manual invoices — 0.5%</strong> (minimum ₦100), capped at ₦400 below ₦500,000; ₦500 from ₦500,000; ₦1,000 from ₦5,000,000; and ₦2,000 from ₦10,000,000. Each cap applies at the exact threshold. This fee is charged from your prepaid wallet when the invoice is created.</li>
+              <li><strong>Online invoices — 1%</strong> of the invoice amount, no minimum, capped at ₦2,000. New naira invoices created with online payments enabled cost ₦0 upfront. We deduct the fee from merchant proceeds only on successful payment by bank transfer, card or supported crypto. Processor fees are separate. Quick Sale keeps manual pricing. Previously wallet-billed invoices do not incur this new fee.</li>
+              <li>Online invoices cannot be marked paid manually. Unpaid cancellation is permanent and free. Unresolved checkouts must be cleared first. Paid invoices require a refund.</li>
               <li><strong>Storefront orders — 3%</strong> (capped at ₦2,000 per ₦500,000), charged only when the customer pays online.</li>
               <li><strong>Wallet top-ups:</strong> you fund your prepaid wallet (e.g. ₦1,250 / ₦5,000 / ₦20,000) to cover invoice fees. Top-ups are not a subscription and do not auto-renew.</li>
             </ul>
             <p className="mt-4">
-              The exact fee for each invoice is shown in-app before you confirm, and our
+              Paystack adds its processing fee once at checkout, on top of the wallet top-up,
+              invoice or storefront order amount. The payer sees the final total before confirming.
+              This fee is separate from SuoOps fees and does not reduce the wallet credit.
+              The exact SuoOps fee for each invoice is shown in-app before you confirm, and our
               fees may change with notice.
             </p>
           </section>
@@ -148,7 +153,7 @@ export default function TermsPage() {
                 <strong>Release window.</strong> Held funds are released to you after the buyer confirms they received their order, OR automatically after the protection window passes with no complaint — 12 hours when you and the customer are in the same state, otherwise 3 days.
               </li>
               <li>
-                <strong>Platform fee.</strong> SuoOps deducts a commission (currently 3%) from each released storefront payout. The exact fee is shown in-app and may change with notice.
+                <strong>Platform fee.</strong> The customer pays the storefront service fee at checkout. It is not deducted again from the seller’s payout.
               </li>
               <li>
                 <strong>Accurate listings are required.</strong> Every storefront item must have a clear description and a real photo of the actual item. This is how we know what was ordered if there is a dispute. Items without both are hidden from your store and cannot be ordered.

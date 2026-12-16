@@ -1090,8 +1090,8 @@ export interface paths {
         put?: never;
         /**
          * Initialize Invoice Payment
-         * @description Public: start an online payment for an invoice via the issuer's Paystack
-         *     subaccount. Reuses the shared invoice_payment_service.
+         * @description Public: start an online payment on the configured merchant collection rail.
+         *     Reuses the shared invoice_payment_service.
          */
         post: operations["initialize_invoice_payment_public_invoices__invoice_id__pay_post"];
         delete?: never;
@@ -1367,7 +1367,7 @@ export interface paths {
          *     **Returns:**
          *     - authorization_url: Paystack checkout URL
          *     - reference: Payment reference for tracking
-         *     - amount: Total charged in Naira (tier + Paystack fee)
+         *     - amount: Tier amount in Naira before Paystack adds its processing fee
          *     - wallet_credit_naira: Amount credited to the wallet (the tier)
          */
         post: operations["initialize_invoice_pack_purchase_invoices_purchase_pack_post"];
@@ -7932,6 +7932,10 @@ export interface components {
         };
         /** InvoiceOut */
         InvoiceOut: {
+            /** Online Fee Kobo */
+            online_fee_kobo?: number | null;
+            /** Display Number */
+            display_number?: string | null;
             /** Invoice Id */
             invoice_id: string;
             /** Amount */
@@ -7943,6 +7947,18 @@ export interface components {
             currency: string;
             /** Status */
             status: string;
+            /** Payment Review Status */
+            payment_review_status?: ("pending" | "approved" | "rejected") | null;
+            /** Payment Review Reason */
+            payment_review_reason?: string | null;
+            /** Payment Review Note */
+            payment_review_note?: string | null;
+            /** Payment Reviewed At */
+            payment_reviewed_at?: string | null;
+            /** Delivery Status */
+            delivery_status?: {
+                [key: string]: "accepted" | "failed" | "not_requested" | "awaiting_reply" | "queued" | "not_confirmed";
+            } | null;
             /** Pdf Url */
             pdf_url: string | null;
             /** Receipt Pdf Url */
@@ -7987,6 +8003,10 @@ export interface components {
         };
         /** InvoiceOutDetailed */
         InvoiceOutDetailed: {
+            /** Online Fee Kobo */
+            online_fee_kobo?: number | null;
+            /** Display Number */
+            display_number?: string | null;
             /** Invoice Id */
             invoice_id: string;
             /** Amount */
@@ -7998,6 +8018,18 @@ export interface components {
             currency: string;
             /** Status */
             status: string;
+            /** Payment Review Status */
+            payment_review_status?: ("pending" | "approved" | "rejected") | null;
+            /** Payment Review Reason */
+            payment_review_reason?: string | null;
+            /** Payment Review Note */
+            payment_review_note?: string | null;
+            /** Payment Reviewed At */
+            payment_reviewed_at?: string | null;
+            /** Delivery Status */
+            delivery_status?: {
+                [key: string]: "accepted" | "failed" | "not_requested" | "awaiting_reply" | "queued" | "not_confirmed";
+            } | null;
             /** Pdf Url */
             pdf_url: string | null;
             /** Receipt Pdf Url */
@@ -8039,6 +8071,11 @@ export interface components {
             status_updated_by_name?: string | null;
             /** Status Updated At */
             status_updated_at?: string | null;
+            /**
+             * Checkout Closed
+             * @default false
+             */
+            checkout_closed: boolean;
             /** Discount Amount */
             discount_amount?: string | null;
             customer?: components["schemas"]["CustomerOut"] | null;
@@ -8080,6 +8117,13 @@ export interface components {
         };
         /** InvoicePublicOut */
         InvoicePublicOut: {
+            /** Display Number */
+            display_number?: string | null;
+            /**
+             * Cards Available
+             * @default false
+             */
+            cards_available: boolean;
             /** Invoice Id */
             invoice_id: string;
             /** Amount */
@@ -8115,10 +8159,42 @@ export interface components {
              */
             online_payments_enabled: boolean;
             /**
+             * Usdt Checkout Available
+             * @default false
+             */
+            usdt_checkout_available: boolean;
+            /** Crypto Assets */
+            crypto_assets?: string[];
+            /** Crypto Reserved Asset */
+            crypto_reserved_asset?: string | null;
+            /** Usd Estimate */
+            usd_estimate?: string | null;
+            /**
+             * Usdt Checkout Reserved
+             * @default false
+             */
+            usdt_checkout_reserved: boolean;
+            /**
              * International Cards Available
              * @default false
              */
             international_cards_available: boolean;
+            /**
+             * Usd Ngn Checkout Available
+             * @default false
+             */
+            usd_ngn_checkout_available: boolean;
+            /**
+             * Merchant Verified
+             * @default false
+             */
+            merchant_verified: boolean;
+            /**
+             * Merchant Tier
+             * @default basic
+             * @enum {string}
+             */
+            merchant_tier: "basic" | "identity" | "business";
             /**
              * Online Only
              * @default false
@@ -8138,12 +8214,19 @@ export interface components {
          * InvoiceQuotaOut
          * @description Invoice quota information for the authenticated user.
          *
-         *     NEW BILLING MODEL: Uses invoice_balance (purchased invoices) instead of monthly limits.
+         *     The owner wallet covers transaction fees. Legacy counts are approximate.
          */
         InvoiceQuotaOut: {
+            /** Wallet Balance Kobo */
+            wallet_balance_kobo?: number | null;
+            /**
+             * Online Invoice Billing
+             * @default false
+             */
+            online_invoice_billing: boolean;
             /**
              * Invoice Balance
-             * @description Remaining invoices available to create
+             * @description Legacy estimate at the minimum fee
              */
             invoice_balance: number;
             /**
@@ -10965,6 +11048,16 @@ export interface components {
             tin: components["schemas"]["VerificationOptionOut"];
             cac: components["schemas"]["VerificationOptionOut"];
         };
+        /** CheckoutRequest */
+        CheckoutRequest: {
+            /**
+             * Bank Transfer Only
+             * @default false
+             */
+            bank_transfer_only: boolean;
+            /** Quote Token */
+            quote_token?: string | null;
+        };
     };
     responses: never;
     parameters: never;
@@ -12693,7 +12786,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CheckoutRequest"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

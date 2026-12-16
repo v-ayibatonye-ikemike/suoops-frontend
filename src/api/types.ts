@@ -51,7 +51,9 @@ export interface components {
       unit_price: string | number;
     };
     InvoiceOut: {
+      online_fee_kobo?: number | null;
       invoice_id: string;
+      display_number?: string | null;
       channel?: string | null;
       amount: string | number;
       currency?: string;
@@ -77,7 +79,9 @@ export interface components {
       customer_name?: string | null;
     };
     InvoiceOutDetailed: {
+      online_fee_kobo?: number | null;
       invoice_id: string;
+      display_number?: string | null;
       amount: string | number;
       currency?: string;
       status: string;
@@ -117,6 +121,8 @@ export interface components {
     };
     InvoicePublicOut: {
       invoice_id: string;
+      display_number?: string | null;
+      cards_available?: boolean;
       amount: string | number;
       currency?: string;
       international_cards_available?: boolean;

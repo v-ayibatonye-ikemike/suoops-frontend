@@ -171,10 +171,10 @@ it("does not label failed storefront status as Off or offer enable actions", asy
 
 it("does not display zero wallet balance or start payment before loading the real balance", async () => {
   setup(<TopUpWalletPage />);
-  expect(screen.getByRole("button", { name: /^Pay / })).toBeDisabled();
+  expect(screen.getByRole("button", { name: /^Top up ₦/ })).toBeDisabled();
   expect(await screen.findByRole("alert")).toHaveTextContent(/could not load your wallet balance/i);
   expect(screen.getByText("Balance unavailable")).toBeVisible();
-  expect(screen.getByRole("button", { name: /^Pay / })).toBeDisabled();
+  expect(screen.getByRole("button", { name: /^Top up ₦/ })).toBeDisabled();
   expect(state.post).not.toHaveBeenCalled();
 });
 

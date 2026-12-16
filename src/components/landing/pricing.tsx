@@ -1,8 +1,11 @@
 "use client";
 
-import { Receipt, Store } from "lucide-react";
+import { CreditCard, Receipt, Store } from "lucide-react";
 import {
   MANUAL_FEE_PERCENT,
+  ONLINE_INVOICE_PERCENT,
+  ONLINE_INVOICE_CAP,
+  onlineInvoiceFeeKobo,
   MANUAL_INVOICE_MIN_FEE,
   MANUAL_FEE_CAP_DESCRIPTION,
   STOREFRONT_FEE_PERCENT,
@@ -22,9 +25,9 @@ export function Pricing() {
       <div className="mx-auto max-w-5xl">
         <div className="text-center">
           <h2 className="text-3xl font-bold text-brand-evergreen sm:text-4xl">No monthly subscription. Clear usage fees.</h2>
-          <p className="mx-auto mt-4 max-w-2xl text-lg text-brand-charcoal/80">Creating an account is free. Fees apply when you create invoices or customers pay through your shop.</p>
+          <p className="mx-auto mt-4 max-w-2xl text-lg text-brand-charcoal/80">Creating an account is free. See what you pay and when.</p>
         </div>
-        <div className="mt-8 grid gap-6 md:grid-cols-2">
+        <div className="mt-8 grid gap-6 lg:grid-cols-3">
           <div className="rounded-2xl border border-brand-teal/20 bg-white p-6">
             <Receipt className="h-7 w-7 text-brand-teal" aria-hidden />
             <h3 className="mt-3 text-xl font-bold text-brand-evergreen">Manual invoices</h3>
@@ -34,6 +37,17 @@ export function Pricing() {
             <details className="mt-4 text-sm text-brand-charcoal/80">
               <summary className="cursor-pointer py-2 font-semibold text-brand-teal">See all invoice fee caps</summary>
               <p className="mt-2">{MANUAL_FEE_CAP_DESCRIPTION}.</p>
+            </details>
+          </div>
+          <div className="rounded-2xl border border-brand-teal/20 bg-white p-6">
+            <CreditCard className="h-7 w-7 text-brand-teal" aria-hidden />
+            <h3 className="mt-3 text-xl font-bold text-brand-evergreen">Online invoices</h3>
+            <p className="mt-3 text-3xl font-bold text-brand-evergreen">{ONLINE_INVOICE_PERCENT}%</p>
+            <p className="mt-2 text-sm text-brand-charcoal/80">₦0 to create. We deduct the fee from your proceeds only when your customer pays. No minimum. Capped at {formatPrice(ONLINE_INVOICE_CAP)} per invoice.</p>
+            <p className="mt-4 rounded-lg bg-brand-mint p-3 text-sm font-semibold text-brand-evergreen">Example: a {formatPrice(exampleAmount)} payment costs {formatPrice(onlineInvoiceFeeKobo(exampleAmount * 100) / 100)}.</p>
+            <details className="mt-4 text-sm text-brand-charcoal/80">
+              <summary className="cursor-pointer py-2 font-semibold text-brand-teal">Which invoices qualify?</summary>
+              <p className="mt-2">New naira invoices created with online payments enabled. The same rate applies to bank transfer, card and crypto where available. Quick Sale uses manual pricing.</p>
             </details>
           </div>
           <div className="rounded-2xl border border-brand-teal/20 bg-white p-6">

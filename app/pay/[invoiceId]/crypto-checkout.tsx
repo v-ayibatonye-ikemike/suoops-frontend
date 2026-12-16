@@ -71,11 +71,11 @@ export function CryptoCheckout({ assets, reserved, invoiceId, apiBaseUrl, onRese
     }
   }
 
-  return <section className="mb-5 space-y-3 rounded-xl border p-4 text-sm">
+  return <section className="space-y-3 text-sm accent-emerald-700">
     <h3 className="font-semibold">Pay with cryptocurrency</h3>
     <fieldset disabled={busy || disabled || Boolean(reserved)} className="space-y-2">
       <legend className="mb-2">Choose a coin and network</legend>
-      {options.map(asset => <label key={asset} className="flex items-center gap-2 rounded-lg border p-3">
+      {options.map(asset => <label key={asset} className="flex items-center gap-2 rounded-lg border border-slate-200 p-2">
         <input type="radio" name="crypto-asset" checked={coin === asset} onChange={() => setChoice(asset)} />
         {coins[asset].label}
       </label>)}
@@ -104,7 +104,7 @@ export function CryptoCheckout({ assets, reserved, invoiceId, apiBaseUrl, onRese
       <p>Reference: {result.reference}</p>
     </div>}
     <button type="button" disabled={busy || disabled} onClick={() => start(coin)}
-      className="w-full rounded-lg border border-brand-jade p-3 font-semibold text-brand-jade disabled:opacity-60">
+      className="sticky bottom-3 w-full rounded-xl bg-emerald-700 p-4 text-base font-semibold text-white disabled:opacity-60 md:static">
       {busy ? "Checking…" : result ? `Check ${coin} status` : `Continue with ${coin}`}
     </button>
   </section>;

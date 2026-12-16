@@ -4,6 +4,8 @@ For NGN checkout, check the protected total including delivery and fees before o
 
 The manual invoice preview shows the wallet debit separately from the customer invoice amount. Wallet fees apply when saving, not when the customer pays.
 
+Send wallet tiers at face value. Paystack adds the payer’s processing fee once at checkout, not to wallet credit, invoice prices, storefront totals or crypto eligibility. Keep platform and delivery charges intact. International quotes take `target_kobo` only and retain `processor_kobo: 0`; `gross_kobo - platform_kobo = net_kobo`. Historical settlement receipts may still show actual processor deductions.
+
 Checkout presents one selected method at a time. Local and international cards use the same NGN checkout action. Direct transfers require complete bank details; never show them on online-only or crypto-reserved invoices. A pending provider return or failed status refresh pauses payment actions. Buyers should check status or contact support, not pay twice. Cancelled invoices are not payable.
 
 Public payment pages use generic link previews, no-referrer and noindex metadata. Direct visits to payment, verification and dashboard invoice routes skip marketing tags. Keep invoice IDs and amounts out of advertising and preview content.

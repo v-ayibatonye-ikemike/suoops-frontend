@@ -106,19 +106,18 @@ export default function TopUpWalletPage() {
             <div role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</div>
           )}
 
+          <p className="mb-3 text-center text-sm text-brand-textMuted">
+            <Lock className="mr-1 inline-block h-3 w-3 align-text-bottom" />
+            Paystack adds its processing fee at checkout. Your wallet receives the full ₦{amount.toLocaleString()}.
+          </p>
           <Button
             onClick={handleTopUp}
             disabled={isLoading || userLoading || userError}
             className="w-full bg-brand-primary py-3 text-white hover:bg-brand-primary/90"
             size="lg"
           >
-            {isLoading ? "Processing..." : `Pay ₦${amount.toLocaleString()}`}
+            {isLoading ? "Processing..." : `Top up ₦${amount.toLocaleString()}`}
           </Button>
-
-          <p className="mt-4 text-center text-xs text-brand-textMuted">
-            <Lock className="mr-1 inline-block h-3 w-3 align-text-bottom" />
-            Secure payment via Paystack · a small processing fee is added at checkout
-          </p>
         </div>
 
         <div className="mt-6 text-center">

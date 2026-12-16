@@ -957,6 +957,11 @@ export function StoreCatalog({
               {selectedCoin} is unavailable for this total. Adjust the order or{" "}
               <button type="button" className="underline" onClick={() => setCoin("")}>switch to naira</button>.
             </div>}
+            {!selectedCoin && (
+              <p className="mt-3 text-sm text-slate-700">
+                Paystack adds its processing fee to the order total at checkout. Review the final amount before confirming.
+              </p>
+            )}
             <button
               type="button"
               onClick={submitOrder}
@@ -965,7 +970,7 @@ export function StoreCatalog({
               className="mt-4 w-full rounded-xl bg-brand-jade py-3 text-sm font-semibold text-white transition hover:bg-brand-jadeHover disabled:cursor-not-allowed disabled:opacity-60"
             >
               {submitting ? "Starting secure checkout…" : selectedCoin
-                ? `Continue with ${selectedCoin}` : `Pay ${formatCurrency(grandTotal)}`}
+                ? `Continue with ${selectedCoin}` : `Pay ${formatCurrency(grandTotal)} + fee`}
             </button>
             {choices.length > 0 && <label className="mt-3 block text-sm">
               Payment method
@@ -976,10 +981,10 @@ export function StoreCatalog({
               </select>
               {coin && <span>Continuing reserves this order for {coin} only.</span>}
             </label>}
-            {internationalCardsAvailable && (
+            {!selectedCoin && internationalCardsAvailable && (
               <p className="mt-2 text-center text-xs text-brand-textMuted">
                 Pay in naira by bank transfer or an accepted foreign card. Your bank
-                handles currency conversion; exchange rates and processing fees may apply.
+                sets the exchange rate and may charge a conversion fee.
                 The business is paid in naira after settlement and buyer-protection checks.
               </p>
             )}
