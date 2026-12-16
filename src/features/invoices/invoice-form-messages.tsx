@@ -4,13 +4,6 @@ import { InvoiceWhatsAppDelivery } from "./invoice-whatsapp-delivery";
 
 interface InvoiceFormMessagesProps {
   invoiceType: "revenue" | "expense";
-  quota:
-    | {
-        invoice_balance: number;
-        current_plan: string;
-        can_create: boolean;
-      }
-    | undefined;
   error: string | null;
   quotaErrorMessage: string | null;
   lastPdfUrl: string | null;
@@ -21,7 +14,6 @@ interface InvoiceFormMessagesProps {
 
 export function InvoiceFormMessages({
   invoiceType,
-  quota,
   error,
   quotaErrorMessage,
   lastPdfUrl,
@@ -31,13 +23,6 @@ export function InvoiceFormMessages({
 }: InvoiceFormMessagesProps) {
   return (
     <>
-      {/* Quota Display */}
-      {invoiceType === "revenue" && quota && (
-        <p className="text-xs text-brand-textMuted">
-          {quota.invoice_balance} invoice{quota.invoice_balance === 1 ? '' : 's'} remaining
-        </p>
-      )}
-
       {invoiceType === "expense" && (
         <p className="text-xs text-brand-textMuted">
           ✅ Expenses don&apos;t count against your invoice limit

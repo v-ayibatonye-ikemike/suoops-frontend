@@ -36,6 +36,14 @@ describe("Reconciled dashboard snapshot", () => {
     expect(screen.getByText(/Unpaid storefront checkouts are excluded/)).toBeVisible();
   });
 
+  it("distinguishes activity counts from invoice allowances", async () => {
+    vi.mocked(getCashPosition).mockResolvedValue({ ...cash, outstanding_count: 1, invoices_created_today: 1 });
+    setup();
+    const snapshot = await screen.findByRole("region", { name: "Money snapshot" });
+    expect(snapshot).toHaveTextContent("1 invoice created today");
+    expect(snapshot).toHaveTextContent("1 invoice · 1 overdue");
+  });
+
   it("shows an error and retry instead of hiding failed metrics or substituting zero", async () => {
     vi.mocked(getCashPosition).mockRejectedValueOnce(new Error("offline"));
     setup();

@@ -18,7 +18,7 @@ export function RevenueFields({
   const id = useId();
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      <div className="sm:col-span-2 md:col-span-1">
+      <div className="sm:col-span-2">
         <label htmlFor={`${id}-name`} className="mb-1 block text-xs font-medium text-brand-textMuted">Customer name</label>
         <input
           id={`${id}-name`}
@@ -32,12 +32,14 @@ export function RevenueFields({
         <label htmlFor={`${id}-phone`} className="mb-1 block text-xs font-medium text-brand-textMuted">Customer phone</label>
         <input
           id={`${id}-phone`}
+          type="tel"
+          aria-describedby={`${id}-phone-note`}
           value={customerPhone}
           onChange={(e) => onCustomerPhoneChange(e.target.value)}
-          placeholder="Optional (e.g., +2348012345678 or +14155551234)"
+          placeholder="+2348012345678"
           className="w-full rounded-lg border border-brand-border bg-white px-3 py-2 text-sm text-brand-text outline-none transition focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20"
         />
-        <p className="mt-1 text-xs text-brand-textMuted">Enter the customer&apos;s WhatsApp number to send their invoice automatically. Leave blank to save without WhatsApp delivery.</p>
+        <p id={`${id}-phone-note`} className="mt-1 text-xs text-brand-textMuted">Optional. Use their WhatsApp number.</p>
       </div>
       <div>
         <label htmlFor={`${id}-email`} className="mb-1 block text-xs font-medium text-brand-textMuted">Customer email</label>
@@ -46,9 +48,10 @@ export function RevenueFields({
           type="email"
           value={customerEmail}
           onChange={(e) => onCustomerEmailChange(e.target.value)}
-          placeholder="Optional (e.g., customer@example.com)"
+          placeholder="customer@example.com"
           className="w-full rounded-lg border border-brand-border bg-white px-3 py-2 text-sm text-brand-text outline-none transition focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20"
         />
+        <p className="mt-1 text-xs text-brand-textMuted">Optional. Leave both contacts blank to save only.</p>
       </div>
     </div>
   );

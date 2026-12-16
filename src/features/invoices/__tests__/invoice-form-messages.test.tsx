@@ -18,7 +18,7 @@ describe("Invoice delivery feedback", () => {
     ["awaiting_reply", /WhatsApp: notification accepted.*reply OK/],
     ["not_requested", /WhatsApp: not sent because no contact was provided/],
   ] as const)("shows the %s WhatsApp outcome even without a PDF", (status, message) => {
-    render(<InvoiceFormMessages invoiceType="revenue" quota={undefined} error={null}
+    render(<InvoiceFormMessages invoiceType="revenue" error={null}
       quotaErrorMessage={null} lastPdfUrl={null} upgradeUrl={null} onShowUpgradeModal={vi.fn()}
       lastInvoice={{ ...invoice, delivery_status: { whatsapp: status, email: "not_requested" } }} />);
     expect(screen.getByText(message)).toBeVisible();
@@ -28,14 +28,14 @@ describe("Invoice delivery feedback", () => {
   });
 
   it("does not invent a delivery success for older API responses", () => {
-    render(<InvoiceFormMessages invoiceType="revenue" quota={undefined} error={null}
+    render(<InvoiceFormMessages invoiceType="revenue" error={null}
       quotaErrorMessage={null} lastPdfUrl={null} upgradeUrl={null} onShowUpgradeModal={vi.fn()}
       lastInvoice={invoice} />);
     expect(screen.getByText(/WhatsApp: sending status is unavailable/)).toBeVisible();
   });
 
   it("checks live delivery after saving a queued invoice", () => {
-    render(<InvoiceFormMessages invoiceType="revenue" quota={undefined} error={null}
+    render(<InvoiceFormMessages invoiceType="revenue" error={null}
       quotaErrorMessage={null} lastPdfUrl={null} upgradeUrl={null} onShowUpgradeModal={vi.fn()}
       lastInvoice={{ ...invoice, delivery_status: { whatsapp: "queued" } }} />);
     expect(screen.getByText("Live WhatsApp delivery for INV-DELIVERY")).toBeVisible();

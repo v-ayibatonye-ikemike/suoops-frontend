@@ -152,10 +152,23 @@ export function InvoiceCreateForm({
       return;
     }
 
-    const total = preparedLines.reduce((sum, line) => sum + line.quantity * Number(line.unit_price), 0);
-    const parsedAmount = Math.round(total * 100) / 100;
-    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
-      setError("A positive invoice amount is required.");
+    let totalKobo = 0;
+    for (const [index, item] of preparedLines.entries()) {
+      const price = Number(item.unit_price);
+      const unitKobo = Math.round(price * 100);
+      if (unitKobo / 100 !== price) {
+        setError(`Item ${index + 1}: enter a naira price with at most two decimal places.`);
+        return;
+      }
+      totalKobo += unitKobo * item.quantity;
+      if (!Number.isSafeInteger(totalKobo)) {
+        setError(`Item ${index + 1}: the invoice total is too large. Check the price and quantity.`);
+        return;
+      }
+    }
+    const parsedAmount = totalKobo / 100;
+    if (totalKobo <= 0 || Math.round(parsedAmount * 100) !== totalKobo) {
+      setError("Enter a positive total that can be represented in whole kobo.");
       return;
     }
 
@@ -177,7 +190,6 @@ export function InvoiceCreateForm({
       setLastInvoice(invoice);
       resetForm();
     } catch (submitError) {
-      console.error(submitError);
 
       // Handle feature gate errors (403) and invoice errors (400)
       // First check for enriched error from use-create-invoice mutation
@@ -236,9 +248,8 @@ export function InvoiceCreateForm({
         }
       }
       
-      // Network error
-      if (submitError instanceof Error && submitError.message.includes("Network")) {
-        setError("Connection error. Please check your internet and try again.");
+      if (submitError instanceof Error && /network|timeout|timed out|failed to fetch/i.test(submitError.message)) {
+        setError("We couldn’t confirm whether this invoice was saved. Check invoice history before trying again to avoid a duplicate.");
         return;
       }
 
@@ -253,10 +264,11 @@ export function InvoiceCreateForm({
   }
 
   return (
-    <form className="flex flex-col gap-6" onSubmit={handleSubmit}>
+    <form className="flex min-w-0 flex-col gap-5" onSubmit={handleSubmit} aria-busy={mutation.isPending}>
+      <fieldset disabled={mutation.isPending} className="flex min-w-0 flex-col gap-5">
       {reviewingDraft && (
         <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-          Prepared from your request. Review the customer, currency and items.
+          Prepared from your request. Review the customer, items and naira prices.
           Nothing has been saved or sent.
         </p>
       )}
@@ -281,6 +293,8 @@ export function InvoiceCreateForm({
       )}
 
       <InvoiceDescriptionHelper key={helperKey} currency={currency} onApply={applyInterpretedDraft} />
+      <section className="space-y-3">
+      <h3 className="text-base font-semibold text-brand-text">Customer details</h3>
       <RevenueFields
         customerName={customerName}
         customerPhone={customerPhone}
@@ -289,6 +303,7 @@ export function InvoiceCreateForm({
         onCustomerPhoneChange={setCustomerPhone}
         onCustomerEmailChange={setCustomerEmail}
       />
+      </section>
 
       {/* Line Items with Inventory Product Picker (free for all — flat 3% model) */}
       <InvoiceLineItems
@@ -321,12 +336,18 @@ export function InvoiceCreateForm({
           type="date"
           value={dueDate}
           onChange={(e) => setDueDate(e.target.value)}
-          min={new Date().toISOString().split("T")[0]}
+          min={new Intl.DateTimeFormat("sv-SE", { timeZone: "Africa/Lagos" }).format(new Date())}
           className="w-full rounded-lg border border-brand-border bg-white px-3 py-2 text-sm text-brand-text shadow-sm transition focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/20 sm:w-48"
         />
       </div>
 
-      {/* Submit Button */}
+      <section aria-label="Delivery summary" className="space-y-2 break-words rounded-xl border border-brand-border bg-brand-background p-4 text-sm text-brand-text">
+        <h3 className="font-semibold">{customerPhone.trim() || customerEmail.trim() ? "Check delivery details" : "Save without sending"}</h3>
+        {customerName.trim() && <p>Customer: {customerName.trim()}</p>}
+        {customerPhone.trim() && <p>WhatsApp: {customerPhone.trim()}</p>}
+        {customerEmail.trim() && <p>Email: {customerEmail.trim()}</p>}
+        {!customerPhone.trim() && !customerEmail.trim() && <p>You can share the payment link after saving.</p>}
+      </section>
       <Button
         type="submit"
         disabled={
@@ -334,7 +355,7 @@ export function InvoiceCreateForm({
           quotaLoading ||
           (quota && !quota.can_create)
         }
-        className="w-full sm:w-fit"
+        className="h-auto min-h-11 w-full whitespace-normal"
       >
         {mutation.isPending
           ? "Creating..."
@@ -344,6 +365,7 @@ export function InvoiceCreateForm({
           ? "Create invoice & send for payment"
           : "Create invoice"}
       </Button>
+      </fieldset>
 
       {/* Bank Details Error - Special Treatment */}
       {showBankDetailsError && (
@@ -352,8 +374,7 @@ export function InvoiceCreateForm({
             🏦 Bank Details Required
           </p>
           <p className="mt-1 text-sm text-amber-800">
-            Please add your bank account details before creating invoices. 
-            Your customers need to know where to send payment!
+            Add your settlement account in settings before creating invoices.
           </p>
           <div className="mt-3">
             <a
@@ -369,7 +390,6 @@ export function InvoiceCreateForm({
       {/* Messages (Quota, Errors, Success) */}
       <InvoiceFormMessages
         invoiceType="revenue"
-        quota={quota}
         error={error}
         quotaErrorMessage={quotaError}
         lastPdfUrl={lastPdfUrl}

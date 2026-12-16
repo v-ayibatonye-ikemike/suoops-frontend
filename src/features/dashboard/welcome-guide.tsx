@@ -37,7 +37,6 @@ interface UserData {
   bank_name?: string | null;
   account_number?: string | null;
   logo_url?: string | null;
-  invoice_balance?: number;
   invoices_this_month?: number;
   online_payments_enabled?: boolean;
   storefront_enabled?: boolean;
@@ -99,8 +98,6 @@ export function WelcomeGuide() {
     },
     staleTime: 60000,
   });
-
-  const invoiceBalance = user?.invoice_balance ?? 2;
 
   // Build setup steps
   const hasPhone = Boolean(user?.phone_verified && user?.phone);
@@ -528,10 +525,6 @@ export function WelcomeGuide() {
         </button>
       )}
 
-      {/* Footer */}
-      <p className="mt-3 text-center text-xs text-brand-textMuted">
-        You have <strong>{invoiceBalance} invoice{invoiceBalance === 1 ? "" : "s"}</strong> ready to use
-      </p>
     </div>
   );
 }
