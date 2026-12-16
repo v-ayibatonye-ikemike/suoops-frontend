@@ -159,11 +159,12 @@ describe("StoreCatalog checkout quotes", () => {
     checkout();
     await fetchQuote();
     fireEvent.click(screen.getByRole("button", { name: /Test courier/ }));
-    expect(screen.getByRole("button", { name: "Pay ₦1,530" })).toBeEnabled();
+    expect(screen.getByText(/Paystack adds its processing fee/)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Pay ₦1,530 + fee" })).toBeEnabled();
 
     fireEvent.click(screen.getByRole("button", { name: "Capture location" }));
     await fetchQuote();
-    expect(screen.getByRole("button", { name: "Pay ₦1,830" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Pay ₦1,830 + fee" })).toBeEnabled();
   });
 
   it("ignores a superseded quote even if its transport does not honor abort", async () => {
@@ -181,7 +182,7 @@ describe("StoreCatalog checkout quotes", () => {
 
     await act(async () => resolveOldQuote(quote(500)));
     expect(screen.getByRole("button", { name: /Test courier/ })).toHaveTextContent("₦800");
-    expect(screen.getByRole("button", { name: "Pay ₦1,830" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Pay ₦1,830 + fee" })).toBeEnabled();
   });
 
   it("allows explicit self-pickup after a quote failure", async () => {
@@ -189,7 +190,7 @@ describe("StoreCatalog checkout quotes", () => {
     checkout();
     await fetchQuote();
     fireEvent.click(screen.getByRole("button", { name: /I don.t need delivery/ }));
-    expect(screen.getByRole("button", { name: "Pay ₦1,030" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Pay ₦1,030 + fee" })).toBeEnabled();
   });
 
   it.each([
@@ -201,7 +202,7 @@ describe("StoreCatalog checkout quotes", () => {
     ));
     checkout();
     await fetchQuote();
-    expect(screen.getByRole("button", { name: "Pay ₦1,030" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Pay ₦1,030 + fee" })).toBeEnabled();
   });
 
   it("does not let an aborted request clear the replacement request's loading state", async () => {
@@ -287,7 +288,7 @@ describe("StoreCatalog checkout quotes", () => {
   it("edits quantities and removes products without leaving checkout", () => {
     checkout();
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Add one Soap" }));
-    expect(screen.getByRole("button", { name: "Pay ₦2,060" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Pay ₦2,060 + fee" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Remove Soap from order" }));
     expect(screen.getByText("Your cart is empty")).toBeVisible();
     expect(screen.getByRole("button", { name: /^Pay/ })).toBeDisabled();

@@ -36,7 +36,13 @@ export default function PlansArticle() {
         </div>
 
         {/* Pricing Grid */}
-        <div className="mb-10 grid gap-6 md:grid-cols-2">
+        <div className="mb-10 grid gap-6 lg:grid-cols-3">
+          <div className="rounded-xl border-2 border-emerald-500 p-6">
+            <h3 className="mb-3 font-bold text-slate-900">Online invoices</h3>
+            <p className="mb-4 text-3xl font-bold text-slate-900">1%</p>
+            <p>New naira invoices with online payments enabled cost ₦0 to create. We deduct 1% only when paid, with no minimum and a ₦2,000 cap. Bank, card and crypto use the same rate. Processor fees are separate.</p>
+            <p className="mt-3">Cancel unpaid invoices for free before checkout starts. Cancellation is permanent. Contact support if a payment is unresolved. Quick Sale stays wallet-billed.</p>
+          </div>
           {/* Manual invoices */}
           <div className="rounded-xl border-2 border-emerald-500 p-6">
             <div className="flex items-center gap-2 mb-3">
@@ -114,14 +120,14 @@ export default function PlansArticle() {
           <ul>
             <li>Top up anytime: <strong>₦1,250</strong>, <strong>₦5,000</strong> or <strong>₦20,000</strong></li>
             <li>Your wallet balance never expires</li>
-            <li>Storefront/online payments don&apos;t need the wallet — the 3% is taken from each payment</li>
+            <li>Online invoices and shop orders do not need wallet funds.</li>
           </ul>
 
           <h2>How to top up</h2>
           <ol>
             <li>Go to <strong>Dashboard → Settings → Billing</strong></li>
             <li>Choose a top-up amount (₦1,250 / ₦5,000 / ₦20,000)</li>
-            <li>Complete payment via Paystack (a small processing fee is added at checkout)</li>
+            <li>Paystack adds its processing fee at checkout. Your wallet receives the full top-up amount.</li>
             <li>Your wallet is credited immediately</li>
           </ol>
 
@@ -130,14 +136,13 @@ export default function PlansArticle() {
           <h3>When am I charged?</h3>
           <p>
             For manual invoices, the 0.5% fee is taken from your wallet the moment you create the
-            invoice. For storefront/online payments, the 3% is taken from the customer&apos;s payment
-            when they pay — nothing upfront.
+            invoice. For online invoices we deduct 1% from your proceeds on payment. For storefront orders the customer pays the 3% service fee.
           </p>
 
           <h3>Are there any plans or monthly fees?</h3>
           <p>
             No. There are no subscriptions, tiers or monthly fees. Every feature is included for
-            everyone; you only pay 0.5% when you invoice (3% on storefront orders paid online).
+            everyone. Fees depend on how you collect payment.
           </p>
 
           <h3>What happens if my wallet runs out?</h3>
@@ -149,8 +154,8 @@ export default function PlansArticle() {
 
           <h3>Are there other fees?</h3>
           <p>
-            Just 0.5% per manual invoice (3% on storefront orders). For storefront/online card and
-            transfer payments, a small payment-processing fee from the payment provider may also apply.
+            Just 0.5% per manual invoice (3% on storefront orders). Paystack adds its processing fee
+            to the customer’s total at checkout. Don’t add it to your prices.
           </p>
         </article>
 

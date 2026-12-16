@@ -2606,7 +2606,7 @@
           "invoices-public"
         ],
         "summary": "Initialize Invoice Payment",
-        "description": "Public: start an online payment for an invoice via the issuer's Paystack\nsubaccount. Reuses the shared invoice_payment_service.",
+        "description": "Public: start an online payment on the configured merchant collection rail.\nReuses the shared invoice_payment_service.",
         "operationId": "initialize_invoice_payment_public_invoices__invoice_id__pay_post",
         "parameters": [
           {
@@ -2619,6 +2619,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/CheckoutRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Checkout"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -3388,7 +3405,7 @@
           "invoices"
         ],
         "summary": "Initialize Invoice Pack Purchase",
-        "description": "Initialize a Paystack payment to top up the prepaid wallet.\n\n**Parameters:**\n- amount: Top-up amount in Naira; must be an offered tier (1250/5000/20000).\n  The customer additionally covers the Paystack fee at checkout; the wallet\n  is credited the full tier amount.\n\n**Returns:**\n- authorization_url: Paystack checkout URL\n- reference: Payment reference for tracking\n- amount: Total charged in Naira (tier + Paystack fee)\n- wallet_credit_naira: Amount credited to the wallet (the tier)",
+        "description": "Initialize a Paystack payment to top up the prepaid wallet.\n\n**Parameters:**\n- amount: Top-up amount in Naira; must be an offered tier (1250/5000/20000).\n  The customer additionally covers the Paystack fee at checkout; the wallet\n  is credited the full tier amount.\n\n**Returns:**\n- authorization_url: Paystack checkout URL\n- reference: Payment reference for tracking\n- amount: Tier amount in Naira before Paystack adds its processing fee\n- wallet_credit_naira: Amount credited to the wallet (the tier)",
         "operationId": "initialize_invoice_pack_purchase_invoices_purchase_pack_post",
         "parameters": [
           {
@@ -20711,6 +20728,28 @@
       },
       "InvoiceOut": {
         "properties": {
+          "online_fee_kobo": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Online Fee Kobo"
+          },
+          "display_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Number"
+          },
           "invoice_id": {
             "type": "string",
             "title": "Invoice Id"
@@ -20728,6 +20767,78 @@
           "status": {
             "type": "string",
             "title": "Status"
+          },
+          "payment_review_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "approved",
+                  "rejected"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Review Status"
+          },
+          "payment_review_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Review Reason"
+          },
+          "payment_review_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Review Note"
+          },
+          "payment_reviewed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Reviewed At"
+          },
+          "delivery_status": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string",
+                  "enum": [
+                    "accepted",
+                    "failed",
+                    "not_requested",
+                    "awaiting_reply",
+                    "queued",
+                    "not_confirmed"
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Status"
           },
           "pdf_url": {
             "anyOf": [
@@ -20948,6 +21059,28 @@
       },
       "InvoiceOutDetailed": {
         "properties": {
+          "online_fee_kobo": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Online Fee Kobo"
+          },
+          "display_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Number"
+          },
           "invoice_id": {
             "type": "string",
             "title": "Invoice Id"
@@ -20965,6 +21098,78 @@
           "status": {
             "type": "string",
             "title": "Status"
+          },
+          "payment_review_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "approved",
+                  "rejected"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Review Status"
+          },
+          "payment_review_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Review Reason"
+          },
+          "payment_review_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Review Note"
+          },
+          "payment_reviewed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Reviewed At"
+          },
+          "delivery_status": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string",
+                  "enum": [
+                    "accepted",
+                    "failed",
+                    "not_requested",
+                    "awaiting_reply",
+                    "queued",
+                    "not_confirmed"
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Status"
           },
           "pdf_url": {
             "anyOf": [
@@ -21173,6 +21378,11 @@
             ],
             "title": "Status Updated At"
           },
+          "checkout_closed": {
+            "type": "boolean",
+            "title": "Checkout Closed",
+            "default": false
+          },
           "discount_amount": {
             "anyOf": [
               {
@@ -21253,6 +21463,22 @@
       },
       "InvoicePublicOut": {
         "properties": {
+          "display_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Number"
+          },
+          "cards_available": {
+            "type": "boolean",
+            "title": "Cards Available",
+            "default": false
+          },
           "invoice_id": {
             "type": "string",
             "title": "Invoice Id"
@@ -21377,10 +21603,69 @@
             "title": "Online Payments Enabled",
             "default": false
           },
+          "usdt_checkout_available": {
+            "type": "boolean",
+            "title": "Usdt Checkout Available",
+            "default": false
+          },
+          "crypto_assets": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Crypto Assets"
+          },
+          "crypto_reserved_asset": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Crypto Reserved Asset"
+          },
+          "usd_estimate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usd Estimate"
+          },
+          "usdt_checkout_reserved": {
+            "type": "boolean",
+            "title": "Usdt Checkout Reserved",
+            "default": false
+          },
           "international_cards_available": {
             "type": "boolean",
             "title": "International Cards Available",
             "default": false
+          },
+          "usd_ngn_checkout_available": {
+            "type": "boolean",
+            "title": "Usd Ngn Checkout Available",
+            "default": false
+          },
+          "merchant_verified": {
+            "type": "boolean",
+            "title": "Merchant Verified",
+            "default": false
+          },
+          "merchant_tier": {
+            "type": "string",
+            "enum": [
+              "basic",
+              "identity",
+              "business"
+            ],
+            "title": "Merchant Tier",
+            "default": "basic"
           },
           "online_only": {
             "type": "boolean",
@@ -21428,10 +21713,26 @@
       },
       "InvoiceQuotaOut": {
         "properties": {
+          "wallet_balance_kobo": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wallet Balance Kobo"
+          },
+          "online_invoice_billing": {
+            "type": "boolean",
+            "title": "Online Invoice Billing",
+            "default": false
+          },
           "invoice_balance": {
             "type": "integer",
             "title": "Invoice Balance",
-            "description": "Remaining invoices available to create"
+            "description": "Legacy estimate at the minimum fee"
           },
           "total_invoices": {
             "type": "integer",
@@ -21481,7 +21782,7 @@
           "can_create"
         ],
         "title": "InvoiceQuotaOut",
-        "description": "Invoice quota information for the authenticated user.\n\nNEW BILLING MODEL: Uses invoice_balance (purchased invoices) instead of monthly limits."
+        "description": "Invoice quota information for the authenticated user.\n\nThe owner wallet covers transaction fees. Legacy counts are approximate."
       },
       "InvoiceStatusUpdate": {
         "properties": {
@@ -29180,6 +29481,29 @@
           "cac"
         ],
         "title": "VerificationOptionsOut"
+      },
+      "CheckoutRequest": {
+        "properties": {
+          "bank_transfer_only": {
+            "type": "boolean",
+            "title": "Bank Transfer Only",
+            "default": false
+          },
+          "quote_token": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2048
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quote Token"
+          }
+        },
+        "type": "object",
+        "title": "CheckoutRequest"
       }
     },
     "securitySchemes": {

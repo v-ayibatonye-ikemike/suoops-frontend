@@ -34,7 +34,7 @@ export function UsdtCheckout({ apiBaseUrl, invoiceId, fixedCents }: {
     && (fixedCents === undefined || (Number.isSafeInteger(fixedCents) && fixedCents > 0
       && Number.isSafeInteger(result.estimated_usdt_units)
       && result.estimated_usdt_units === fixedCents * 10_000));
-  return <section className="mb-5 space-y-3 rounded-xl border p-4 text-sm">
+  return <section className="space-y-3 text-sm accent-emerald-700">
     <strong>Pay with USDT on Ethereum</strong>
     {fixedCents === undefined ? <p>Starting USDT checkout reserves this invoice for USDT. The amount is an estimate.
       The exchange rate is checked again after confirmation; a shortfall requires review.</p>
@@ -52,7 +52,7 @@ export function UsdtCheckout({ apiBaseUrl, invoiceId, fixedCents }: {
         : "No new deposit instructions are available. Do not send more funds."}</p>}
       <p>Reference: {result.reference}</p>
     </div>}
-    <button type="button" disabled={busy} onClick={check} className="rounded-lg border px-3 py-2">
+    <button type="button" disabled={busy} onClick={check} className="sticky bottom-3 w-full rounded-xl bg-emerald-700 p-4 text-base font-semibold text-white disabled:opacity-60 md:static">
       {busy ? "Checking..." : result ? "Check USDT status" : "Continue with USDT"}
     </button>
   </section>;

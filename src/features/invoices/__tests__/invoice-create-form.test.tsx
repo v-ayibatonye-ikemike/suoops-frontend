@@ -23,10 +23,10 @@ vi.mock("@/api/client", () => ({ apiClient: { get: vi.fn() } }));
 vi.mock("../use-create-invoice", () => ({
   useCreateInvoice: () => ({ mutateAsync, isPending: false }),
 }));
-const wallet = vi.hoisted(() => ({ balance: undefined as number | undefined }));
+const wallet = vi.hoisted(() => ({ balance: undefined as number | undefined, online: false }));
 vi.mock("../use-invoice-quota", () => ({
   useInvoiceQuota: () => ({
-    data: { can_create: true, invoice_balance: 46, current_plan: "FREE", wallet_balance_kobo: wallet.balance },
+    data: { can_create: !wallet.online, online_invoice_billing: wallet.online, invoice_balance: 46, current_plan: "FREE", wallet_balance_kobo: wallet.balance },
     isLoading: false,
   }),
 }));
@@ -84,6 +84,36 @@ async function prepareDescription() {
 }
 
 describe("Naira invoices", () => {
+  it("discloses 1% only on success and permits an empty wallet", () => {
+    wallet.online = true;
+    wallet.balance = 0;
+    try {
+      render(<InvoiceCreateForm />);
+      line(0, "Shoe", "1500");
+      expect(screen.getByText(/Wallet charge: ₦0.00/)).toBeVisible();
+      expect(screen.getByText(/fee on payment: ₦15.00/)).toBeVisible();
+      expect(screen.getByText(/You receive ₦1,485.00/)).toBeVisible();
+      expect(screen.queryByText(/Insufficient wallet/)).toBeNull();
+      line(0, "Shoe", "500000");
+      expect(screen.getByText(/fee on payment: ₦2,000.00/)).toBeVisible();
+    } finally {
+      wallet.online = false;
+      wallet.balance = undefined;
+    }
+  });
+
+  it("previews the current invoice without sending or including wallet fees", () => {
+    mutateAsync.mockClear();
+    render(<InvoiceCreateForm />);
+    line(0, "Shoe", "750.25", "2");
+    fireEvent.click(screen.getByText("Preview invoice"));
+    const preview = screen.getByRole("article", { name: "Draft invoice" });
+    expect(preview).toHaveTextContent("Shoe");
+    expect(preview).toHaveTextContent("₦1,500.50");
+    expect(preview).not.toHaveTextContent("Wallet");
+    expect(mutateAsync).not.toHaveBeenCalled();
+  });
+
   it("never offers foreign prices even for a crypto-enabled merchant", () => {
     mutateAsync.mockReset().mockResolvedValue({ pdf_url: null });
     profile.usdt_invoice_enabled = true;
@@ -97,7 +127,7 @@ describe("Naira invoices", () => {
 });
 
 describe("International NGN calculator", () => {
-  const data = { gross_kobo: 110029, processor_kobo: 7000, platform_kobo: 3000, net_kobo: 100029 };
+  const data = { gross_kobo: 103029, processor_kobo: 0, platform_kobo: 3000, net_kobo: 100029 };
   function openCalculator(quantity = 1) {
     render(<InvoiceCreateForm initialDraft={assistantDraft} />);
     fireEvent.change(screen.getByLabelText("Qty"), { target: { value: String(quantity) } });
@@ -115,14 +145,25 @@ describe("International NGN calculator", () => {
     openCalculator();
     fireEvent.click(screen.getByText("Calculate price"));
     const apply = await screen.findByText("Apply recommended price");
-    expect(apiClient.get).toHaveBeenCalledWith("/invoices/international-quote", { params: { target_kobo: 100029, amex: false } });
+    expect(apiClient.get).toHaveBeenCalledWith("/invoices/international-quote", { params: { target_kobo: 100029 } });
+    expect(screen.queryByLabelText(/American Express/)).toBeNull();
+    expect(screen.queryByText("Processor fee")).toBeNull();
+    expect(screen.getByText(/Paystack adds its processing fee/)).toBeVisible();
     expect(screen.getByLabelText("Unit Price (₦)")).toHaveValue(50000);
     fireEvent.click(apply);
-    expect(screen.getByLabelText("Unit Price (₦)")).toHaveValue(1100.29);
+    expect(screen.getByLabelText("Unit Price (₦)")).toHaveValue(1030.29);
     expect(mutateAsync).not.toHaveBeenCalled();
     submit();
     await waitFor(() => expect(mutateAsync).toHaveBeenCalledOnce());
-    expect(mutateAsync.mock.calls[0][0]).toMatchObject({ amount: 1100.29, lines: [{ description: "Design", unit_price: 1100.29 }] });
+    expect(mutateAsync.mock.calls[0][0]).toMatchObject({ amount: 1030.29, lines: [{ description: "Design", unit_price: 1030.29 }] });
+  });
+
+  it("rejects a quote that includes processing even if the arithmetic balances", async () => {
+    openCalculator();
+    vi.mocked(apiClient.get).mockResolvedValueOnce({ data: { ...data, gross_kobo: 110029, processor_kobo: 7000 } });
+    fireEvent.click(screen.getByText("Calculate price"));
+    expect(await screen.findByText(/Could not get a valid quote/)).toBeVisible();
+    expect(screen.queryByText("Apply recommended price")).toBeNull();
   });
 
   it("rejects fractional kobo, stale responses and inconsistent fees", async () => {
@@ -131,12 +172,12 @@ describe("International NGN calculator", () => {
     expect(screen.getByText("Calculate price")).toBeDisabled();
     fireEvent.change(input, { target: { value: "1000.29" } });
     fireEvent.keyDown(input, { key: "Enter" });
-    fireEvent.click(screen.getByLabelText(/American Express/));
+    fireEvent.change(input, { target: { value: "1000.28" } });
     await act(async () => {});
     expect(screen.queryByText("Apply recommended price")).toBeNull();
     vi.mocked(apiClient.get).mockResolvedValueOnce({ data: { ...data, net_kobo: 100030 } });
     fireEvent.click(screen.getByText("Calculate price"));
-    expect(apiClient.get).toHaveBeenLastCalledWith("/invoices/international-quote", { params: { target_kobo: 100029, amex: true } });
+    expect(apiClient.get).toHaveBeenLastCalledWith("/invoices/international-quote", { params: { target_kobo: 100028 } });
     expect(await screen.findByText(/Could not get a valid quote/)).toBeVisible();
     expect(mutateAsync).not.toHaveBeenCalled();
   });

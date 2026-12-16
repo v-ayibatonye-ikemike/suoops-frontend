@@ -9,7 +9,7 @@ import {
 } from "./use-create-invoice";
 import { useInvoiceQuota } from "./use-invoice-quota";
 import { parseFeatureGateError } from "@/lib/feature-gate";
-import { manualInvoiceFee } from "@/constants/pricing";
+import { manualInvoiceFee, onlineInvoiceFeeKobo } from "@/constants/pricing";
 import { InvoiceDescriptionHelper } from "./invoice-description-helper";
 import type { InterpretedInvoice } from "./invoice-interpretation";
 
@@ -35,6 +35,8 @@ const emptyLine = (): LineDraft => ({
   quantity: 1,
   unit_price: 0,
 });
+
+const naira = new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN" });
 
 export function InvoiceCreateForm({
   initialDraft, embedded = false,
@@ -128,9 +130,11 @@ export function InvoiceCreateForm({
     }
     return sum + price * item.quantity;
   }, 0);
-  const fee = Number.isSafeInteger(previewKobo) && previewKobo > 0 ? manualInvoiceFee(previewKobo / 100) : null;
-  const needsTopUp = quota?.can_create === false || (fee !== null && quota?.wallet_balance_kobo != null
-    && quota.wallet_balance_kobo < Math.round(fee * 100));
+  const online = quota?.online_invoice_billing === true;
+  const fee = Number.isSafeInteger(previewKobo) && previewKobo > 0
+    ? (online ? onlineInvoiceFeeKobo(previewKobo) / 100 : manualInvoiceFee(previewKobo / 100)) : null;
+  const needsTopUp = !online && (quota?.can_create === false || (fee !== null && quota?.wallet_balance_kobo != null
+    && quota.wallet_balance_kobo < Math.round(fee * 100)));
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -340,6 +344,42 @@ export function InvoiceCreateForm({
         />
       </div>
 
+      {fee !== null && (
+        <details className="rounded-2xl border border-slate-200 bg-white text-sm text-slate-900">
+          <summary className="cursor-pointer rounded-2xl px-4 py-4 font-semibold text-emerald-800 focus-visible:outline-emerald-700">
+            Preview invoice
+          </summary>
+          <article aria-label="Draft invoice" className="mx-4 space-y-5 border-t border-slate-200 py-5 tabular-nums [overflow-wrap:anywhere]">
+            <header className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className="text-xs font-medium text-slate-600">Bill to</p>
+                <p className="mt-1 text-base font-semibold">{customerName.trim() || "Add a customer"}</p>
+                <p>{customerEmail.trim()}</p>
+                <p>{customerPhone.trim()}</p>
+              </div>
+              <div className="text-slate-600">
+                <p className="font-medium">Draft · Not sent</p>
+                {dueDate && <p>Due {new Date(`${dueDate}T00:00:00`).toLocaleDateString("en-GB", { dateStyle: "medium" })}</p>}
+              </div>
+            </header>
+            <ul className="divide-y divide-slate-100 border-y border-slate-200">
+              {lines.map(item => (
+                <li key={item.id} className="flex flex-wrap justify-between gap-2 py-3">
+                  <div className="min-w-0">
+                    <p className="font-medium">{item.description.trim() || "Description required"}</p>
+                    <p className="text-slate-600">{item.quantity} × {naira.format(item.unit_price)}</p>
+                  </div>
+                  <span className="font-semibold">{naira.format(Math.round(item.unit_price * 100) * item.quantity / 100)}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="text-right">
+              <p className="text-slate-600">Amount due</p>
+              <p className="text-2xl font-semibold tracking-tight text-emerald-900">{naira.format(previewKobo / 100)}</p>
+            </div>
+          </article>
+        </details>
+      )}
       <section aria-label="Delivery summary" className="space-y-2 break-words rounded-xl border border-brand-border bg-brand-background p-4 text-sm text-brand-text">
         <h3 className="font-semibold">{customerPhone.trim() || customerEmail.trim() ? "Check delivery details" : "Save without sending"}</h3>
         {customerName.trim() && <p>Customer: {customerName.trim()}</p>}
@@ -348,8 +388,14 @@ export function InvoiceCreateForm({
         {!customerPhone.trim() && !customerEmail.trim() && <p>You can share the payment link after saving.</p>}
         {fee !== null && <div className="space-y-1 border-t border-brand-border pt-2 tabular-nums">
           <p>Invoice total: ₦{(previewKobo / 100).toLocaleString("en-NG", { minimumFractionDigits: 2 })}</p>
-          <p>Wallet fee: ₦{fee.toLocaleString("en-NG", { minimumFractionDigits: 2 })}</p>
-          <p>Charged to your wallet when you create this invoice, even if you share it later.</p>
+          {online ? <>
+            <p>Wallet charge: ₦0.00</p>
+            <p>SuoOps fee on payment: {naira.format(fee)} (1%, capped at ₦2,000).</p>
+            <p>You receive {naira.format((previewKobo - onlineInvoiceFeeKobo(previewKobo)) / 100)} before any separate processing fees. Payment must go through checkout.</p>
+          </> : <>
+            <p>Wallet fee: ₦{fee.toLocaleString("en-NG", { minimumFractionDigits: 2 })}</p>
+            <p>Charged to your wallet when you create this invoice, even if you share it later.</p>
+          </>}
         </div>}
       </section>
       <Button

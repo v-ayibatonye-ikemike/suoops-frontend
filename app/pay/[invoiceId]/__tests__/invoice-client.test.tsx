@@ -94,15 +94,20 @@ describe("Payment return recovery", () => {
       amount: 15000, online_payments_enabled: true, international_cards_available: true,
       usd_estimate: estimate, usdt_checkout_available: true,
     }} invoiceId="INV-1" apiBaseUrl="http://api.test" />);
+    expect(screen.queryByText(/Estimated USD|USD estimate unavailable/)).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: "Debit or credit card" }));
     expect(screen.getByText(estimate ? /Estimated USD \$10\.00/ : /USD estimate unavailable/))
-      .toHaveTextContent(/charged .*15,000.* in NGN/);
+      .toHaveTextContent(/invoice amount is .*15,000.* in NGN before processing fees/);
+    expect(screen.getByText(/Paystack adds its processing fee/)).toBeVisible();
     expect(screen.queryByText("Continue with USDT")).toBeNull();
     fireEvent.click(screen.getByRole("radio", { name: "Cryptocurrency" }));
     expect(screen.getByText("Continue with USDT")).toBeInTheDocument();
+    expect(screen.queryByText(/Paystack adds its processing fee/)).toBeNull();
     expect(screen.queryByText(/Estimated USD|USD estimate unavailable/)).toBeNull();
   });
   beforeEach(() => {
     vi.useFakeTimers();
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json({ status: "pending" })));
     window.history.replaceState({}, "", "/pay/INV-1?ref=INVPAY-RETURN");
   });
   afterEach(() => {
@@ -165,7 +170,7 @@ describe("Payment return recovery", () => {
     await act(async () => vi.advanceTimersByTimeAsync(12000));
     expect(screen.queryByRole("alert")).toBeNull();
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(screen.getAllByText("Payment Confirmed")).toHaveLength(2);
+    expect(screen.getByText("Payment Confirmed")).toBeVisible();
   });
 
   it("shows a personal badge without a business endorsement", () => {
@@ -180,18 +185,36 @@ describe("Payment return recovery", () => {
     expect(Boolean(screen.queryByText("Verified Business"))).toBe(verified === true);
     expect(screen.queryByText(/Verified on Suoops|a verified business/i)).not.toBeInTheDocument();
   });
-  it("explains foreign-card conversion without hiding the bank-transfer option", () => {
+  it("routes bank transfer through NGN checkout even with stale merchant details", async () => {
     window.history.replaceState({}, "", "/pay/INV-1");
+    const fetchMock = vi.fn().mockResolvedValueOnce(json({ detail: "Gateway unavailable" }, 502));
+    vi.stubGlobal("fetch", fetchMock);
     render(<InvoiceClient initialInvoice={{
       ...invoice, status: "pending", currency: "NGN", online_payments_enabled: true,
       international_cards_available: true, online_only: false, bank_name: "Test bank",
       account_number: "0123456789", account_name: "Test store",
     }} invoiceId="INV-1" apiBaseUrl="http://api.test" />);
+    expect(screen.getByRole("radio", { name: "Bank transfer" })).toBeChecked();
+    fireEvent.click(screen.getByRole("radio", { name: "Debit or credit card" }));
     expect(screen.getByText(/your bank sets the exchange rate/)).toBeInTheDocument();
     expect(screen.getByText(/Bank settlement is not instant/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Pay .* now/ })).toBeInTheDocument();
     expect(screen.queryByText("0123456789")).toBeNull();
     fireEvent.click(screen.getByRole("radio", { name: "Bank transfer" }));
+    expect(screen.queryByText("0123456789")).toBeNull();
+    expect(screen.queryByRole("button", { name: /sent the transfer/ })).toBeNull();
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: /Pay .* now/ })));
+    expect(screen.getByText("Gateway unavailable")).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith("http://api.test/public/invoices/INV-1/pay",
+      expect.objectContaining({ method: "POST", body: JSON.stringify({ bank_transfer_only: true }) }));
+    expect(screen.queryByText("0123456789")).toBeNull();
+  });
+  it("keeps direct transfers for offline merchants", () => {
+    window.history.replaceState({}, "", "/pay/INV-1");
+    render(<InvoiceClient initialInvoice={{
+      ...invoice, status: "pending", currency: "NGN", online_payments_enabled: false,
+      online_only: false, bank_name: "Test bank", account_number: "0123456789", account_name: "Test store",
+    }} invoiceId="INV-1" apiBaseUrl="http://api.test" />);
     expect(screen.getByText("0123456789")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Pay .* now/ })).toBeNull();
     expect(screen.getByRole("button", { name: /sent the transfer/ })).toBeInTheDocument();
@@ -215,6 +238,7 @@ describe("Payment return recovery", () => {
     expect(screen.getByText(/Source: CBN NFEM weighted average.*Rate date: 2026-12-14/)).toBeVisible();
     expect(screen.getByText(/Quote expires at/)).toBeVisible();
     expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(/Paystack adds its processing fee/)).toBeVisible();
     await act(async () => fireEvent.click(screen.getByRole("button", { name: /Pay .*150,000.* via Paystack/ })));
     expect(fetchMock).toHaveBeenLastCalledWith(
       "http://api.test/public/invoices/INV-1/pay",
@@ -233,12 +257,40 @@ describe("Payment return recovery", () => {
     expect(screen.queryByRole("button", { name: /sent the transfer/ })).not.toBeInTheDocument();
   });
 
+  it.each([
+    [false, true, false], [true, false, true], [undefined, false, false], [undefined, true, true],
+  ] as const)("gates cards on %s with legacy international flag %s", (cards, international, visible) => {
+    window.history.replaceState({}, "", "/pay/INV-1");
+    render(<InvoiceClient initialInvoice={{
+      ...invoice, status: "pending", online_payments_enabled: true,
+      cards_available: cards, international_cards_available: international,
+    }} invoiceId="INV-1" apiBaseUrl="http://api.test" />);
+    expect(screen.getByRole("radio", { name: "Bank transfer" })).toBeChecked();
+    expect(Boolean(screen.queryByRole("radio", { name: "Debit or credit card" }))).toBe(visible);
+  });
+
+  it("shows the public number, expandable items and paid receipt", () => {
+    window.history.replaceState({}, "", "/pay/DEMO-private-reference");
+    const id = "DEMO-private-reference";
+    render(<InvoiceClient initialInvoice={{
+      ...invoice, invoice_id: id, display_number: "DEMO-42", receipt_pdf_url: "/receipt.pdf",
+      lines: [{ description: "Canvas", quantity: 2, unit_price: 500 }],
+    }} invoiceId={id} apiBaseUrl="http://api.test" />);
+    expect(screen.getByText("Invoice DEMO-42")).toBeVisible();
+    expect(screen.queryByText(new RegExp(id))).toBeNull();
+    expect(screen.getByText("Canvas")).not.toBeVisible();
+    fireEvent.click(screen.getByText(/Invoice details/));
+    expect(screen.getByText("Canvas")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Download Receipt" })).toHaveAttribute("href", "/receipt.pdf");
+  });
+
   it("explains approved foreign cards on protected orders without enabling offline transfer", () => {
     window.history.replaceState({}, "", "/pay/INV-1");
     render(<InvoiceClient initialInvoice={{
       ...invoice, status: "pending", currency: "NGN", online_payments_enabled: true,
       international_cards_available: true, online_only: true,
     }} invoiceId="INV-1" apiBaseUrl="http://api.test" />);
+    fireEvent.click(screen.getByRole("radio", { name: "Debit or credit card" }));
     expect(screen.getByText(/your bank sets the exchange rate/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /sent the transfer/ })).not.toBeInTheDocument();
   });

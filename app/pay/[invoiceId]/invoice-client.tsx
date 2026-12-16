@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
+import { ArrowRight, Check, ChevronDown, CircleCheck, CircleOff, Coins, Copy, CreditCard, Download, Landmark, LockKeyhole } from "lucide-react";
 import type { components } from "@/api/types";
 import { MerchantBadge } from "@/components/merchant-badge";
 import { formatPaidAt } from "../../../src/utils/formatDate";
@@ -11,6 +12,8 @@ import { CryptoCheckout } from "./crypto-checkout";
 import { formatUsdt, usdtDecimal } from "@/lib/invoice-usdt";
 
 type InvoicePublic = components["schemas"]["InvoicePublicOut"] & {
+  cards_available?: boolean;
+  display_number?: string | null;
   pdf_url?: string | null;
   receipt_pdf_url?: string | null;
   online_payments_enabled?: boolean;
@@ -32,7 +35,7 @@ type Props = {
 
 const formatCurrency = (value: string | number | null | undefined, currency = "NGN") => {
   if (currency === "USDT" && value != null) return formatUsdt(Number(value));
-  if (!value) return "—";
+  if (value == null || value === "") return "—";
   const amount = Number(value);
   if (Number.isNaN(amount)) return value;
   const cur = currency === "USD" ? "USD" : "NGN";
@@ -51,34 +54,7 @@ function formatDate(value: string | null | undefined) {
   return d.toLocaleDateString(undefined, { dateStyle: "medium" });
 }
 
-/* ──────────────────────────── */
-/*  Tiny SVG icons (inline to avoid external dependencies) */
-/* ──────────────────────────── */
-function ShieldIcon({ className = "" }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-    </svg>
-  );
-}
-function CheckCircleIcon({ className = "" }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-      <polyline points="22 4 12 14.01 9 11.01" />
-    </svg>
-  );
-}
-function LockIcon({ className = "" }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-    </svg>
-  );
-}
-
-type Method = "card" | "transfer" | "crypto";
+type Method = "card" | "online-transfer" | "transfer" | "crypto";
 
 export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl, returning = false }: Props) {
   const [selected, setSelected] = useState<Method>();
@@ -91,7 +67,7 @@ export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl, returning
   const [feedback, setFeedback] = useState<string | null>(null);
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [isPolling, setIsPolling] = useState(false);
+  const [refreshAttempt, setRefreshAttempt] = useState(0);
   const [refreshFailed, setRefreshFailed] = useState(false);
   const [payLoading, setPayLoading] = useState(false);
   const [verificationError, setVerificationError] = useState(false);
@@ -128,11 +104,13 @@ export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl, returning
     && Number(invoice.amount) > 0;
   const methods: { id: Method; label: string; hint: string }[] = [];
   if (canPay && cur === "NGN" && !reservedCoin && !invoice.usdt_checkout_reserved) {
-    if (invoice.online_payments_enabled) methods.push({
-      id: "card", label: "Online payment",
-      hint: invoice.international_cards_available ? "Local or international card · charged in NGN" : "Continue to secure checkout",
-    });
-    if (!invoice.online_only && invoice.bank_name && invoice.account_name && invoice.account_number) {
+    if (invoice.online_payments_enabled) {
+      methods.push({ id: "online-transfer", label: "Bank transfer", hint: "Get transfer details on Paystack" });
+      if (invoice.cards_available ?? invoice.international_cards_available) {
+        methods.push({ id: "card", label: "Debit or credit card",
+          hint: invoice.international_cards_available ? "Local or international · charged in NGN" : "Pay in naira" });
+      }
+    } else if (!invoice.online_only && invoice.bank_name && invoice.account_name && invoice.account_number) {
       methods.push({ id: "transfer", label: "Bank transfer", hint: "Send naira directly to the business" });
     }
   }
@@ -212,7 +190,7 @@ export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl, returning
   }, [apiBaseUrl, invoiceId, showQuote]);
 
   const handlePayNow = useCallback(async () => {
-    if (inFlight.current || (method !== "card" && !showQuote)) return;
+    if (inFlight.current || (method !== "card" && method !== "online-transfer" && !showQuote)) return;
     if (cur === "USD" && !ngnQuote) return;
     if (ngnQuote && !ngnQuote.resume && Date.now() >= ngnQuote.expires_at * 1000) {
       setNgnQuote(null);
@@ -229,7 +207,8 @@ export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl, returning
           method: "POST",
           headers: { "Content-Type": "application/json" },
           cache: "no-store",
-          ...(ngnQuote ? { body: JSON.stringify({ quote_token: ngnQuote.quote_token }) } : {}),
+          ...(method === "online-transfer" ? { body: JSON.stringify({ bank_transfer_only: true }) }
+            : ngnQuote ? { body: JSON.stringify({ quote_token: ngnQuote.quote_token }) } : {}),
         },
       );
       if (!response.ok) {
@@ -307,7 +286,6 @@ export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl, returning
   // Poll for status updates with exponential backoff
   useEffect(() => {
     if (isPaid || isClosed) return;
-    setIsPolling(true);
     let delay = 8_000;
     let timer: ReturnType<typeof setTimeout>;
     let cancelled = false;
@@ -327,7 +305,6 @@ export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl, returning
           || (current.status === "awaiting_confirmation" && data.status === "pending") ? current : data);
         if (data.status === "paid" || data.status === "cancelled") {
           setVerificationError(false);
-          setIsPolling(false);
           return;
         }
       } catch (err) {
@@ -340,12 +317,12 @@ export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl, returning
       if (!cancelled) timer = setTimeout(poll, delay);
     };
 
-    timer = setTimeout(poll, delay);
+    timer = setTimeout(poll, refreshAttempt ? 0 : delay);
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [apiBaseUrl, invoiceId, isPaid, isClosed]);
+  }, [apiBaseUrl, invoiceId, isPaid, isClosed, refreshAttempt]);
 
   const copyField = useCallback(
     async (field: string, value: string | null | undefined) => {
@@ -363,129 +340,102 @@ export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl, returning
     [],
   );
 
-  const statusConfig = useMemo(() => {
-    if (isPaid)
-      return { text: "Payment Confirmed", dotColor: "bg-emerald-400" };
-    if (isAwaiting)
-      return { text: "Awaiting Confirmation", dotColor: "bg-amber-400" };
-    if (isClosed) return { text: "Cancelled", dotColor: "bg-slate-300" };
-    if (checking || verificationError || refreshFailed) return { text: "Checking payment", dotColor: "bg-amber-400" };
-    if (!pending) return { text: "Payment unavailable", dotColor: "bg-slate-300" };
-    return { text: "Pending Payment", dotColor: "bg-blue-400" };
-  }, [isPaid, isAwaiting, isClosed, checking, verificationError, refreshFailed, pending]);
-
-  const businessInitial = (invoice.business_name || "S")[0].toUpperCase();
-  const createdDate = formatDate(invoice.created_at ?? null);
-  const lines = invoice.lines ?? [];
+  const amount = formatCurrency(invoice.amount, cur);
+  const number = invoice.display_number?.trim() || (invoiceId.length <= 12 ? invoiceId : null);
+  const business = invoice.business_name || "Business";
+  const items = invoice.lines ?? [];
+  const processing = checking || verificationError || refreshFailed || isAwaiting;
+  const online = method === "online-transfer" || method === "card";
+  const documentUrl = invoice.receipt_pdf_url || invoice.pdf_url;
+  const action = "flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-4 text-base font-semibold text-white hover:bg-emerald-800 disabled:cursor-wait disabled:opacity-60";
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-50 to-slate-100">
-      {/* Trust Bar */}
-      <div className="bg-brand-evergreen">
-        <div className="mx-auto flex max-w-lg items-center justify-center gap-2 px-4 py-2">
-          <LockIcon className="h-3 w-3 text-emerald-300" />
-          <span className="text-[11px] font-medium tracking-wide text-emerald-200">
-            Secure payment page &bull; suoops.com
-          </span>
-        </div>
-      </div>
-
-      {/* Header */}
-      <header className="bg-brand-evergreen px-4 pb-8 pt-4">
-        <div className="mx-auto max-w-lg">
-          {/* Business Identity */}
-          <div className="flex items-center gap-3">
-            {invoice.business_logo_url ? (
-              // external per-business logo URL (arbitrary host); next/image would
-              // require allow-listing every seller's image host in next.config.
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={invoice.business_logo_url}
-                alt={invoice.business_name ?? "Business"}
-                className="h-11 w-11 rounded-xl border-2 border-white/20 bg-white object-cover shadow-lg"
-              />
-            ) : (
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl border-2 border-white/20 bg-white/10 text-lg font-bold text-white shadow-lg">
-                {businessInitial}
-              </div>
-            )}
-            <div className="flex-1">
-              <h1 className="text-base font-bold text-white">
-                {invoice.business_name || "Business"}
-              </h1>
-              <MerchantBadge tier={invoice.merchant_tier} legacyBusiness={invoice.merchant_verified} />
-            </div>
-            <span className="rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-medium text-white/70">
-              {invoice.invoice_id.length > 12
-                ? `${invoice.invoice_id.slice(0, 8)}…`
-                : invoice.invoice_id}
-            </span>
-          </div>
-
-          {/* Personalized greeting */}
-          {invoice.customer_name && !isPaid && !isClosed && (
-            <p className="mt-4 text-sm text-white/70">
-              Hi {invoice.customer_name}, here&apos;s your invoice from{" "}
-              <span className="font-semibold text-white">
-                {invoice.business_name || "this business"}
-              </span>
-              .
-            </p>
-          )}
-        </div>
-      </header>
-
-      {/* Main Card */}
-      <main className="-mt-1 px-4 pb-10">
-        <div className="mx-auto max-w-lg">
-          <div className="overflow-hidden rounded-2xl bg-white shadow-xl ring-1 ring-black/5">
-            {/* Amount Section */}
-            <div className="border-b border-slate-100 px-6 py-6 text-center">
-              <p className="text-xs font-semibold uppercase tracking-widest text-slate-400">
-                {isPaid ? "Amount Paid" : canPay ? "Amount Due" : "Invoice total"}
-              </p>
-              <p className="mt-2 break-words text-3xl font-extrabold tabular-nums tracking-tight text-slate-900 sm:text-4xl">
-                {formatCurrency(invoice.amount, cur)}
-              </p>
-              {canPay && !reservedCoin && (
-                <button
-                  onClick={() => copyField("amount", fixed ? usdtDecimal(Number(invoice.amount)) : String(invoice.amount))}
-                  className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-500 transition hover:bg-slate-200"
-                  aria-label="Copy amount"
-                >
-                  {copiedField === "amount" ? "✓ Copied" : "Copy amount"}
-                </button>
-              )}
-              <div className="mt-3 inline-flex items-center gap-2 rounded-full bg-slate-50 px-3 py-1.5 ring-1 ring-slate-100">
-                <span
-                  className={`h-2 w-2 rounded-full ${statusConfig.dotColor} animate-pulse`}
-                />
-                <span className="text-xs font-semibold text-slate-600">
-                  {statusConfig.text}
+    <main className="min-h-dvh bg-white text-sm text-slate-900 [overflow-wrap:anywhere] md:bg-slate-50 md:px-6 md:py-[10vh]">
+      <div className="mx-auto max-w-lg md:max-w-5xl">
+        <div className="grid grid-cols-1 bg-white md:grid-cols-2 md:rounded-3xl md:border md:border-slate-200 md:shadow-sm">
+          <section className="min-w-0 px-5 pt-6 md:border-r md:border-slate-200 md:p-8 lg:p-12">
+            <header className="flex items-center gap-3">
+              {invoice.business_logo_url ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img className="size-12 shrink-0 rounded-xl object-contain" src={invoice.business_logo_url} alt="" />
+              ) : (
+                <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-xl bg-emerald-900 text-xl font-bold text-white">
+                  {business[0].toUpperCase()}
                 </span>
+              )}
+              <div className="space-y-1">
+                <h1 className="text-xl font-semibold tracking-tight">{business}</h1>
+                <MerchantBadge tier={invoice.merchant_tier} legacyBusiness={invoice.merchant_verified} />
               </div>
-
-              {/* Date info */}
-              <div className="mt-3 flex flex-wrap items-center justify-center gap-3 text-xs text-slate-400">
-                {createdDate && <span>Issued {createdDate}</span>}
-                {invoice.due_date && pending && (
-                  <>
-                    <span>•</span>
-                    <span>Due {formatDate(invoice.due_date)}</span>
-                  </>
+            </header>
+            <div className="my-5 md:my-10">
+              <p className="text-slate-600">{isPaid ? "Amount paid" : canPay ? "Amount due" : "Invoice total"}</p>
+              <div className="my-1 flex items-center gap-2">
+                <strong className="text-4xl tracking-tight tabular-nums lg:text-5xl">{amount}</strong>
+                {canPay && !reservedCoin && (
+                  <button aria-label="Copy amount" className="shrink-0 cursor-pointer p-3 text-emerald-700"
+                    onClick={() => copyField("amount", fixed ? usdtDecimal(Number(invoice.amount)) : String(invoice.amount))}>
+                    {copiedField === "amount" ? <Check size={18} /> : <Copy size={18} />}
+                  </button>
                 )}
-                {isPaid && invoice.paid_at && (
-                  <span className="font-medium text-emerald-600">
-                    Paid {formatPaidAt(invoice.paid_at)}
-                  </span>
-                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
+                {number && <span>Invoice {number}</span>}
+                {pending && invoice.due_date && <span>Due {formatDate(invoice.due_date)}</span>}
+                {isPaid && invoice.paid_at && <span>Paid {formatPaidAt(invoice.paid_at)}</span>}
               </div>
             </div>
-
-            {/* Buyer-only escrow RELEASE code (held storefront orders). Shown
-                ONLY after payment is confirmed (never on a cancelled/abandoned
-                checkout) and on the buyer's own device — this is NOT the courier
-                code and the rider never needs it. */}
+            <details className="group border-y border-slate-200">
+              <summary className="flex cursor-pointer list-none items-center justify-between py-4 font-semibold text-emerald-800">
+                Invoice details {items.length > 0 && `(${items.length})`}
+                <ChevronDown size={18} className="group-open:rotate-180" />
+              </summary>
+              <div className="space-y-3 pb-4">
+                {invoice.customer_name && <p>For {invoice.customer_name}</p>}
+                {invoice.created_at && <p>Issued {formatDate(invoice.created_at)}</p>}
+                {items.map((line, index) => (
+                  <div key={index} className="flex justify-between gap-3">
+                    <div>{line.description}<p className="text-xs text-slate-600">{line.quantity} × {formatCurrency(line.unit_price, cur)}</p></div>
+                    <span>{formatCurrency(line.quantity * Number(line.unit_price), cur)}</span>
+                  </div>
+                ))}
+                <p className="flex justify-between border-t border-slate-200 pt-3 font-semibold">Total <span>{amount}</span></p>
+              </div>
+            </details>
+          </section>
+          <section className="min-w-0 space-y-4 px-5 pt-6 md:p-8 lg:p-12">
+            {isPaid ? (
+              <div className="space-y-4">
+                <CircleCheck size={40} className="text-emerald-700" />
+                <h2 role="status" className="text-2xl font-semibold">Payment Confirmed</h2>
+                <p>Thank you for paying {business}.</p>
+                {invoice.receipt_pdf_url && (
+                  <a href={invoice.receipt_pdf_url} download target="_blank" rel="noopener noreferrer" className={action}>
+                    <Download size={18} /> Download Receipt
+                  </a>
+                )}
+                <div className="flex flex-wrap gap-4 font-semibold text-emerald-800">
+                  {invoice.pdf_url && <a href={invoice.pdf_url} target="_blank" rel="noopener noreferrer">View Invoice</a>}
+                  {documentUrl && <button onClick={() => printPdf(documentUrl)}>Print {invoice.receipt_pdf_url ? "Receipt" : "Invoice"}</button>}
+                </div>
+              </div>
+            ) : isClosed ? (
+              <div className="space-y-4">
+                <CircleOff size={36} className="text-slate-500" />
+                <h2 className="text-xl font-semibold">Invoice Cancelled</h2>
+                <p>Do not pay using a saved link or address. If you already paid, contact support. Otherwise, ask {business} for a new invoice.</p>
+              </div>
+            ) : processing ? (
+              <div role="status" className="space-y-3">
+                <h2 className="text-xl font-semibold">{isAwaiting ? "Awaiting confirmation" : "Checking payment"}</h2>
+                <p>{isAwaiting ? feedback || business + " has been notified." : "Please don’t pay again."} This page updates automatically.</p>
+                {(isAwaiting || refreshFailed) && !verificationError && !checking && (
+                  <button className="font-semibold text-emerald-800 underline" onClick={() => setRefreshAttempt(n => n + 1)}>Check payment again</button>
+                )}
+              </div>
+            ) : !method && !showQuote ? (
+              <p role="alert">Payment is unavailable. Contact the business before sending any money.</p>
+            ) : null}
             {releaseCode && isPaid && (
               <div className="border-b border-slate-100 bg-brand-jade/5 px-6 py-5">
                 <div className="flex items-center justify-between">
@@ -511,148 +461,14 @@ export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl, returning
                 </p>
               </div>
             )}
-
-            {/* Line Items — Transparency builds trust */}
-            {lines.length > 0 && (
-              <div className="border-b border-slate-100 px-6 py-5">
-                <h3 className="mb-3 text-xs font-semibold uppercase tracking-widest text-slate-400">
-                  What you&apos;re paying for
-                </h3>
-                <div className="space-y-2.5">
-                  {lines.map((line, idx) => (
-                    <div
-                      key={idx}
-                      className="flex items-start justify-between gap-3"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <p className="break-words text-sm font-medium text-slate-800">
-                          {line.description}
-                        </p>
-                        <p className="text-xs text-slate-400">
-                          {line.quantity} ×{" "}
-                          {formatCurrency(line.unit_price, cur)}
-                        </p>
-                      </div>
-                      <p className="max-w-[55%] break-words text-right text-sm font-semibold tabular-nums text-slate-700">
-                        {formatCurrency(
-                          String(line.quantity * Number(line.unit_price)),
-                          cur,
-                        )}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-                <div className="mt-3 flex items-center justify-between border-t border-dashed border-slate-200 pt-3">
-                  <span className="text-xs font-semibold uppercase text-slate-400">
-                    Total
-                  </span>
-                  <span className="text-base font-bold text-slate-900">
-                    {formatCurrency(invoice.amount, cur)}
-                  </span>
-                </div>
-              </div>
-            )}
-
-            {methods.length > 1 && (
-              <fieldset className="space-y-2 px-5 pt-5" disabled={payLoading || isSubmitting}>
-                <legend className="pt-5 text-base font-semibold text-slate-900">How would you like to pay?</legend>
-                {methods.map(({ id, label, hint }) => (
-                  <label key={id} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 focus-within:ring-2 focus-within:ring-brand-jade ${
-                    method === id ? "border-brand-jade bg-emerald-50" : "border-slate-200 bg-white"
-                  }`}>
-                    <input type="radio" name="method" aria-label={label} checked={method === id}
-                      className="h-5 w-5 shrink-0 accent-brand-jade"
-                      onChange={() => { setSelected(id); setError(null); setCopyError(false); }} />
-                    <span><span className="block text-sm font-semibold text-slate-900">{label}</span>
-                      <span className="text-xs text-slate-600">{hint}</span></span>
-                  </label>
-                ))}
-              </fieldset>
-            )}
-            {method === "transfer" && (
-              <div className="border-b border-slate-100 px-6 py-5">
-                <h3 className="mb-4 text-xs font-semibold uppercase tracking-widest text-slate-400">
-                  Bank Transfer Details
-                </h3>
-
-                <div className="space-y-3">
-                  {/* Bank Name */}
-                  <div className="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3">
-                    <div>
-                      <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-                        Bank
-                      </p>
-                      <p className="font-semibold text-slate-900">
-                        {invoice.bank_name || "—"}
-                      </p>
-                    </div>
-                    {invoice.bank_name && (
-                      <button
-                        aria-label="Copy bank name" onClick={() => copyField("bank", invoice.bank_name)}
-                        className="rounded-lg bg-white px-3 py-1.5 text-xs font-medium text-slate-600 shadow-sm ring-1 ring-slate-200 transition hover:bg-slate-100"
-                      >
-                        {copiedField === "bank" ? "✓" : "Copy"}
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Account Number — Most important, visually prominent */}
-                  <div className="flex items-center justify-between rounded-xl bg-brand-evergreen/5 px-4 py-3 ring-1 ring-brand-evergreen/10">
-                    <div>
-                      <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-                        Account Number
-                      </p>
-                      <p className="font-mono text-lg font-bold tracking-wider text-slate-900">
-                        {invoice.account_number || "—"}
-                      </p>
-                    </div>
-                    {invoice.account_number && (
-                      <button
-                        onClick={() =>
-                          copyField("account", invoice.account_number)
-                        } aria-label="Copy account number"
-                        className="rounded-lg bg-brand-primary px-3 py-1.5 text-xs font-medium text-white shadow-sm transition hover:bg-brand-primary/90"
-                      >
-                        {copiedField === "account" ? "✓ Copied" : "Copy"}
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Account Name */}
-                  <div className="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3">
-                    <div>
-                      <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-                        Account Name
-                      </p>
-                      <p className="font-semibold text-slate-900">
-                        {invoice.account_name || "—"}
-                      </p>
-                    </div>
-                    {invoice.account_name && (
-                      <button
-                        onClick={() =>
-                          copyField("name", invoice.account_name)
-                        } aria-label="Copy account name"
-                        className="rounded-lg bg-white px-3 py-1.5 text-xs font-medium text-slate-600 shadow-sm ring-1 ring-slate-200 transition hover:bg-slate-100"
-                      >
-                        {copiedField === "name" ? "✓" : "Copy"}
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Feedback Messages */}
             {copyError && <p role="alert" className="mx-6 mt-4 text-sm text-amber-900">Copy failed. Select the text and copy it manually.</p>}
-            {checking && pending && <p role="status" className="p-5 text-center text-sm">Checking your payment. Please don’t pay again.</p>}
             {refreshFailed && !isPaid && !isClosed && !verificationError && (
-              <p role="alert" className="mx-6 mt-4 rounded-lg bg-amber-50 p-4 text-sm text-amber-900">
+              <p role="alert" className="rounded-lg bg-amber-50 p-4 text-sm text-amber-900">
                 We couldn’t refresh your payment status. Don’t send money while we reconnect. We’ll retry automatically.
               </p>
             )}
             {verificationError && !isClosed && (
-              <div role="alert" className="mx-6 mt-4 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">
+              <div role="alert" className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">
                 <p>We couldn&apos;t finish checking this payment. If you were debited, don&apos;t pay again.</p>
                 <button
                   type="button"
@@ -667,257 +483,92 @@ export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl, returning
             )}
             {error && pending && (
               <div
-                className="mx-6 mt-4 rounded-lg bg-rose-50 px-4 py-3 text-sm text-rose-700"
+                className="rounded-lg bg-rose-50 px-4 py-3 text-sm text-rose-700"
                 role="alert"
               >
                 {error}
               </div>
             )}
-            {feedback && isAwaiting && (
-              <div
-                className="mx-6 mt-4 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-700"
-                aria-live="polite"
-              >
-                {feedback}
+            {methods.length > 0 && !reservedCoin && !invoice.usdt_checkout_reserved && (
+              <fieldset className="space-y-2" disabled={payLoading || isSubmitting}>
+                <legend className="mb-4 text-lg font-semibold">Payment method</legend>
+                {methods.map(({ id, label, hint }) => {
+                  const Icon = id === "crypto" ? Coins : id === "card" ? CreditCard : Landmark;
+                  return (
+                    <label key={id} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 focus-within:ring-2 focus-within:ring-emerald-700 ${
+                      method === id ? "border-emerald-600 bg-emerald-50" : "border-slate-200 hover:border-emerald-400"
+                    }`}>
+                      <Icon size={20} className="shrink-0 text-emerald-800" />
+                      <span className="grow font-semibold">{label}<span className="block text-xs font-normal text-slate-600">{hint}</span></span>
+                      <input type="radio" name="method" aria-label={label} checked={method === id} className="size-4 shrink-0 accent-emerald-700"
+                        onChange={() => { setSelected(id); setError(null); setCopyError(false); }} />
+                    </label>
+                  );
+                })}
+              </fieldset>
+            )}
+            {method === "transfer" && (
+              <div className="space-y-2">
+                {([ ["Bank", invoice.bank_name], ["Account number", invoice.account_number], ["Account name", invoice.account_name] ] as const).map(([label, value]) => (
+                  <div key={label} className="flex items-center justify-between gap-3">
+                    <div><p className="text-xs text-slate-600">{label}</p><strong>{value}</strong></div>
+                    <button aria-label={"Copy " + label.toLowerCase()} onClick={() => copyField(label, value)} className="p-2 font-semibold text-emerald-800">
+                      {copiedField === label ? "Copied" : "Copy"}
+                    </button>
+                  </div>
+                ))}
+                <p>Check the account name and send exactly {amount}. Notify the business below only after sending.</p>
               </div>
             )}
-
-            {/* Action Area */}
-            <div className="px-6 py-6">
-              {!isPaid && !isClosed && (
-                <>
-                  {!isAwaiting && !refreshFailed && !checking && !verificationError && !method && !showQuote && (
-                    <p role="alert">Payment is unavailable. Contact the business before sending any money.</p>
-                  )}
-                  {showQuote && (
-                    <div className="mb-5 space-y-3">
-                      {ngnQuote && (
-                        <div className="rounded-xl bg-slate-50 p-4 text-sm text-slate-700">
-                          <p>Invoice total: {formatCurrency(invoice.amount, "USD")} USD</p>
-                          <p>Reference rate: ₦{ngnQuote.rate} per $1 USD</p>
-                          {ngnQuote.rate_source && ngnQuote.rate_date && (
-                            <p>Source: {ngnQuote.rate_source} · Rate date: {ngnQuote.rate_date}</p>
-                          )}
-                          <p>{ngnQuote.resume
-                            ? "Continuing your existing Paystack checkout at the locked amount."
-                            : `Quote expires at ${new Date(ngnQuote.expires_at * 1000).toLocaleTimeString()}.`}</p>
-                          <p>Paystack charges NGN. Your card issuer may apply its own conversion rate and fees.</p>
-                        </div>
-                      )}
-                      <button
-                        type="button"
-                        disabled={payLoading}
-                        onClick={ngnQuote ? handlePayNow : loadNgnQuote}
-                        className="w-full rounded-xl bg-brand-jade py-4 font-semibold text-white disabled:opacity-60"
-                      >
-                        {payLoading ? "Please wait…" : ngnQuote
-                          ? `${ngnQuote.resume ? "Continue paying" : "Pay"} ${formatCurrency(
-                            (ngnQuote.ngn_kobo / 100).toFixed(2), "NGN",
-                          )} via Paystack`
-                          : "Get an NGN payment quote"}
-                      </button>
-                    </div>
-                  )}
-                  {method === "crypto" && cur === "NGN" && (invoice.crypto_assets?.length || reservedCoin) ? (
-                    <CryptoCheckout key={invoiceId}
-                      assets={invoice.crypto_assets ?? []} reserved={reservedCoin} disabled={payLoading}
-                      apiBaseUrl={apiBaseUrl} invoiceId={invoiceId} onReserve={setLocalCoin} />
-                  ) : method === "crypto" && (invoice.usdt_checkout_available || invoice.usdt_checkout_reserved) && (
-                    <UsdtCheckout apiBaseUrl={apiBaseUrl} invoiceId={invoiceId}
-                      fixedCents={fixed ? Number(invoice.amount) : undefined} />
-                  )}
-                  {method === "card" && (
-                    <div className="space-y-4">
-                      {cur === "NGN" && invoice.international_cards_available && (
-                        <div className="rounded-xl bg-slate-50 p-4">
-                          <h3 className="font-semibold">Using an international card?</h3>
-                          <p className="my-2 text-sm text-slate-600">
-                            {invoice.usd_estimate
-                              ? `Estimated USD $${invoice.usd_estimate} at the CBN rate. `
-                              : "USD estimate unavailable. "}
-                            You’ll be charged {formatCurrency(invoice.amount, cur)} in NGN.
-                            For foreign cards, your bank sets the exchange rate and may add fees.
-                          </p>
-                          <p className="mt-2 text-xs text-slate-500">
-                            The business receives naira after fees. Bank settlement is not instant.
-                          </p>
-                        </div>
-                      )}
-                      <button type="button" onClick={handlePayNow} disabled={payLoading}
-                        className="w-full rounded-xl bg-brand-evergreen px-3 py-4 text-base font-semibold text-white disabled:opacity-60">
-                        {payLoading ? "Starting secure checkout…" : `Pay ${formatCurrency(invoice.amount, cur)} now`}
-                      </button>
-                    </div>
-                  )}
-
-                  {/* How It Works — Reduces fear */}
-                  {method === "transfer" && (
-                    <div className="mb-5 rounded-xl bg-blue-50 px-4 py-3.5 ring-1 ring-blue-100">
-                      <p className="mb-2 text-xs font-semibold text-blue-800">
-                        How it works:
-                      </p>
-                      <ol className="space-y-1.5 text-xs text-blue-700">
-                        <li className="flex gap-2">
-                          <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-blue-200 text-[10px] font-bold text-blue-800">
-                            1
-                          </span>
-                          Transfer the exact amount to the bank details above
-                        </li>
-                        <li className="flex gap-2">
-                          <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-blue-200 text-[10px] font-bold text-blue-800">
-                            2
-                          </span>
-                          Tap the button below to notify{" "}
-                          {invoice.business_name || "the business"}
-                        </li>
-                        <li className="flex gap-2">
-                          <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-blue-200 text-[10px] font-bold text-blue-800">
-                            3
-                          </span>
-                          You&apos;ll receive your receipt once payment is
-                          confirmed
-                        </li>
-                      </ol>
-                    </div>
-                  )}
-
-                  {method === "transfer" && (
-                    <button
-                      onClick={handleConfirmTransfer}
-                      disabled={isSubmitting || isAwaiting}
-                      className="w-full rounded-xl bg-brand-primary py-4 text-base font-semibold text-white shadow-lg transition hover:bg-brand-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      {isAwaiting
-                        ? "✓ Business Notified — Awaiting Confirmation"
-                        : isSubmitting
-                          ? "Notifying..."
-                          : "I’ve sent the transfer"}
-                    </button>
-                  )}
-
-                  {fixed && isAwaiting && <p>Waiting for payment confirmation. Do not send more funds.</p>}
-                  {!fixed && isAwaiting && (
-                    <p className="mt-3 text-center text-xs text-slate-400">
-                      {invoice.business_name || "The business"} has been
-                      notified. This page will update automatically once they
-                      confirm your payment.
-                    </p>
-                  )}
-
-                  {isPolling && pending && !checking && !refreshFailed && !verificationError && (
-                    <p className="mt-2 text-center text-xs text-slate-400">
-                      Auto-checking status…
-                    </p>
-                  )}
-                </>
-              )}
-
-              {isPaid && (
-                <div className="space-y-3">
-                  <div className="rounded-xl bg-emerald-50 px-4 py-5 text-center ring-1 ring-emerald-100">
-                    <CheckCircleIcon className="mx-auto h-8 w-8 text-emerald-500" />
-                    <p className="mt-2 text-lg font-bold text-emerald-800">
-                      Payment Confirmed
-                    </p>
-                    <p className="mt-1 text-sm text-emerald-600">
-                      Thank you! Your receipt{" "}
-                      {invoice.receipt_pdf_url
-                        ? "is ready below"
-                        : "has been sent"}
-                      .
-                    </p>
-                  </div>
-
-                  {(invoice.receipt_pdf_url || invoice.pdf_url) && (
-                    <div className="flex flex-wrap gap-2">
-                      {invoice.receipt_pdf_url && (
-                        <a
-                          href={invoice.receipt_pdf_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex-1 rounded-lg border border-emerald-200 bg-emerald-50 py-3 text-center text-sm font-semibold text-emerald-700 transition hover:bg-emerald-100"
-                        >
-                          📄 Download Receipt
-                        </a>
-                      )}
-                      {invoice.pdf_url && (
-                        <a
-                          href={invoice.pdf_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex-1 rounded-lg border border-slate-200 bg-slate-50 py-3 text-center text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
-                        >
-                          🧾 View Invoice
-                        </a>
-                      )}
-                      {(invoice.receipt_pdf_url || invoice.pdf_url) && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const url =
-                              invoice.receipt_pdf_url || invoice.pdf_url;
-                            if (url) printPdf(url);
-                          }}
-                          className="flex-1 rounded-lg border border-emerald-600 bg-emerald-600 py-3 text-center text-sm font-semibold text-white transition hover:bg-emerald-700"
-                          aria-label="Print receipt to a connected printer"
-                        >
-                          🖨 Print Receipt
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {isClosed && (
-                <div className="rounded-xl bg-slate-100 px-4 py-5 text-center">
-                  <p className="font-semibold text-slate-700">
-                    Invoice Cancelled
-                  </p>
-                  <p className="mt-1 text-sm text-slate-500">
-                    Do not pay using a saved link or address. If you already paid, contact support.
-                    Otherwise, contact {invoice.business_name || "the business"} for a new
-                    invoice.
-                  </p>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Trust Footer */}
-          <div className="mt-6 space-y-4">
-            {/* Security badge */}
-            <div className="flex items-center justify-center gap-3 rounded-xl bg-white px-4 py-3 shadow-sm ring-1 ring-black/5">
-              <ShieldIcon className="h-5 w-5 text-emerald-500" />
-              <div className="text-left">
-                <p className="text-xs font-semibold text-slate-700">
-                  SuoOps payment tracking
-                </p>
-                <p className="text-[10px] text-slate-400">
-                  Secure invoicing &amp; payment tracking
-                </p>
+            {method === "card" && invoice.international_cards_available && (
+              <div className="space-y-2 text-xs text-slate-600">
+                <p>{invoice.usd_estimate ? "Estimated USD $" + invoice.usd_estimate + " at the CBN rate. " : "USD estimate unavailable. "}
+                  The invoice amount is {amount} in NGN before processing fees. For foreign cards, your bank sets the exchange rate and may add fees.</p>
+                <p>The business receives naira after fees. Bank settlement is not instant.</p>
               </div>
-            </div>
-
-            {/* Fine print */}
-            <div className="space-y-1.5 text-center">
-              <p className="text-[11px] text-slate-400">
-                This invoice was created by{" "}
-                <span className="font-medium text-slate-500">
-                  {invoice.business_name || "the seller"}
-                </span>{" "}
-                using SuoOps.
-              </p>
-              <p className="text-[11px] text-slate-400">
-                {method === "transfer" && "Check the account name before sending a direct bank transfer."}
-              </p>
-              <p className="mt-3 text-sm text-slate-600">
-                Need help? <a href="https://support.suoops.com" className="font-semibold underline">Contact SuoOps support</a>
-              </p>
-            </div>
-          </div>
+            )}
+            {showQuote && ngnQuote && (
+              <div className="rounded-xl bg-slate-50 p-4 text-sm text-slate-700">
+                <p>Invoice total: {formatCurrency(invoice.amount, "USD")} USD</p>
+                <p>Reference rate: ₦{ngnQuote.rate} per $1 USD</p>
+                {ngnQuote.rate_source && ngnQuote.rate_date && (
+                  <p>Source: {ngnQuote.rate_source} · Rate date: {ngnQuote.rate_date}</p>
+                )}
+                <p>{ngnQuote.resume
+                  ? "Continuing your existing Paystack checkout at the locked exchange rate."
+                  : `Quote expires at ${new Date(ngnQuote.expires_at * 1000).toLocaleTimeString()}.`}</p>
+                <p>Paystack charges NGN. Your card issuer may apply its own conversion rate and fees.</p>
+              </div>
+            )}
+            {method === "crypto" && cur === "NGN" && (invoice.crypto_assets?.length || reservedCoin) ? (
+              <CryptoCheckout key={invoiceId}
+                assets={invoice.crypto_assets ?? []} reserved={reservedCoin} disabled={payLoading}
+                apiBaseUrl={apiBaseUrl} invoiceId={invoiceId} onReserve={setLocalCoin} />
+            ) : method === "crypto" && (invoice.usdt_checkout_available || invoice.usdt_checkout_reserved) && (
+              <UsdtCheckout apiBaseUrl={apiBaseUrl} invoiceId={invoiceId}
+                fixedCents={fixed ? Number(invoice.amount) : undefined} />
+            )}
+            {(online || showQuote) && (
+              <p className="text-xs text-slate-600">Paystack adds its processing fee. Review the final total before confirming.</p>
+            )}
+            {(online || showQuote || method === "transfer") && (
+              <div className="sticky bottom-0 z-10 bg-white py-3 pb-[max(12px,env(safe-area-inset-bottom))] md:static md:py-0">
+                <button className={action} disabled={payLoading || isSubmitting}
+                  onClick={method === "transfer" ? handleConfirmTransfer : showQuote && !ngnQuote ? loadNgnQuote : handlePayNow}>
+                  {payLoading || isSubmitting ? "Please wait…" : method === "transfer" ? "I’ve sent the transfer" : online ? `Pay ${amount} + fee now` : ngnQuote
+                    ? `${ngnQuote.resume ? "Continue paying" : "Pay"} ${formatCurrency((ngnQuote.ngn_kobo / 100).toFixed(2))} + fee via Paystack`
+                    : "Get an NGN payment quote"}
+                  <ArrowRight size={18} className="shrink-0" />
+                </button>
+              </div>
+            )}
+          </section>
         </div>
-      </main>
-    </div>
+        <footer className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 p-5 text-xs text-slate-600">
+          <span className="inline-flex items-center gap-1"><LockKeyhole size={13} /> Secure checkout by <strong className="text-emerald-800">SuoOps</strong></span>
+          <a href="https://support.suoops.com" className="underline">Contact support</a>
+        </footer>
+      </div>
+    </main>
   );
 }

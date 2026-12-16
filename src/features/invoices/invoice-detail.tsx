@@ -139,7 +139,7 @@ export function InvoiceDetailPanel({
         <div className="flex-1 min-w-0">
           <h2 className="text-lg sm:text-xl font-bold text-brand-text truncate">
             {invoice.invoice_type === "expense" ? "Expense" : "Invoice"}{" "}
-            {invoice.invoice_id}
+            {invoice.display_number ?? invoice.invoice_id}
           </h2>
           <p className="mt-1 text-xs sm:text-sm text-brand-textMuted">
             Created {formatIsoDate(invoice.created_at ?? null)}
@@ -381,7 +381,10 @@ export function InvoiceDetailPanel({
             {invoice.status !== "paid" && invoice.status !== "cancelled" && (
               <div className="flex flex-wrap gap-3">
                 {/* Mark as Paid - Available for pending and awaiting_confirmation */}
-                {!fixed && (invoice.status === "pending" || invoice.status === "awaiting_confirmation") && (
+                {invoice.online_fee_kobo != null && (
+                  <p className="w-full text-sm text-slate-600">Payment is confirmed automatically. SuoOps deducts {formatInvoiceAmount(invoice.online_fee_kobo / 100, invoiceCurrency)} only when paid. Cancellation is permanent and unavailable during an unresolved checkout.</p>
+                )}
+                {!fixed && invoice.online_fee_kobo == null && (invoice.status === "pending" || invoice.status === "awaiting_confirmation") && (
                   <button
                     type="button"
                     onClick={() => {

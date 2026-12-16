@@ -267,7 +267,7 @@ export function InvoiceListWithDetail() {
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-bold text-brand-text truncate">
-                        {invoice.invoice_id}
+                        {invoice.display_number ?? invoice.invoice_id}
                       </p>
                       <p className="mt-0.5 text-sm font-bold text-brand-primary">
                         {formatInvoiceAmount(Number(invoice.amount) || 0, invoice.currency ?? "NGN")}

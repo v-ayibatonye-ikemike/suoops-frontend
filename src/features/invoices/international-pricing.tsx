@@ -22,10 +22,10 @@ function naira(kobo: number) {
 function Breakdown({ fees, credit }: { fees: Quote; credit?: number }) {
   const rows = [
     [credit === undefined ? "Recommended price" : "Gross payment", naira(fees.gross_kobo)],
-    ["Processor fee", `−${naira(fees.processor_kobo)}`],
+    ...(fees.processor_kobo > 0 ? [["Processor fee", `−${naira(fees.processor_kobo)}`]] : []),
     ["Platform fee", `−${naira(fees.platform_kobo)}`],
     ...(credit === undefined ? [] : [["Already covered", `+${naira(credit)}`]]),
-    [credit === undefined ? "You keep after all fees" : "Remaining payout", naira(fees.net_kobo)],
+    [credit === undefined ? "You keep after the platform fee" : "Remaining payout", naira(fees.net_kobo)],
   ];
   return (
     <dl className="space-y-1 text-sm tabular-nums">
@@ -65,7 +65,6 @@ export function InternationalCalculator({ lines, onApply, busy }: {
   busy: boolean;
 }) {
   const [target, setTarget] = useState("");
-  const [amex, setAmex] = useState(false);
   const [result, setResult] = useState<{ quote: Quote; lines: LineDraft[] } | null>(null);
   const [state, setState] = useState<"idle" | "loading" | "error">("idle");
   const request = useRef(0);
@@ -86,12 +85,12 @@ export function InternationalCalculator({ lines, onApply, busy }: {
     setState("loading");
     try {
       const { data } = await apiClient.get<Quote>("/invoices/international-quote", {
-        params: { target_kobo: kobo, amex },
+        params: { target_kobo: kobo },
       });
       if (id !== request.current) return;
       const { gross_kobo: gross, processor_kobo: processor, platform_kobo: platform, net_kobo: net } = data;
       if (![gross, processor, platform, net].every(n => Number.isSafeInteger(n) && n >= 0)
-        || net < kobo || gross - processor - platform !== net
+        || processor !== 0 || net < kobo || gross - platform !== net
         || Math.round((gross / 100) * 100) !== gross) {
         throw new Error("Invalid quote");
       }
@@ -106,7 +105,7 @@ export function InternationalCalculator({ lines, onApply, busy }: {
     <details className="rounded-lg border border-brand-border p-3 text-sm text-brand-text">
       <summary className="cursor-pointer font-semibold">International card calculator (NGN)</summary>
       <div className="mt-3 space-y-3">
-        <p>Enter what you want to keep after all fees, including any prepaid wallet fee. That fee is credited at settlement, so your bank payout may be higher.</p>
+        <p>Enter what you want to keep after the platform fee. Any prepaid wallet fee is credited at settlement. Paystack adds its processing fee to the customer’s total at checkout, so don’t include it here.</p>
         <label className="block">Target after fees (₦)
           <input inputMode="decimal" value={target}
             className="mt-1 block w-full rounded-lg border border-brand-border px-3 py-2"
@@ -116,10 +115,6 @@ export function InternationalCalculator({ lines, onApply, busy }: {
             }} />
         </label>
         {target && !kobo && <p role="alert">Enter a positive naira amount with up to two decimal places.</p>}
-        <label className="flex items-center gap-2">
-          <input type="checkbox" checked={amex} onChange={e => { invalidate(); setAmex(e.target.checked); }} />
-          American Express (Amex)
-        </label>
         <button type="button" className="font-semibold text-brand-jadeText underline disabled:opacity-50"
           disabled={!kobo || busy || state === "loading"} onClick={calculate}>
           {state === "loading" ? "Calculating…" : "Calculate price"}
@@ -127,7 +122,7 @@ export function InternationalCalculator({ lines, onApply, busy }: {
         {state === "error" && <p role="alert">Could not get a valid quote. Please try again.</p>}
         {quote && <>
           <Breakdown fees={quote} />
-          <p>This estimate depends on the card used. Applying it changes the invoice price for every payment method, including domestic payments.</p>
+          <p>Applying this price changes the invoice for every payment method, including domestic payments.</p>
           {eligible ? (
             <button type="button" disabled={busy} className="rounded-lg bg-brand-primary px-3 py-2 font-semibold text-white"
               onClick={() => { onApply(quote.gross_kobo / 100); invalidate(); }}>

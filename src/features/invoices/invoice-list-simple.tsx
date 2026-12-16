@@ -40,6 +40,7 @@ export function InvoiceList() {
       filtered = filtered.filter(
         (inv) =>
           inv.invoice_id.toLowerCase().includes(query) ||
+          inv.display_number?.toLowerCase().includes(query) ||
           (inv.currency === "USDT" ? usdtDecimal(Number(inv.amount)) : inv.amount.toString()).includes(query)
       );
     }
@@ -148,7 +149,7 @@ export function InvoiceList() {
                     <div className="flex-1">
                       <div className="flex items-center gap-2">
                         <strong className="text-sm font-bold text-brand-text">
-                          {invoice.invoice_id}
+                          {invoice.display_number ?? invoice.invoice_id}
                         </strong>
                         <span
                           className={`rounded-full px-2 py-0.5 text-xs font-semibold uppercase tracking-wide ${badgeToneClass(
