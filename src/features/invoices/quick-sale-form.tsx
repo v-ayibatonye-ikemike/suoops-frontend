@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { parseFeatureGateError, type FeatureGateParsed } from "@/lib/feature-gate";
 import { useInvoiceQuota } from "./use-invoice-quota";
 import { useCreateQuickSale } from "./use-quick-sale";
-import { PlanSelectionModal } from "../settings/plan-selection-modal";
 import { InvoiceLineItems, type LineDraft } from "./invoice-line-items";
 import type { Invoice } from "./use-invoices";
 import { manualInvoiceFee } from "@/constants/pricing";
@@ -40,10 +39,7 @@ export function QuickSaleForm() {
 
   const [error, setError] = useState<string | null>(null);
   const [savedSale, setSavedSale] = useState<Invoice | null>(null);
-  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [quotaError, setQuotaError] = useState<string | null>(null);
-  const [currentPlan, setCurrentPlan] = useState<string>("FREE");
-  const [upgradeUrl, setUpgradeUrl] = useState<string | null>(null);
 
   const mutation = useCreateQuickSale();
   // Same synchronous double-submit guard used by the full invoice form — a
@@ -114,19 +110,7 @@ export function QuickSaleForm() {
       const gate = enrichedGate || parseFeatureGateError(submitError);
 
       if (gate?.type === "invoice_limit") {
-        const composed = [
-          gate.message,
-          gate.currentCount != null && gate.limit != null
-            ? `You have used ${gate.currentCount} of ${gate.limit}.`
-            : null,
-          "Top up your wallet to keep creating manual invoices.",
-        ]
-          .filter(Boolean)
-          .join(" ");
-        setQuotaError(composed);
-        setCurrentPlan(gate.currentPlan || currentPlan);
-        setUpgradeUrl(gate.upgradeUrl || "/dashboard/billing/purchase");
-        setShowUpgradeModal(true);
+        setQuotaError("Top up your wallet to cover the fee for this sale.");
         return;
       }
 
@@ -304,24 +288,9 @@ export function QuickSaleForm() {
         <div className="rounded-lg border border-amber-200 bg-amber-50 p-4">
           <p className="text-sm font-semibold text-amber-900">Top up your invoice wallet</p>
           <p className="mt-1 whitespace-pre-line text-sm text-amber-800">{quotaError}</p>
-          <div className="mt-3 flex flex-col flex-wrap gap-3 sm:flex-row">
-            <Button
-              type="button"
-              onClick={() => setShowUpgradeModal(true)}
-              variant="secondary"
-              className="w-full sm:w-auto"
-            >
-              Top-up options
-            </Button>
-            {upgradeUrl && (
-              <a
-                href={upgradeUrl}
-                className="inline-flex w-full items-center justify-center rounded-lg bg-amber-600 px-4 py-2 text-sm font-semibold text-white shadow transition hover:bg-amber-700 sm:w-auto"
-              >
-                Top up wallet
-              </a>
-            )}
-          </div>
+          <Link href="/dashboard/billing/purchase" className="mt-3 inline-block font-semibold underline">
+            Top up wallet
+          </Link>
         </div>
       )}
 
@@ -336,11 +305,6 @@ export function QuickSaleForm() {
         </div>
       )}
 
-      <PlanSelectionModal
-        isOpen={showUpgradeModal}
-        onClose={() => setShowUpgradeModal(false)}
-        currentPlan={currentPlan}
-      />
     </form>
   );
 }

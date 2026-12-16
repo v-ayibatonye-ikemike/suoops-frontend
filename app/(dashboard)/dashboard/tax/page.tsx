@@ -2,18 +2,18 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useIsMutating, useMutation, useQuery } from "@tanstack/react-query";
 import { ChevronRight, Download, ReceiptText } from "lucide-react";
 import { apiClient } from "@/api/client";
-import { useTaxCompliance } from "@/features/tax/use-tax";
+import { useIdentity } from "@/features/tax/identity";
+import { IdentityPanel } from "./identity-panel";
 import { useCurrency } from "@/hooks/use-currency";
 import { defaultPeriod, Periods, reportParams } from "./periods";
-import { Breakdown, Expenses, type Report } from "./report-details";
+import { Breakdown, Expenses, incomeFor, type Report } from "./report-details";
 import { action, CacRow, heading, panel, primary, Retry, useRegistration } from "./tax-ui";
 
 function Readiness() {
   const profile = useRegistration();
-  const compliance = useTaxCompliance();
   const reg = profile.data;
   return (
     <section className={panel}>
@@ -31,10 +31,6 @@ function Readiness() {
       <Link className="flex items-center justify-between p-4 font-semibold text-brand-teal" href="/dashboard/tax/profile">
         Tax profile <ChevronRight aria-hidden size={20} />
       </Link>
-      {compliance.isPending ? <p className="p-4" role="status">Checking business size…</p> :
-        compliance.isError || !compliance.data?.business_size ?
-          <Retry message="Could not load business size." label="Retry business size" retry={compliance.refetch} busy={compliance.isFetching} /> :
-          <div className="p-4">Business size · <strong className="capitalize">{compliance.data.business_size}</strong></div>}
     </section>
   );
 }
@@ -71,34 +67,48 @@ function Actions({ report }: { report?: Report }) {
 export default function TaxPage() {
   const { formatWhole } = useCurrency();
   const [period, setPeriod] = useState(defaultPeriod);
+  const identity = useIdentity(period.year);
+  const saving = useIsMutating({ mutationKey: ["saveTaxIdentity", period.year] }) > 0;
   const params = reportParams(period);
   const query = useQuery({
     queryKey: ["taxReport", params],
-    queryFn: async () => (await apiClient.post<Report>("/tax/reports/generate", null, { params })).data,
+    queryFn: async () => {
+      const { data } = await apiClient.post<Report>("/tax/reports/generate", null, { params });
+      if (data.year != null && data.year !== params.year) throw new Error("Incorrect report year");
+      return data;
+    },
+    staleTime: 0,
     refetchOnWindowFocus: false,
   });
-  const report = query.isSuccess && !query.isFetching ? query.data : undefined;
+  const report = query.isSuccess && !query.isFetching && !saving ? query.data : undefined;
+  const income = report && incomeFor(report, identity.isSuccess && !identity.isFetching ? identity.data : undefined, formatWhole);
   return (
     <div className="mx-auto max-w-5xl space-y-4 px-4 py-6 text-sm text-brand-text [overflow-wrap:anywhere] sm:px-6">
       <h1 className="text-2xl font-bold">Tax</h1>
       <section className="rounded-2xl bg-brand-evergreen p-5 text-white sm:p-7" aria-live="polite">
-        <h2 className="font-semibold text-brand-citrus">Estimated personal income tax (PIT)</h2>
-        {query.isFetching || query.isPending ? <p role="status" className="py-5">Calculating your estimate…</p> :
-          !report ? <div className="mt-3"><Retry message="Could not load this tax report." label="Retry tax report"
+        <h2 className="font-semibold text-brand-citrus">{identity.isFetching ? "Income tax" : income?.label ?? "Income tax"}</h2>
+        {saving || query.isFetching || query.isPending || identity.isFetching ? <p role="status" className="py-5">Calculating your estimate…</p> :
+          !report || !income ? <div className="mt-3"><Retry message="Could not load this tax report." label="Retry tax report"
             busy={query.isFetching} retry={query.refetch} /></div> : <>
-            <p className="mt-2 text-3xl font-bold tabular-nums sm:text-4xl">
-              {report.pit_amount == null ? "Unavailable" : formatWhole(report.pit_amount)}
-            </p>
+            {Object.entries(income.estimates).map(([label, value]) => <p key={label} className="mt-2 text-3xl font-bold tabular-nums">
+              {report.cit_mode === "scenarios" && report.regime === "CIT" && <span className="block text-base">{label}</span>}
+              {value}
+            </p>)}
+            {income.notice && <p className="mt-3">{income.notice}</p>}
+            {!income.exportable && <button className="min-h-11 underline" onClick={() => { identity.refetch(); query.refetch(); }}>Regenerate report</button>}
             <p className="mt-2 font-medium">{report.period_label} · {period.basis === "paid" ? "Paid invoices" : "All invoices"}</p>
-            <p className="mt-3 text-brand-mint">Based on recorded income and expenses. This is an estimate, not a tax bill or a filed return.</p>
+            <p className="mt-3 text-brand-mint">Based on recorded income and expenses. Outside sales entered for business size are not added to profit. This is an estimate, not a tax bill or a filed return.</p>
           </>}
       </section>
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Periods value={period} onChange={setPeriod} />
-        <Actions key={JSON.stringify(params)} report={report} />
-        <div className="lg:col-start-2 lg:row-start-2"><Readiness /></div>
-        {report && <div className="min-w-0 space-y-4 lg:col-start-1 lg:row-start-2">
-          <Breakdown report={report} money={formatWhole} />
+        <Actions key={JSON.stringify([params, query.dataUpdatedAt, income?.exportable])} report={income?.exportable ? report : undefined} />
+        <div className="space-y-4 lg:col-start-2 lg:row-start-2">
+          <IdentityPanel query={identity} year={period.year} />
+          <Readiness />
+        </div>
+        {report && income && <div className="min-w-0 space-y-4 lg:col-start-1 lg:row-start-2">
+          <Breakdown report={report} money={formatWhole} income={income} />
           <Expenses report={report} money={formatWhole} />
         </div>}
       </div>

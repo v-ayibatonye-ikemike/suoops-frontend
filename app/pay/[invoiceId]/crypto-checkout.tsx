@@ -7,13 +7,14 @@ type Instructions = { asset: Coin; reference: string; address?: string; amount?:
 
 export function CryptoCheckout({ assets, reserved, invoiceId, apiBaseUrl, onReserve, disabled }: {
   assets: string[]; reserved?: string | null; invoiceId: string; apiBaseUrl: string;
-  onReserve: (coin: Coin) => void; disabled: boolean;
+  onReserve: (coin?: Coin) => void; disabled: boolean;
 }) {
   const options = assets.filter(isCoin).filter(coin => !reserved || reserved === coin);
   const [choice, setChoice] = useState<Coin>();
   const [result, setResult] = useState<Instructions>();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [declined, setDeclined] = useState(false);
   const [copyMessage, setCopyMessage] = useState("");
   const pending = useRef(false);
   const coin = choice && options.includes(choice) ? choice : options[0];
@@ -26,11 +27,25 @@ export function CryptoCheckout({ assets, reserved, invoiceId, apiBaseUrl, onRese
     setBusy(true);
     setResult(undefined);
     setFailed(false);
+    setDeclined(false);
     onReserve(asset);
     try {
       const response = await fetch(`${apiBaseUrl}/public/invoices/${encodeURIComponent(invoiceId)}/crypto/${asset}`, {
         method: "POST", cache: "no-store",
       });
+      if (response.status === 422 && !reserved) {
+        const refresh = await fetch(`${apiBaseUrl}/public/invoices/${encodeURIComponent(invoiceId)}`, {
+          cache: "no-store",
+        });
+        if (!refresh.ok) throw new Error("Reservation check failed");
+        const latest = await refresh.json();
+        if (latest.invoice_id === invoiceId && latest.status === "pending" &&
+            latest.usdt_checkout_reserved === false && latest.crypto_reserved_asset === null) {
+          onReserve(undefined);
+          setDeclined(true);
+          return;
+        }
+      }
       if (!response.ok) throw new Error("Checkout unavailable");
       const data = await response.json();
       if (data.asset !== asset || typeof data.reference !== "string" || !data.reference.startsWith(`SUOOPS-${asset}-`)) {
@@ -68,6 +83,7 @@ export function CryptoCheckout({ assets, reserved, invoiceId, apiBaseUrl, onRese
     {!reserved && <p>Continuing locks this invoice to {coins[coin].label}. You won’t be able to switch payment methods.</p>}
     <p>We check the exchange rate again after confirmation. If the deposit falls short, we’ll review it before marking the invoice paid.</p>
     {failed && <p role="alert">Could not verify payment instructions. Do not send funds. Refresh the invoice to check the reservation.</p>}
+    {declined && <p role="alert">This coin is unavailable for this amount. No payment started. Choose another option.</p>}
     {result?.asset === coin && <div role="status" className="space-y-2 break-words">
       {result.address ? <>
         <p>Checkout total: {result.total}</p>

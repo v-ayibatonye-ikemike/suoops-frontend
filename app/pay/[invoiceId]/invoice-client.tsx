@@ -906,7 +906,7 @@ export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl, returning
                 <span className="font-medium text-slate-500">
                   {invoice.business_name || "the seller"}
                 </span>{" "}
-                using Suoops.
+                using SuoOps.
               </p>
               <p className="text-[11px] text-slate-400">
                 {method === "transfer" && "Check the account name before sending a direct bank transfer."}

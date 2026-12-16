@@ -5,7 +5,7 @@ export function invalidateSalesQueries(client: QueryClient) {
     "invoices", "invoice-quota", "currentUser", "cash-position", "activationState",
     "customer-insights", "inventory", "commerce-copilot-briefing",
     "inventory-advice", "purchase-orders", "expenses", "expenseStats",
-    "analytics", "taxReport", "taxExpenses", "vatSummary", "business-snapshot",
+    "analytics", "taxReport", "taxIdentity", "taxExpenses", "vatSummary", "business-snapshot",
     "topCustomers", "storefrontInsights", "conversionFunnel",
   ]) {
     void client.invalidateQueries({ queryKey: [key] });

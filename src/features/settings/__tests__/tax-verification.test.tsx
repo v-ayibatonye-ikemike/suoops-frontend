@@ -6,7 +6,7 @@ import TaxProfilePage from "../../../../app/(dashboard)/dashboard/tax/profile/pa
 import TaxPage from "../../../../app/(dashboard)/dashboard/tax/page";
 import { apiClient } from "@/api/client";
 
-vi.mock("@/api/client", () => ({ apiClient: { get: vi.fn(), post: vi.fn() } }));
+vi.mock("@/api/client", () => ({ apiClient: { get: vi.fn(), post: vi.fn(), put: vi.fn() } }));
 vi.mock("@/hooks/use-currency", () => ({ useCurrency: () => ({ formatWhole: (n: number) => `₦${n}` }) }));
 
 const registration = {
@@ -14,9 +14,16 @@ const registration = {
   withholding_vat_applies: false, cac_verified: true, cac_registered_name: "Market Ltd", rc_number: "RC123",
 };
 const report = {
-  id: 42, period_label: "November", pit_amount: 120, is_cit_eligible: false, cit_amount: 567,
+  regime: "PIT", cit_mode: "review", pit_band_info: "Legacy band",
+  id: 42, period_type: "month", period_label: "November", pit_amount: null, is_cit_eligible: false, cit_amount: 567,
   start_date: "2026-11-01", end_date: "2026-11-30", total_expenses: 15,
 };
+const identity = {
+  regime: "PIT", cit_mode: "review", source: "declared", entity: "individual", size: "micro",
+  turnover: "1100", recorded_turnover: "1000", external_turnover: "100", fixed_assets: null,
+  professional_services: null, declared_turnover: "2000", alerts: ["Check your annual total"],
+};
+let profile = { ...identity };
 
 function setup(page = <TaxProfilePage />) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
@@ -26,7 +33,9 @@ function setup(page = <TaxProfilePage />) {
 
 beforeEach(() => {
   vi.resetAllMocks();
-  vi.mocked(apiClient.get).mockImplementation(async url => {
+  profile = { ...identity };
+  vi.mocked(apiClient.get).mockImplementation(async (url, config) => {
+    if (url === "/tax/identity") return { data: { ...profile, year: (config?.params as { year: number }).year } };
     if (url === "/tax/profile") return { data: { registration } };
     if (url === "/tax/compliance") return { data: { business_size: "small", compliance_score: 100 } };
     if (url === "/expenses/") return { data: [] };
@@ -42,7 +51,7 @@ describe("Shared tax profile", () => {
     setup();
     expect(await screen.findByText(/Market Ltd · RC123/)).toBeVisible();
     expect(screen.getByRole("link", { name: /verification in Settings/ })).toHaveAttribute("href", "/dashboard/settings#verification");
-    expect(apiClient.get).toHaveBeenCalledTimes(1);
+    expect(apiClient.get).toHaveBeenCalledTimes(2);
     expect(apiClient.post).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: /Save/ })).toBeDisabled();
   });
@@ -86,11 +95,86 @@ describe("Shared tax profile", () => {
 });
 
 describe("Tax overview", () => {
+  it("refreshes the report after changing a declared entity and removes the old download", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    vi.spyOn(window, "open").mockReturnValue(null);
+    const user = setup(<TaxPage />);
+    await screen.findByText(/Select the annual report/);
+    await user.click(screen.getByText("Download report"));
+    await screen.findByText(/Open PDF/);
+    await user.click(screen.getByText("Edit income tax profile"));
+    await user.selectOptions(screen.getByLabelText("Entity type"), "ltd");
+    vi.mocked(apiClient.put).mockImplementationOnce(async () => {
+      profile = { ...profile, entity: "ltd", regime: "CIT", cit_mode: "standard" };
+      vi.mocked(apiClient.post).mockResolvedValue({ data: {
+        ...report, regime: "CIT", cit_mode: "standard", is_cit_eligible: true, cit_amount: null,
+      } });
+      return { data: profile };
+    });
+    await user.click(screen.getByRole("button", { name: /Save \d+ profile/ }));
+    expect(await screen.findByText(/Estimated company income tax/)).toBeVisible();
+    expect(screen.getAllByText("Unavailable").length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Legacy band|₦120|Open PDF/)).toBeNull();
+    expect(apiClient.put).toHaveBeenCalledWith("/tax/identity", expect.objectContaining({
+      entity: "ltd", professional_services: null,
+    }), expect.anything());
+  });
+
+  it("edits a prior year's verified profile without sending entity or derived figures", async () => {
+    profile = { ...identity, source: "verified", entity: "ltd", regime: "CIT", cit_mode: "scenarios" };
+    const user = setup();
+    const year = new Date().getFullYear() - 1;
+    await user.selectOptions(screen.getByLabelText("Income tax year"), String(year));
+    expect(await screen.findByText("Check your annual total")).toBeVisible();
+    expect(screen.getByText("₦1,000")).toBeVisible();
+    expect(screen.getByText("₦2,000")).toBeVisible();
+    await user.click(screen.getByText("Edit income tax profile"));
+    expect(screen.getByLabelText("Entity type")).toBeDisabled();
+    await user.type(screen.getByLabelText("Outside sales"), ".75");
+    await user.clear(screen.getByLabelText(/Total annual sales/));
+    await user.selectOptions(screen.getByLabelText(/Provide professional/), "no");
+    vi.mocked(apiClient.put).mockRejectedValueOnce(new Error("Offline")).mockImplementationOnce(async () => {
+      profile.alerts = ["Updated annual total"];
+      return { data: profile };
+    });
+    await user.click(screen.getByText(`Save ${year} profile`));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/Could not save/);
+    await user.click(screen.getByText(`Save ${year} profile`));
+    expect(apiClient.put).toHaveBeenCalledWith("/tax/identity", {
+      external_turnover: "100.75", declared_turnover: null, fixed_assets: null, professional_services: false,
+    }, { params: { year } });
+    expect(await screen.findByText("Updated annual total")).toBeVisible();
+  });
+
+  it.each(["standard", "scenarios"])("shows only company estimates for %s", async cit_mode => {
+    profile = { ...identity, regime: "CIT", entity: "ltd", cit_mode };
+    vi.mocked(apiClient.post).mockResolvedValue({ data: { ...report, regime: "CIT", cit_mode, is_cit_eligible: true } });
+    setup(<TaxPage />);
+    await screen.findByText(/not a tax bill/);
+    expect(screen.getAllByText(/₦567/)).toHaveLength(2);
+    expect(screen.queryByText(/PIT|Legacy band|₦120/)).toBeNull();
+    if (cit_mode === "scenarios") {
+      expect(screen.getAllByText("0% scenario")).toHaveLength(2);
+      expect(screen.getAllByText("30% scenario")).toHaveLength(2);
+      expect(screen.getAllByText(/Review required/)).toHaveLength(2);
+    } else expect(screen.queryByText("0% scenario")).toBeNull();
+  });
+
+  it.each(["review", "CIT", undefined])("does not fall back to PIT or export unmatched regime %s", async regime => {
+    vi.mocked(apiClient.post).mockResolvedValue({ data: { ...report, regime } });
+    setup(<TaxPage />);
+    await screen.findByText(/not a tax bill/);
+    expect(screen.queryByText(/Legacy band|₦120|₦567|Estimated PIT/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Download report" })).toBeDisabled();
+  });
+
   it("distinguishes readiness from compliance and respects report eligibility and dates", async () => {
     setup(<TaxPage />);
     expect(await screen.findByText(/not a tax bill/)).toBeVisible();
     expect(screen.getByText(/do not confirm tax compliance/)).toBeVisible();
     expect(screen.queryByText(/100%|₦567/)).toBeNull();
+    expect(screen.queryByText("Legacy band")).toBeNull();
+    expect(screen.getByText(/Select the annual report/)).toBeVisible();
     expect(screen.getByRole("link", { name: "Tax profile" })).toHaveAttribute("href", "/dashboard/tax/profile");
     expect(screen.getByRole("link", { name: "Manage expenses" })).toHaveAttribute("href", "/dashboard/expenses");
     expect(await screen.findByText(/No expenses recorded/)).toBeVisible();
@@ -124,5 +208,9 @@ describe("Tax overview", () => {
     expect(await screen.findByRole("link", { name: /Open PDF/ })).toHaveAttribute("href", "https://example.com/tax.pdf");
     expect(confirm).toHaveBeenCalledTimes(2);
     expect(open).toHaveBeenCalledOnce();
+    const year = Number((screen.getByLabelText("Tax report year") as HTMLSelectElement).value) - 1;
+    await user.selectOptions(screen.getByLabelText("Tax report year"), String(year));
+    expect(apiClient.get).toHaveBeenCalledWith("/tax/identity", { params: { year } });
+    expect(screen.queryByRole("link", { name: /Open PDF/ })).toBeNull();
   });
 });

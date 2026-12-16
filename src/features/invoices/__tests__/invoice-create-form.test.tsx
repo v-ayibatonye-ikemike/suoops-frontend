@@ -23,9 +23,10 @@ vi.mock("@/api/client", () => ({ apiClient: { get: vi.fn() } }));
 vi.mock("../use-create-invoice", () => ({
   useCreateInvoice: () => ({ mutateAsync, isPending: false }),
 }));
+const wallet = vi.hoisted(() => ({ balance: undefined as number | undefined }));
 vi.mock("../use-invoice-quota", () => ({
   useInvoiceQuota: () => ({
-    data: { can_create: true, invoice_balance: 46, current_plan: "FREE" },
+    data: { can_create: true, invoice_balance: 46, current_plan: "FREE", wallet_balance_kobo: wallet.balance },
     isLoading: false,
   }),
 }));
@@ -296,6 +297,26 @@ describe("Invoice creation line consistency", () => {
     setup();
     expect(screen.queryByText(/invoices? remaining/i)).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Create invoice" })).toBeEnabled();
+  });
+
+  it.each([24999, 25000])("checks the specific fee against %i kobo", balance => {
+    wallet.balance = balance;
+    try {
+      setup();
+      line(0, "Service", "50000");
+      expect(Boolean(screen.queryByText("Top up to cover the invoice fee."))).toBe(balance < 25000);
+      expect(screen.queryByText(/View Plans|46 invoices/i)).toBeNull();
+    } finally {
+      wallet.balance = undefined;
+    }
+  });
+
+  it.each([["5000", "100.00"], ["50000", "250.00"], ["500000", "500.00"],
+    ["5000000", "1,000.00"], ["10000000", "2,000.00"]])("shows the manual fee before saving %s", (price, expected) => {
+    setup();
+    line(0, "Service", price);
+    expect(screen.getByText(`Wallet fee: ₦${expected}`)).toBeVisible();
+    expect(mutateAsync).not.toHaveBeenCalled();
   });
 
   it("shows where the invoice will go before saving", () => {
