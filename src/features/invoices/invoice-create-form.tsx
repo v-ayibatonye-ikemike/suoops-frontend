@@ -9,7 +9,7 @@ import {
 } from "./use-create-invoice";
 import { useInvoiceQuota } from "./use-invoice-quota";
 import { parseFeatureGateError } from "@/lib/feature-gate";
-import { PlanSelectionModal } from "../settings/plan-selection-modal";
+import { manualInvoiceFee } from "@/constants/pricing";
 import { InvoiceDescriptionHelper } from "./invoice-description-helper";
 import type { InterpretedInvoice } from "./invoice-interpretation";
 
@@ -60,9 +60,7 @@ export function InvoiceCreateForm({
   const [lastInvoice, setLastInvoice] = useState<Invoice | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showBankDetailsError, setShowBankDetailsError] = useState(false);
-  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [quotaError, setQuotaError] = useState<string | null>(null);
-  const [currentPlan, setCurrentPlan] = useState<string>("FREE");
   const [upgradeUrl, setUpgradeUrl] = useState<string | null>(null);
 
   const mutation = useCreateInvoice();
@@ -123,9 +121,21 @@ export function InvoiceCreateForm({
     setShowBankDetailsError(false);
   }
 
+  const previewKobo = lines.reduce((sum, item) => {
+    const price = Math.round(item.unit_price * 100);
+    if (price <= 0 || price / 100 !== item.unit_price || !Number.isSafeInteger(item.quantity) || item.quantity <= 0) {
+      return NaN;
+    }
+    return sum + price * item.quantity;
+  }, 0);
+  const fee = Number.isSafeInteger(previewKobo) && previewKobo > 0 ? manualInvoiceFee(previewKobo / 100) : null;
+  const needsTopUp = quota?.can_create === false || (fee !== null && quota?.wallet_balance_kobo != null
+    && quota.wallet_balance_kobo < Math.round(fee * 100));
+
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submittingRef.current) return; // a submit is already in flight
+    if (submittingRef.current || needsTopUp || quotaLoading) return;
+    setQuotaError(null);
     setError(null);
     setShowBankDetailsError(false);
     setLastPdfUrl(null);
@@ -206,19 +216,8 @@ export function InvoiceCreateForm({
       setShowBankDetailsError(false);
       
       if (gate?.type === "invoice_limit") {
-        const composed = [
-          gate.message,
-          gate.currentCount != null && gate.limit != null
-            ? `You have used ${gate.currentCount} of ${gate.limit}.`
-            : null,
-          "Top up your wallet to keep creating manual invoices.",
-        ]
-          .filter(Boolean)
-          .join(" ");
-        setQuotaError(composed);
-        setCurrentPlan(gate.currentPlan || currentPlan);
+        setQuotaError("Top up your wallet to cover the invoice fee.");
         setUpgradeUrl(gate.upgradeUrl || "/dashboard/billing/purchase");
-        setShowUpgradeModal(true);
         return;
       }
 
@@ -347,20 +346,25 @@ export function InvoiceCreateForm({
         {customerPhone.trim() && <p>WhatsApp: {customerPhone.trim()}</p>}
         {customerEmail.trim() && <p>Email: {customerEmail.trim()}</p>}
         {!customerPhone.trim() && !customerEmail.trim() && <p>You can share the payment link after saving.</p>}
+        {fee !== null && <div className="space-y-1 border-t border-brand-border pt-2 tabular-nums">
+          <p>Invoice total: ₦{(previewKobo / 100).toLocaleString("en-NG", { minimumFractionDigits: 2 })}</p>
+          <p>Wallet fee: ₦{fee.toLocaleString("en-NG", { minimumFractionDigits: 2 })}</p>
+          <p>Charged to your wallet when you create this invoice, even if you share it later.</p>
+        </div>}
       </section>
       <Button
         type="submit"
         disabled={
           mutation.isPending ||
           quotaLoading ||
-          (quota && !quota.can_create)
+          needsTopUp
         }
         className="h-auto min-h-11 w-full whitespace-normal"
       >
         {mutation.isPending
           ? "Creating..."
-          : quota && !quota.can_create
-          ? "Limit Reached"
+          : needsTopUp
+          ? "Insufficient wallet balance"
           : customerPhone.trim() || customerEmail.trim()
           ? "Create invoice & send for payment"
           : "Create invoice"}
@@ -391,18 +395,10 @@ export function InvoiceCreateForm({
       <InvoiceFormMessages
         invoiceType="revenue"
         error={error}
-        quotaErrorMessage={quotaError}
+        quotaErrorMessage={needsTopUp ? "Top up to cover the invoice fee." : quotaError}
         lastPdfUrl={lastPdfUrl}
         lastInvoice={lastInvoice}
-        upgradeUrl={upgradeUrl}
-        onShowUpgradeModal={() => setShowUpgradeModal(true)}
-      />
-
-      {/* Upgrade Modal */}
-      <PlanSelectionModal
-        isOpen={showUpgradeModal}
-        onClose={() => setShowUpgradeModal(false)}
-        currentPlan={currentPlan}
+        upgradeUrl={upgradeUrl ?? "/dashboard/billing/purchase"}
       />
     </form>
   );

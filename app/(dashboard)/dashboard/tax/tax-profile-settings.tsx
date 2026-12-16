@@ -3,18 +3,29 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { useIdentity } from "@/features/tax/identity";
+import { IdentityPanel } from "./identity-panel";
 import { useUpdateTaxProfile } from "@/features/tax/use-update-tax-profile";
 import { action, CacRow, field, heading, panel, primary, Retry, useRegistration, type Registration } from "./tax-ui";
 
 export default function TaxProfileSettings() {
   const profile = useRegistration();
+  const current = new Date().getFullYear();
+  const [year, setYear] = useState(current);
+  const identity = useIdentity(year);
   return (
     <div className="mx-auto max-w-2xl space-y-4 px-4 py-5 text-sm text-brand-text [overflow-wrap:anywhere]">
       <Link className={action} href="/dashboard/tax"><ArrowLeft size={18} aria-hidden />Back to Tax</Link>
       <header className="rounded-2xl bg-brand-evergreen p-6 text-white">
         <h1 className="text-2xl font-bold">Tax profile</h1>
-        <p className="mt-2 text-brand-mint">Review your registration and choose how VAT applies to invoices.</p>
+        <p className="mt-2 text-brand-mint">Review annual income tax details, registration and VAT rules.</p>
       </header>
+      <label className="block">Income tax year
+        <select className={field} value={year} onChange={event => setYear(Number(event.target.value))}>
+          {Array.from({ length: 12 }, (_, i) => <option key={i}>{current + 1 - i}</option>)}
+        </select>
+      </label>
+      <IdentityPanel query={identity} year={year} />
       {profile.isPending ? <p role="status">Loading tax profile…</p> : !profile.data ? (
         <Retry message="Could not load your tax profile. Your registration status is not confirmed."
           label="Retry tax profile" retry={profile.refetch} busy={profile.isFetching} />

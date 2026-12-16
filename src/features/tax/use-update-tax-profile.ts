@@ -32,6 +32,7 @@ export function useUpdateTaxProfile() {
     onSuccess: () => {
       // Invalidate related cached tax data for fresh re-fetch
       qc.invalidateQueries({ queryKey: ["taxReport"] });
+      qc.invalidateQueries({ queryKey: ["taxIdentity"] });
       qc.invalidateQueries({ queryKey: ["business-snapshot"] });
       qc.invalidateQueries({ queryKey: TAX_QUERY_KEYS.compliance });
       qc.invalidateQueries({ queryKey: TAX_QUERY_KEYS.smallBusiness });

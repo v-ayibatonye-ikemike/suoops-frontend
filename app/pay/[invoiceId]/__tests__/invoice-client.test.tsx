@@ -7,6 +7,28 @@ const invoice = { invoice_id: "INV-1", status: "paid", amount: "1000", business_
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status });
 
 describe("Payment return recovery", () => {
+  it.each([
+    ["pending", null, 200, true],
+    ["pending", "BTC", 200, false],
+    ["pending", null, 503, false],
+    ["paid", null, 200, false],
+    ["pending", undefined, 200, false],
+  ] as const)("rechecks rejected checkout: %s, %s, %s", async (status, asset, code, unlocked) => {
+    window.history.replaceState({}, "", "/pay/INV-1");
+    const initial = { ...invoice, status: "pending", currency: "NGN", online_payments_enabled: true,
+      crypto_assets: ["BTC"], usdt_checkout_reserved: false };
+    const request = vi.fn().mockResolvedValueOnce(json({}, 422))
+      .mockResolvedValueOnce(json({ ...initial, status, crypto_reserved_asset: asset }, code));
+    vi.stubGlobal("fetch", request);
+    render(<InvoiceClient initialInvoice={initial} invoiceId="INV-1" apiBaseUrl="http://api.test" />);
+    fireEvent.click(screen.getByRole("radio", { name: "Cryptocurrency" }));
+    await act(async () => fireEvent.click(screen.getByText("Continue with BTC")));
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(request).toHaveBeenLastCalledWith("http://api.test/public/invoices/INV-1", { cache: "no-store" });
+    expect(Boolean(screen.queryByRole("radio", { name: "Cryptocurrency" }))).toBe(unlocked);
+    expect(Boolean(screen.queryByText(/No payment started/))).toBe(unlocked);
+  });
+
   it.each([200, 503])("blocks repeat payments on an unresolved return (%s)", async status => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(json({ status: "pending" }, status)));

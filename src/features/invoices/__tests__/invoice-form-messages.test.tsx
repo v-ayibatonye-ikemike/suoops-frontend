@@ -19,7 +19,7 @@ describe("Invoice delivery feedback", () => {
     ["not_requested", /WhatsApp: not sent because no contact was provided/],
   ] as const)("shows the %s WhatsApp outcome even without a PDF", (status, message) => {
     render(<InvoiceFormMessages invoiceType="revenue" error={null}
-      quotaErrorMessage={null} lastPdfUrl={null} upgradeUrl={null} onShowUpgradeModal={vi.fn()}
+      quotaErrorMessage={null} lastPdfUrl={null} upgradeUrl={null}
       lastInvoice={{ ...invoice, delivery_status: { whatsapp: status, email: "not_requested" } }} />);
     expect(screen.getByText(message)).toBeVisible();
     expect(screen.getByRole("link", { name: /Open saved invoice/ })).toHaveAttribute(
@@ -29,14 +29,14 @@ describe("Invoice delivery feedback", () => {
 
   it("does not invent a delivery success for older API responses", () => {
     render(<InvoiceFormMessages invoiceType="revenue" error={null}
-      quotaErrorMessage={null} lastPdfUrl={null} upgradeUrl={null} onShowUpgradeModal={vi.fn()}
+      quotaErrorMessage={null} lastPdfUrl={null} upgradeUrl={null}
       lastInvoice={invoice} />);
     expect(screen.getByText(/WhatsApp: sending status is unavailable/)).toBeVisible();
   });
 
   it("checks live delivery after saving a queued invoice", () => {
     render(<InvoiceFormMessages invoiceType="revenue" error={null}
-      quotaErrorMessage={null} lastPdfUrl={null} upgradeUrl={null} onShowUpgradeModal={vi.fn()}
+      quotaErrorMessage={null} lastPdfUrl={null} upgradeUrl={null}
       lastInvoice={{ ...invoice, delivery_status: { whatsapp: "queued" } }} />);
     expect(screen.getByText("Live WhatsApp delivery for INV-DELIVERY")).toBeVisible();
     expect(screen.queryByText(/WhatsApp: accepted for sending/)).not.toBeInTheDocument();

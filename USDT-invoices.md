@@ -1,5 +1,9 @@
 # Naira checkout and legacy USDT invoices
 
+For NGN checkout, check the protected total including delivery and fees before offering crypto: whole naira from ₦500 through ₦10,000,000. Recheck coin minimums with the fresh sell rate before reserving. Do not round a bill to make it eligible or clear existing reservations. Fixed USDT invoices retain their own rules.
+
+The manual invoice preview shows the wallet debit separately from the customer invoice amount. Wallet fees apply when saving, not when the customer pays.
+
 Checkout presents one selected method at a time. Local and international cards use the same NGN checkout action. Direct transfers require complete bank details; never show them on online-only or crypto-reserved invoices. A pending provider return or failed status refresh pauses payment actions. Buyers should check status or contact support, not pay twice. Cancelled invoices are not payable.
 
 Public payment pages use generic link previews, no-referrer and noindex metadata. Direct visits to payment, verification and dashboard invoice routes skip marketing tags. Keep invoice IDs and amounts out of advertising and preview content.

@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/api/client";
 
 export interface InvoiceQuota {
+  wallet_balance_kobo?: number | null;
   invoice_balance: number;
   current_plan: string;
   can_create: boolean;

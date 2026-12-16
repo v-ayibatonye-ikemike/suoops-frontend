@@ -27,7 +27,7 @@ describe("merchant acquisition", () => {
     for (const link of screen.getAllByRole("link", { name: /create free account/i })) {
       expect(link).toHaveAttribute("href", "/register?utm_source=instagram&ref=SIMCARD");
     }
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Sell, get paid");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Run your business like a professional");
     expect(screen.getByText(/Illustrative example/)).toBeVisible();
     for (const link of screen.getAllByRole("link", { name: "Browse shops" })) {
       expect(link).toHaveAttribute("href", "/stores");

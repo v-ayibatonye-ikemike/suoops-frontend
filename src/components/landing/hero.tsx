@@ -19,13 +19,12 @@ export function Hero({ onWatchDemo }: HeroProps) {
             For Nigerian shops and WhatsApp sellers
           </p>
           <h1 className="mt-4 font-heading text-4xl font-bold leading-tight sm:text-5xl lg:text-6xl">
-            Sell, get paid and{" "}
-            <span className="text-brand-citrus">manage your business.</span>
+            Run your business{" "}
+            <span className="text-brand-citrus">like a professional.</span>
           </h1>
           <p className="mt-5 max-w-lg text-lg text-white/85">
-            Keep your catalogue, invoices, payment follow-ups and online shop
-            together. One workspace for the next sale, from your phone or WhatsApp.
-            Selling services? You can manage those here too.
+            Send branded invoices, collect payments, issue receipts and keep
+            accurate records from your phone or WhatsApp.
           </p>
           <div className="mt-7 flex flex-wrap items-center gap-4">
             <Link
@@ -33,9 +32,6 @@ export function Hero({ onWatchDemo }: HeroProps) {
               className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-brand-citrus px-6 py-3 font-semibold text-brand-evergreen transition-colors hover:bg-white"
             >
               Create free account <ArrowRight className="h-4 w-4" aria-hidden />
-            </Link>
-            <Link href="/login" className="inline-flex min-h-12 items-center px-2 font-semibold text-white underline underline-offset-4">
-              Sign in
             </Link>
           </div>
           <p className="mt-4 text-sm text-white/80">

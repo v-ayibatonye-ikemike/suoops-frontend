@@ -52,7 +52,7 @@ export default function TermsPage() {
               <li>Accept online payments and settle proceeds to your bank</li>
               <li>Arrange courier delivery for storefront orders (buyer-paid at checkout)</li>
               <li>Manage inventory, expenses, customers and team members</li>
-              <li>Receive automated tax compliance reports (VAT and development levy calculations)</li>
+              <li>Review tax estimates based on recorded activity, not filed returns or final assessments</li>
               <li>Sign in securely using phone or email one-time codes (OTP), and optionally Google</li>
             </ul>
           </section>
@@ -118,7 +118,10 @@ export default function TermsPage() {
           <section>
             <h2 className="text-2xl font-bold text-slate-900">7. Direct Invoice Payments</h2>
             <p className="mt-4">
-              <strong>Important:</strong> For direct invoices you send over WhatsApp or email (where the customer pays your bank account or your own online payment link), SuoOps only facilitates delivery:
+              The payment method, not whether the invoice arrived by WhatsApp or email, determines how payment is confirmed.
+              For online checkout, payment partners verify payments. Cryptocurrency deposits may require conversion and review.
+              A paid invoice does not necessarily mean funds have settled to the merchant’s bank.
+              For transfers made directly to your own bank account, SuoOps only facilitates delivery:
             </p>
             <ul className="mt-4 list-disc space-y-2 pl-6">
               <li>Customers pay directly to your bank account</li>

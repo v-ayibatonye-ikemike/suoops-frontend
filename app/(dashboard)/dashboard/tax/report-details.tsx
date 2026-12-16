@@ -1,9 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/api/client";
 import type { components } from "@/api/types.generated";
+import type { TaxIdentity } from "@/features/tax/identity";
 import { action, heading, panel, Retry } from "./tax-ui";
 
-export type Report = components["schemas"]["TaxReportOut"] & {
+export type Report = Omit<components["schemas"]["TaxReportOut"], "pit_amount" | "cit_amount"> &
+  Pick<TaxIdentity, "regime" | "cit_mode"> & {
+  pit_amount: number | null;
+  cit_amount: number | null;
   debug_info?: {
     total_invoices_in_period: number;
     paid_invoices: number;
@@ -15,6 +19,49 @@ export type Report = components["schemas"]["TaxReportOut"] & {
 };
 
 type Props = { report: Report; money: (number: number) => string };
+
+interface Income {
+  label: string;
+  estimates: Record<string, string>;
+  notice?: string;
+  band?: string;
+  exportable: boolean;
+}
+
+export function incomeFor(report: Report, identity: TaxIdentity | undefined, money: Props["money"]): Income {
+  const review = {
+    label: "Income tax · Review required", estimates: {}, exportable: false,
+    notice: "Check the income tax profile and regenerate a matching report before downloading.",
+  };
+  if (!identity || report.regime !== identity.regime) return review;
+  if (report.regime === "PIT") {
+    if (report.period_type !== "year") return {
+      label: "Income and expenses",
+      estimates: {},
+      notice: "Select the annual report for a personal income tax estimate. Shorter periods do not have separate tax allowances.",
+      exportable: report.pit_amount == null,
+    };
+    return {
+      label: "Estimated personal income tax (PIT)",
+      estimates: { "Estimated PIT": report.pit_amount == null ? "Unavailable" : money(report.pit_amount) },
+      band: report.pit_amount == null ? undefined : report.pit_band_info,
+      exportable: true,
+    };
+  }
+  if (report.regime !== "CIT" || report.cit_mode !== identity.cit_mode) return review;
+  const estimate = report.cit_amount == null ? "Unavailable" : money(report.cit_amount);
+  if (report.cit_mode === "scenarios") return {
+    label: "Company income tax (CIT) scenarios",
+    estimates: { "0% scenario": money(0), "30% scenario": estimate },
+    notice: "Review required. These are possible outcomes, not confirmation of an exemption.",
+    exportable: true,
+  };
+  if (report.cit_mode === "standard") return {
+    label: "Estimated company income tax (CIT)",
+    estimates: { "Estimated CIT (30%)": estimate }, exportable: true,
+  };
+  return review;
+}
 
 function Rows({ values }: { values: Record<string, string | number> }) {
   return (
@@ -29,7 +76,7 @@ function Rows({ values }: { values: Record<string, string | number> }) {
   );
 }
 
-export function Breakdown({ report, money }: Props) {
+export function Breakdown({ report, money, income }: Props & { income: Income }) {
   const info = report.debug_info;
   const amount = (value: number) => value == null ? "Unavailable" : money(value);
   return (
@@ -45,13 +92,12 @@ export function Breakdown({ report, money }: Props) {
         Expenses: amount(report.total_expenses),
         "Cost of goods sold": amount(report.cogs_amount),
         "Assessable profit": amount(report.assessable_profit),
-        "Estimated PIT": amount(report.pit_amount),
-        ...(report.pit_band_info && { "Personal income tax band": report.pit_band_info }),
-        "Company income tax (CIT)": report.is_cit_eligible === false ? "Not included in plan" : amount(report.cit_amount),
+        ...income.estimates,
+        ...(income.band && { "Personal income tax band": income.band }),
         "VAT collected": report.is_vat_eligible === false ? "Not included in plan" : amount(report.vat_collected),
         "Development levy": amount(report.levy_amount),
       }} />
-      <p className="p-4 text-brand-textMuted">Personal and company taxes are separate estimates. Confirm which applies to your business before filing.</p>
+      {income.notice && report.regime !== "PIT" && <p className="p-4 text-brand-textMuted">{income.notice}</p>}
       {info && <details>
         <summary className="cursor-pointer p-4 font-semibold">Invoice breakdown</summary>
         <Rows values={{

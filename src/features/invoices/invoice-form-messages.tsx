@@ -1,4 +1,3 @@
-import { Button } from "@/components/ui/button";
 import type { Invoice } from "./use-invoices";
 import { InvoiceWhatsAppDelivery } from "./invoice-whatsapp-delivery";
 
@@ -9,7 +8,6 @@ interface InvoiceFormMessagesProps {
   lastPdfUrl: string | null;
   lastInvoice?: Invoice | null;
   upgradeUrl: string | null;
-  onShowUpgradeModal: () => void;
 }
 
 export function InvoiceFormMessages({
@@ -19,7 +17,6 @@ export function InvoiceFormMessages({
   lastPdfUrl,
   lastInvoice,
   upgradeUrl,
-  onShowUpgradeModal,
 }: InvoiceFormMessagesProps) {
   return (
     <>
@@ -40,20 +37,12 @@ export function InvoiceFormMessages({
       {quotaErrorMessage && (
         <div className="rounded-lg border border-amber-200 bg-amber-50 p-4">
           <p className="text-sm font-semibold text-amber-900">
-            ⚠️ Invoice Limit Reached
+            Insufficient wallet balance
           </p>
           <p className="mt-1 text-sm text-amber-800 whitespace-pre-line">
             {quotaErrorMessage}
           </p>
           <div className="mt-3 flex flex-col sm:flex-row flex-wrap gap-3">
-            <Button
-              type="button"
-              onClick={onShowUpgradeModal}
-              variant="secondary"
-              className="w-full sm:w-auto"
-            >
-              View Plans
-            </Button>
             {upgradeUrl && (
               <a
                 href={upgradeUrl}

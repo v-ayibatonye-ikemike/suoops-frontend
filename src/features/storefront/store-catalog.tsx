@@ -72,8 +72,7 @@ export function StoreCatalog({
   const [location, setLocation] = useState<CapturedLocation | null>(null);
   const [deliveryNote, setDeliveryNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [coin, setCoin] = useState("");
-  const choices = (cryptoAssets ?? (usdtCheckoutAvailable ? ["USDT"] : [])).filter(isCoin);
+  const [selectedCoin, setCoin] = useState("");
   const submittingRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -313,6 +312,11 @@ export function StoreCatalog({
   // the full listed price. Mirrors the backend charge (3%, min ₦20, capped).
   const serviceFee = storefrontFee(total + packFee);
   const grandTotal = total + packFee + serviceFee + deliveryFee;
+  const totalKobo = Math.round(grandTotal * 100);
+  const choices = totalKobo >= 50_000 && totalKobo <= 1_000_000_000 && totalKobo % 100 === 0
+    ? (cryptoAssets ?? (usdtCheckoutAvailable ? ["USDT"] : [])).filter(isCoin) : [];
+  const coin = isCoin(selectedCoin) && choices.includes(selectedCoin) ? selectedCoin : "";
+  const unavailableCoin = Boolean(selectedCoin && !coin);
   const cheapestAmount = deliveryOptions.length
     ? Math.min(...deliveryOptions.map((o) => o.amount))
     : 0;
@@ -356,7 +360,7 @@ export function StoreCatalog({
                 : null;
 
   const submitOrder = async () => {
-    if (!canSubmit || submittingRef.current) return;
+    if (!canSubmit || unavailableCoin || submittingRef.current) return;
     submittingRef.current = true;
     setSubmitting(true);
     setError(null);
@@ -374,7 +378,7 @@ export function StoreCatalog({
           ...(coin === "USDT" ? { usdt_checkout: true } : coin ? { crypto_asset: coin } : {}),
           delivery_courier_id: selectedCourier?.courier_id,
           delivery_service_code: selectedCourier?.service_code,
-          expected_total_kobo: Math.round(grandTotal * 100),
+          expected_total_kobo: totalKobo,
           items: cartEntries.map(([id, q]) => ({
             product_id: Number(id),
             quantity: q,
@@ -949,15 +953,19 @@ export function StoreCatalog({
             {checkoutHint && (
               <p id={`${checkoutId}-hint`} role="status" className="mt-3 text-xs text-slate-600">{checkoutHint}</p>
             )}
+            {unavailableCoin && <div role="alert" className="mt-3 text-sm">
+              {selectedCoin} is unavailable for this total. Adjust the order or{" "}
+              <button type="button" className="underline" onClick={() => setCoin("")}>switch to naira</button>.
+            </div>}
             <button
               type="button"
               onClick={submitOrder}
-              disabled={!canSubmit}
+              disabled={!canSubmit || unavailableCoin}
               aria-describedby={checkoutHint ? `${checkoutId}-hint` : undefined}
               className="mt-4 w-full rounded-xl bg-brand-jade py-3 text-sm font-semibold text-white transition hover:bg-brand-jadeHover disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {submitting ? "Starting secure checkout…" : coin
-                ? `Continue with ${coin}` : `Pay ${formatCurrency(grandTotal)}`}
+              {submitting ? "Starting secure checkout…" : selectedCoin
+                ? `Continue with ${selectedCoin}` : `Pay ${formatCurrency(grandTotal)}`}
             </button>
             {choices.length > 0 && <label className="mt-3 block text-sm">
               Payment method
