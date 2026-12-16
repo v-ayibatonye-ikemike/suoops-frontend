@@ -92,7 +92,7 @@ export function NewInvoiceProvider({ children }: { children: React.ReactNode }) 
           initialDraft
             ? "Review every detail. Nothing is created or sent until you submit the form."
             : tab === "invoice"
-            ? "Send a new invoice to your customer in seconds."
+            ? "Request payment in naira. Add contact details to send the invoice, or save it to share yourself."
             : "Record money already received. Choose catalogue items to update stock and save a receipt."
         }
       >

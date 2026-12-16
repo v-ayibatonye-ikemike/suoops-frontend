@@ -216,14 +216,15 @@ export function InvoiceLineItems({
                   className="w-full rounded-lg border border-brand-border bg-white px-3 py-2 text-sm text-brand-text outline-none transition focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20"
                 />
               </div>
-              <div className="grid grid-cols-3 gap-2 sm:col-span-2 md:col-span-3 md:grid-cols-3">
+              <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-2 sm:col-span-2 md:col-span-3 md:grid-cols-3">
                 <div>
                   <label htmlFor={`line-${line.id}-quantity`} className="mb-1 block text-xs font-medium text-brand-textMuted">Qty</label>
                   <input
                     id={`line-${line.id}-quantity`}
                     type="number"
+                    inputMode="numeric"
                     min="1"
-                    value={line.quantity}
+                    value={line.quantity || ""}
                     onChange={(e) => onUpdateLine(line.id, { quantity: Number(e.target.value) })}
                     placeholder="1"
                     className="w-full rounded-lg border border-brand-border bg-white px-3 py-2 text-sm text-brand-text outline-none transition focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20"
@@ -237,7 +238,7 @@ export function InvoiceLineItems({
                     inputMode="decimal"
                     min="0.01"
                     step="0.01"
-                    value={fixed ? line.usdtInput ?? "" : line.unit_price}
+                    value={fixed ? line.usdtInput ?? "" : line.unit_price || ""}
                     onChange={({ target: { value } }) => onUpdateLine(line.id, fixed
                       ? { usdtInput: value, unit_price: parseUsdtCents(value) }
                       : { unit_price: Number(value) })}
@@ -245,9 +246,9 @@ export function InvoiceLineItems({
                     className="w-full rounded-lg border border-brand-border bg-white px-3 py-2 text-sm text-brand-text outline-none transition focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20"
                   />
                 </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-brand-textMuted">Total <span className="text-brand-jade">(auto)</span></label>
-                  <div className="rounded-lg border border-brand-border bg-gray-50 px-3 py-2 text-sm font-medium text-brand-text">
+                <div className="col-span-2 min-w-0 md:col-span-1">
+                  <span className="mb-1 block text-xs font-medium text-brand-textMuted">Line total</span>
+                  <div className="break-words rounded-lg border border-brand-border bg-gray-50 px-3 py-2 text-sm font-medium tabular-nums text-brand-text">
                     {fmtInvoice((line.quantity || 0) * (line.unit_price || 0), currency)}
                   </div>
                 </div>
@@ -266,9 +267,9 @@ export function InvoiceLineItems({
       </div>
       
       {/* Grand Total */}
-      <div className="mt-4 flex items-center justify-end gap-4 border-t border-brand-border pt-4">
+      <div className="mt-4 flex flex-wrap items-center justify-end gap-3 border-t border-brand-border pt-4">
         <span className="text-sm font-medium text-brand-textMuted">{totalLabel}</span>
-        <div className="rounded-lg bg-brand-jade/10 px-4 py-2 text-lg font-bold text-brand-jade">
+        <div aria-live="polite" className="min-w-0 break-words rounded-lg bg-brand-jade/10 px-4 py-2 text-lg font-bold tabular-nums text-brand-jadeText">
           {fmtInvoice(lines.reduce((sum, line) => sum + ((line.quantity || 0) * (line.unit_price || 0)), 0), currency)}
         </div>
       </div>

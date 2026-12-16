@@ -7,6 +7,24 @@ const invoice = { invoice_id: "INV-1", status: "paid", amount: "1000", business_
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status });
 
 describe("Payment return recovery", () => {
+  it.each([200, 503])("blocks repeat payments on an unresolved return (%s)", async status => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(json({ status: "pending" }, status)));
+    await act(async () => render(<InvoiceClient initialInvoice={{
+      ...invoice, status: "pending", currency: "NGN", online_payments_enabled: true,
+      crypto_assets: ["BTC"], account_number: "0123456789", account_name: "Seller", bank_name: "Bank",
+    }} invoiceId="INV-1" apiBaseUrl="http://api.test" />));
+    expect(screen.queryByRole("button", { name: /Pay .* now|sent the transfer|Continue with BTC/ })).toBeNull();
+    expect(screen.queryByText("0123456789")).toBeNull();
+    expect(screen.getByRole("button", { name: "Check payment again" })).toBeVisible();
+  });
+
+  it("does not request payment or show a due date after cancellation", () => {
+    render(<InvoiceClient initialInvoice={{ ...invoice, status: "cancelled", due_date: "2026-12-20" }}
+      invoiceId="INV-1" apiBaseUrl="http://api.test" />);
+    expect(screen.queryByText(/Amount Due|^Due |pay the business directly/i)).toBeNull();
+    expect(screen.getByText("Invoice Cancelled")).toBeVisible();
+  });
   it.each([
     ["BTC", "bitcoin", "1BoatSLRHtKNngkdXEeobR76b53LETtpyT", "0.01234567 BTC"],
     ["USDC", "ethereum", "0x" + "b".repeat(40), "1.234567 USDC"],
@@ -14,18 +32,21 @@ describe("Payment return recovery", () => {
   ])("reserves only the selected %s and displays its exact precision", async (asset, chain, address, amount) => {
     window.history.replaceState({}, "", "/pay/INV-1");
     const fetchMock = vi.fn().mockResolvedValueOnce(json({
-      asset, chain, address, estimated_units: 1234567, state: "awaiting_deposit", reference: `SUOOPS-${asset}-ref`,
+      asset, chain, address, estimated_units: 1234567, amount_kobo: 102500, state: "awaiting_deposit", reference: `SUOOPS-${asset}-ref`,
     }));
     vi.stubGlobal("fetch", fetchMock);
     render(<InvoiceClient initialInvoice={{ ...invoice, currency: "NGN", status: "pending",
       crypto_assets: ["USDT", "BTC", "USDC", "ETH", "SOL"], online_payments_enabled: true,
     }} invoiceId="INV-1" apiBaseUrl="http://api.test" />);
-    expect(screen.getAllByRole("radio")).toHaveLength(3);
+    fireEvent.click(screen.getByRole("radio", { name: "Cryptocurrency" }));
+    expect(screen.queryByRole("radio", { name: /SOL|^ETH / })).toBeNull();
     fireEvent.click(screen.getByRole("radio", { name: new RegExp(asset) }));
     await act(async () => fireEvent.click(screen.getByText(`Continue with ${asset}`)));
     expect(fetchMock).toHaveBeenCalledWith(`http://api.test/public/invoices/INV-1/crypto/${asset}`,
       expect.objectContaining({ method: "POST" }));
     expect(screen.getByText(`Estimated amount: ${amount}`)).toBeInTheDocument();
+    expect(screen.getByText(/Checkout total: ₦1,025\.00/)).toBeVisible();
+    expect(screen.getByRole("button", { name: `Copy ${asset} address` })).toBeVisible();
     expect(screen.getByText(address)).toBeInTheDocument();
     expect(screen.getAllByRole("radio")).toHaveLength(1);
     expect(screen.queryByRole("button", { name: /Pay .* now/ })).toBeNull();
@@ -53,7 +74,10 @@ describe("Payment return recovery", () => {
     }} invoiceId="INV-1" apiBaseUrl="http://api.test" />);
     expect(screen.getByText(estimate ? /Estimated USD \$10\.00/ : /USD estimate unavailable/))
       .toHaveTextContent(/charged .*15,000.* in NGN/);
+    expect(screen.queryByText("Continue with USDT")).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: "Cryptocurrency" }));
     expect(screen.getByText("Continue with USDT")).toBeInTheDocument();
+    expect(screen.queryByText(/Estimated USD|USD estimate unavailable/)).toBeNull();
   });
   beforeEach(() => {
     vi.useFakeTimers();
@@ -115,7 +139,9 @@ describe("Payment return recovery", () => {
     render(<InvoiceClient initialInvoice={{ ...invoice, status: "pending" }} invoiceId="INV-1" apiBaseUrl="http://api.test" />);
     await act(async () => vi.advanceTimersByTimeAsync(8000));
     expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("alert")).toHaveTextContent("retry automatically");
     await act(async () => vi.advanceTimersByTimeAsync(12000));
+    expect(screen.queryByRole("alert")).toBeNull();
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(screen.getAllByText("Payment Confirmed")).toHaveLength(2);
   });
@@ -141,8 +167,11 @@ describe("Payment return recovery", () => {
     }} invoiceId="INV-1" apiBaseUrl="http://api.test" />);
     expect(screen.getByText(/your bank sets the exchange rate/)).toBeInTheDocument();
     expect(screen.getByText(/Bank settlement is not instant/)).toBeInTheDocument();
-    expect(screen.getByText("0123456789")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Pay .* now/ })).toBeInTheDocument();
+    expect(screen.queryByText("0123456789")).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: "Bank transfer" }));
+    expect(screen.getByText("0123456789")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Pay .* now/ })).toBeNull();
     expect(screen.getByRole("button", { name: /sent the transfer/ })).toBeInTheDocument();
   });
 

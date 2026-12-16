@@ -25,7 +25,7 @@ vi.mock("../use-create-invoice", () => ({
 }));
 vi.mock("../use-invoice-quota", () => ({
   useInvoiceQuota: () => ({
-    data: { can_create: true, invoice_balance: 10, current_plan: "FREE" },
+    data: { can_create: true, invoice_balance: 46, current_plan: "FREE" },
     isLoading: false,
   }),
 }));
@@ -89,7 +89,7 @@ describe("Naira invoices", () => {
     render(<InvoiceCreateForm initialDraft={{ ...assistantDraft, currency: "USD" }} />);
     expect(screen.queryByRole("button", { name: /USD|USDT/ })).toBeNull();
     expect(screen.getByText(/Dollar prices were not converted/)).toBeInTheDocument();
-    expect(screen.getByLabelText("Unit Price (₦)")).toHaveValue(0);
+    expect(screen.getByLabelText("Unit Price (₦)")).toHaveValue(null);
     expect(mutateAsync).not.toHaveBeenCalled();
     profile.usdt_invoice_enabled = false;
   });
@@ -221,7 +221,7 @@ describe("Described invoice integration", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Use draft in empty fields" }));
     expect(screen.getByRole("textbox", { name: "Customer name" })).toHaveValue("  Buyer  ");
     expect(screen.getByRole("textbox", { name: "Description" })).toHaveValue("Shirts");
-    expect(screen.getByRole("spinbutton", { name: "Unit Price (₦)" })).toHaveValue(0);
+    expect(screen.getByRole("spinbutton", { name: "Unit Price (₦)" })).toHaveValue(null);
     submit();
     expect(mutateAsync).not.toHaveBeenCalled();
     expect(screen.getByRole("alert")).toHaveTextContent(/price must be greater than 0/);
@@ -292,6 +292,33 @@ describe("Invoice creation line consistency", () => {
     mutateAsync.mockReset().mockResolvedValue({ pdf_url: null });
   });
 
+  it("does not present the wallet balance as remaining invoices", () => {
+    setup();
+    expect(screen.queryByText(/invoices? remaining/i)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Create invoice" })).toBeEnabled();
+  });
+
+  it("shows where the invoice will go before saving", () => {
+    setup();
+    const summary = screen.getByRole("region", { name: "Delivery summary" });
+    expect(summary).toHaveTextContent("Save without sending");
+    fireEvent.change(screen.getByLabelText("Customer email"), { target: { value: "buyer@example.test" } });
+    expect(summary).toHaveTextContent("Email: buyer@example.test");
+    expect(summary).not.toHaveTextContent("Save without sending");
+    expect(mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("guards repeated submissions and keeps input after an uncertain response", async () => {
+    mutateAsync.mockRejectedValueOnce(new Error("Network Error"));
+    setup();
+    line(0, "Cake", "5000");
+    submit();
+    submit();
+    expect(mutateAsync).toHaveBeenCalledOnce();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Check invoice history");
+    expect(screen.getByPlaceholderText("What are you charging for?")).toHaveValue("Cake");
+  });
+
   it("sends the customer's WhatsApp number in the web invoice payload", async () => {
     setup();
     line(0, "Cake", "5000");
@@ -299,6 +326,7 @@ describe("Invoice creation line consistency", () => {
       target: { value: " +2348111000002 " },
     });
     expect(screen.getByRole("button", { name: "Create invoice & send for payment" })).toBeVisible();
+    expect(screen.getByRole("region", { name: "Delivery summary" })).toHaveTextContent("WhatsApp: +2348111000002");
     submit();
     await waitFor(() => expect(mutateAsync).toHaveBeenCalledOnce());
     expect(mutateAsync.mock.calls[0][0].customer_phone).toBe("+2348111000002");
@@ -349,6 +377,15 @@ describe("Invoice creation line consistency", () => {
     expect(mutateAsync).not.toHaveBeenCalled();
     expect(screen.getByText(/Customer name.*required/)).toBeVisible();
   });
+
+  it.each([["1.005", /two decimal places/], ["900000000000000", /too large/]])(
+    "rejects non-representable prices instead of silently rounding %s", (price, reason) => {
+      setup();
+      line(0, "Service", price);
+      submit();
+      expect(screen.getByRole("alert")).toHaveTextContent(reason);
+      expect(mutateAsync).not.toHaveBeenCalled();
+    });
 
   it("sends a cent-rounded total and displays fractional naira amounts", async () => {
     setup();

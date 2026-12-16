@@ -18,6 +18,7 @@ vi.mock("@/features/auth/auth-provider", () => ({
 vi.mock("@/components/cookie-consent", () => ({ CookieConsent: () => null }));
 vi.mock("react-hot-toast", () => ({ Toaster: () => null }));
 vi.mock("next/navigation", () => ({
+  usePathname: () => "/",
   permanentRedirect: vi.fn(() => { throw new Error("NEXT_REDIRECT"); }),
 }));
 

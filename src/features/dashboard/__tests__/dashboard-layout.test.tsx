@@ -37,6 +37,8 @@ it("puts money and invoices before optional guidance without losing setup or ope
   expect(snapshot.compareDocumentPosition(setup) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   const invoices = screen.getByRole("heading", { name: "Your invoices" });
   expect(invoices).toBeVisible();
+  expect(invoices.compareDocumentPosition(screen.getByText("Stock and shop tasks"))
+    & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(invoices.compareDocumentPosition(screen.getByText("Business insights & account health"))
     & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(screen.queryByText("Business briefing")).not.toBeInTheDocument();
@@ -50,6 +52,10 @@ it("lets a new seller enter before bank setup and distinguishes paid sales from 
   client.setQueryData(["currentUser"], { name: "New seller", bank_name: null, account_number: null, has_invoiced: false });
   render(<QueryClientProvider client={client}><DashboardPage /></QueryClientProvider>);
   expect(screen.getByRole("heading", { name: "Your business today" })).toBeVisible();
+  const actionGroup = screen.getByRole("group", { name: "Invoice and sales actions" });
+  expect(actionGroup.querySelector("button")).toHaveTextContent("Create an invoice");
+  expect(screen.getByRole("link", { name: "Invoice history" })).toHaveAttribute("href", "#invoices");
+  expect(document.getElementById("invoices")).toHaveAttribute("tabindex", "-1");
   fireEvent.click(screen.getByRole("button", { name: "Record a paid sale" }));
   expect(actions.openQuickSale).toHaveBeenCalledOnce();
   fireEvent.click(screen.getByRole("button", { name: "Create an invoice" }));

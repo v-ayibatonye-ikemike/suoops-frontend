@@ -5,6 +5,7 @@ import Script from "next/script";
 import { ReactQueryProvider } from "@/lib/react-query-provider";
 import { AuthProvider } from "@/features/auth/auth-provider";
 import { CookieConsent } from "@/components/cookie-consent";
+import { MarketingScope } from "@/components/marketing-scope";
 import { Toaster } from "react-hot-toast";
 
 const inter = Inter({ subsets: ["latin"], display: "swap", variable: "--font-body" });
@@ -77,7 +78,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             },
           }) }}
         />
-        {/* Google tag (gtag.js) — GA4 */}
+      </head>
+      <body className="font-body text-brand-text">
+        <MarketingScope>
         <Script
           src="https://www.googletagmanager.com/gtag/js?id=G-DB7HG9NZNN"
           strategy="afterInteractive"
@@ -107,8 +110,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             `,
           }}
         />
-      </head>
-      <body className="font-body text-brand-text">
+          <CookieConsent />
+        </MarketingScope>
         <ReactQueryProvider>
           <AuthProvider>
             {children}
@@ -140,7 +143,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             />
           </AuthProvider>
         </ReactQueryProvider>
-        <CookieConsent />
       </body>
     </html>
   );

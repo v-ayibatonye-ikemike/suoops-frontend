@@ -453,14 +453,14 @@ export function InvoiceDetailPanel({
 
         {/* Share Link - Only for revenue invoices paid off-platform. Storefront
             orders are already paid online, so there's nothing to share. */}
-        {invoice.invoice_type !== "expense" && shareLink && !isStorefront && (
+        {invoice.invoice_type !== "expense" && invoice.status === "pending" && shareLink && !isStorefront && (
           <div className="rounded-lg border border-brand-border bg-brand-background p-4">
             <p className="text-sm font-semibold text-brand-text">
               Customer Payment Link
             </p>
             <p className="mt-1 text-xs text-brand-textMuted">
               {fixed ? "Share this link for payment of the exact total in USDT on Ethereum."
-                : "Share this link so your customer can view payment instructions and confirm their transfer."}
+                : "Share this link with your customer to review the invoice and choose an available payment method."}
             </p>
             <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
               <code className="flex-1 truncate rounded-lg border border-brand-border bg-white px-3 py-2 text-xs text-brand-text">
@@ -536,7 +536,8 @@ export function InvoiceDetailPanel({
         <p className="text-xs text-brand-textMuted">
           {invoice.invoice_type === "expense"
             ? "💡 Expenses are automatically marked as paid for tax tracking. View the QR code verification by clicking the PDF button above."
-            : fixed ? "Payment is confirmed automatically. Your protection fee is deducted after conversion to NGN."
+            : invoice.status === "cancelled" ? "This payment page is closed. Do not ask your customer to pay using a saved link or address."
+            : fixed ? "Payment is confirmed after conversion and verification of the naira credit. The protection fee is deducted from the proceeds."
             : "💡 Keep the status in sync as you reconcile payments. Customers can flag transfers via the shared link, and marking an invoice as paid automatically triggers the WhatsApp receipt when configured."}
         </p>
       </footer>

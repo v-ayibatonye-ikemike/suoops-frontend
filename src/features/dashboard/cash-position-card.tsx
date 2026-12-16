@@ -17,7 +17,8 @@ export function CashPositionCard() {
 
   if (isLoading) {
     return (
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+      <div role="status" className="grid grid-cols-2 gap-3 md:grid-cols-4 sm:gap-4">
+        <span className="sr-only">Loading money snapshot</span>
         {[...Array(4)].map((_, i) => (
           <div
             key={i}
@@ -48,7 +49,7 @@ export function CashPositionCard() {
     {
       label: "Outstanding",
       value: formatCompact(data.total_outstanding),
-      sub: `${data.outstanding_count === undefined ? "" : `${data.outstanding_count} invoices · `}${data.overdue_count} overdue`,
+      sub: `${data.outstanding_count === undefined ? "" : `${data.outstanding_count} invoice${data.outstanding_count === 1 ? "" : "s"} · `}${data.overdue_count} overdue`,
       Icon: Hourglass,
       color: data.total_outstanding > 0 ? "text-amber-800" : "text-emerald-700",
     },
@@ -66,39 +67,39 @@ export function CashPositionCard() {
     {
       label: "Expected (7 days)",
       value: formatCompact(data.expected_inflow_7_days),
-      sub: `${data.invoices_created_today} invoices today`,
+      sub: `${data.invoices_created_today} invoice${data.invoices_created_today === 1 ? "" : "s"} created today`,
       Icon: TrendingUp,
       color: "text-blue-700",
     },
   ];
 
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+    <section aria-label="Money snapshot" className="grid grid-cols-2 gap-3 md:grid-cols-4 sm:gap-4">
       {cards.map((card) => (
         <div
           key={card.label}
-          className="rounded-lg border border-brand-border bg-white p-3 shadow-card sm:p-4"
+          className="min-w-0 break-words rounded-xl border border-brand-border bg-white p-3 shadow-card sm:p-4"
         >
           <div className="mb-1 flex items-center gap-1.5">
-            <card.Icon className={`h-4 w-4 ${card.color}`} />
-            <span className="text-[11px] font-medium text-brand-muted sm:text-xs">
+            <card.Icon aria-hidden="true" className={`h-4 w-4 shrink-0 ${card.color}`} />
+            <span className="text-xs font-medium text-brand-textMuted">
               {card.label}
             </span>
           </div>
-          <p className={`text-lg font-bold sm:text-xl ${card.color}`}>
+          <p className={`text-lg font-bold tabular-nums sm:text-xl ${card.color}`}>
             {card.value}
           </p>
-          <p className="mt-0.5 text-[10px] text-brand-muted sm:text-xs">
+          <p className="mt-1 text-xs text-brand-textMuted">
             {card.sub}
           </p>
         </div>
       ))}
-      <details className="col-span-2 text-xs text-brand-muted sm:col-span-4">
+      <details className="col-span-full text-sm text-brand-textMuted">
         <summary className="cursor-pointer">How totals work</summary>
         <p className="mt-2">
           Outstanding covers all dates and includes payments awaiting confirmation. Unpaid storefront checkouts are excluded.
         </p>
       </details>
-    </div>
+    </section>
   );
 }
