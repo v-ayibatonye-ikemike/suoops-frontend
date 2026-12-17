@@ -143,7 +143,7 @@ export function WelcomeGuide() {
     {
       id: "online_payments",
       label: "Get paid online",
-      description: "Online invoices: 1% when paid, capped at ₦2,000. Shop orders: 3%.",
+      description: "Online invoices: 1% when paid (minimum ₦50), capped at ₦1,000 below ₦1m and ₦2,000 from ₦1m. Shop orders: 3% (minimum ₦50).",
       done: hasOnlinePayments,
       href: "/dashboard/settings#online-payments",
       icon: <CreditCard className="h-4 w-4" />,
@@ -307,7 +307,7 @@ export function WelcomeGuide() {
             </div>
             <ul className="space-y-2 text-xs text-slate-600 mb-4">
               <li className="flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" /> Create &amp; confirm payment yourself</li>
-              <li className="flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" /> 0.5% (min ₦100, amount-based caps up to ₦2,000) charged at creation</li>
+              <li className="flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" /> 0.5% (min ₦50, cap ₦400 below ₦1m, higher caps from ₦1m) charged at creation</li>
               <li className="flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" /> Top up: ₦1,250 / ₦5,000 / ₦20,000</li>
             </ul>
           </div>

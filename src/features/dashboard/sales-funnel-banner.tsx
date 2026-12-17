@@ -78,7 +78,7 @@ export function SalesFunnelBanner() {
             </h3>
             <p className="text-sm text-slate-600 mb-4">
               Send a professional invoice in seconds — via WhatsApp or right here.
-              Manual invoices cost 0.5% at creation. Online invoices cost 1% only when paid, capped at ₦2,000.
+              Manual invoices cost 0.5% at creation. Online invoices cost 1% when paid (minimum ₦50), capped at ₦1,000 below ₦1 million and ₦2,000 from ₦1 million.
             </p>
             <div className="flex flex-wrap gap-3">
               {hasPhone ? (
@@ -132,7 +132,7 @@ export function SalesFunnelBanner() {
               {isEmpty ? "Your invoice wallet is empty" : `Wallet low: ₦${wallet.toLocaleString()} left`}
             </h3>
             <p className="text-sm text-slate-600 mb-4">
-              Top up to keep creating manual invoices (0.5%, min ₦100, amount-based caps up to ₦2,000) — or share
+              Top up to keep creating manual invoices (0.5%, min ₦50, capped at ₦400 below ₦1 million with higher caps above) — or share
               your storefront so customers order and pay online, no wallet needed.
             </p>
             <div className="flex flex-wrap gap-3">

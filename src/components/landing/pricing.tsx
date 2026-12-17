@@ -4,7 +4,8 @@ import { CreditCard, Receipt, Store } from "lucide-react";
 import {
   MANUAL_FEE_PERCENT,
   ONLINE_INVOICE_PERCENT,
-  ONLINE_INVOICE_CAP,
+  ONLINE_CAP_DESCRIPTION,
+  HIGH_VALUE_NAIRA,
   onlineInvoiceFeeKobo,
   MANUAL_INVOICE_MIN_FEE,
   MANUAL_FEE_CAP_DESCRIPTION,
@@ -25,14 +26,14 @@ export function Pricing() {
       <div className="mx-auto max-w-5xl">
         <div className="text-center">
           <h2 className="text-3xl font-bold text-brand-evergreen sm:text-4xl">No monthly subscription. Clear usage fees.</h2>
-          <p className="mx-auto mt-4 max-w-2xl text-lg text-brand-charcoal/80">Creating an account is free. See what you pay and when.</p>
+          <p className="mx-auto mt-4 max-w-2xl text-lg text-brand-charcoal/80">Creating an account is free. The minimum sale is ₦100, before fees and delivery.</p>
         </div>
         <div className="mt-8 grid gap-6 lg:grid-cols-3">
           <div className="rounded-2xl border border-brand-teal/20 bg-white p-6">
             <Receipt className="h-7 w-7 text-brand-teal" aria-hidden />
             <h3 className="mt-3 text-xl font-bold text-brand-evergreen">Manual invoices</h3>
             <p className="mt-3 text-3xl font-bold text-brand-evergreen">{MANUAL_FEE_PERCENT}%</p>
-            <p className="mt-2 text-sm text-brand-charcoal/80">Minimum {formatPrice(MANUAL_INVOICE_MIN_FEE)}. Charged from your prepaid wallet when you create an invoice, not when it is paid.</p>
+            <p className="mt-2 text-sm text-brand-charcoal/80">Minimum {formatPrice(MANUAL_INVOICE_MIN_FEE)}. Capped at ₦400 below ₦1 million. Charged from your prepaid wallet when you create an invoice, not when it is paid.</p>
             <p className="mt-4 rounded-lg bg-brand-mint p-3 text-sm font-semibold text-brand-evergreen">Example: a {formatPrice(exampleAmount)} invoice costs {formatPrice(manualInvoiceFee(exampleAmount))}.</p>
             <details className="mt-4 text-sm text-brand-charcoal/80">
               <summary className="cursor-pointer py-2 font-semibold text-brand-teal">See all invoice fee caps</summary>
@@ -43,7 +44,7 @@ export function Pricing() {
             <CreditCard className="h-7 w-7 text-brand-teal" aria-hidden />
             <h3 className="mt-3 text-xl font-bold text-brand-evergreen">Online invoices</h3>
             <p className="mt-3 text-3xl font-bold text-brand-evergreen">{ONLINE_INVOICE_PERCENT}%</p>
-            <p className="mt-2 text-sm text-brand-charcoal/80">₦0 to create. We deduct the fee from your proceeds only when your customer pays. No minimum. Capped at {formatPrice(ONLINE_INVOICE_CAP)} per invoice.</p>
+            <p className="mt-2 text-sm text-brand-charcoal/80">₦0 to create. We deduct the fee from your proceeds only when your customer pays. Minimum ₦50. Capped at {ONLINE_CAP_DESCRIPTION}.</p>
             <p className="mt-4 rounded-lg bg-brand-mint p-3 text-sm font-semibold text-brand-evergreen">Example: a {formatPrice(exampleAmount)} payment costs {formatPrice(onlineInvoiceFeeKobo(exampleAmount * 100) / 100)}.</p>
             <details className="mt-4 text-sm text-brand-charcoal/80">
               <summary className="cursor-pointer py-2 font-semibold text-brand-teal">Which invoices qualify?</summary>
@@ -54,11 +55,11 @@ export function Pricing() {
             <Store className="h-7 w-7 text-brand-teal" aria-hidden />
             <h3 className="mt-3 text-xl font-bold text-brand-evergreen">Online shop orders</h3>
             <p className="mt-3 text-3xl font-bold text-brand-evergreen">{STOREFRONT_FEE_PERCENT}%</p>
-            <p className="mt-2 text-sm text-brand-charcoal/80">The customer pays this service fee at checkout, only on paid orders. Minimum {formatPrice(STOREFRONT_MIN_FEE)}; capped at {formatPrice(STOREFRONT_MAX_FEE)} for orders up to {formatPrice(FEE_CAP_TIER_NAIRA)}.</p>
+            <p className="mt-2 text-sm text-brand-charcoal/80">The customer pays this service fee at checkout, only on paid orders. Minimum {formatPrice(STOREFRONT_MIN_FEE)}; capped at {formatPrice(STOREFRONT_MAX_FEE)} for orders below {formatPrice(HIGH_VALUE_NAIRA)}.</p>
             <p className="mt-4 rounded-lg bg-brand-mint p-3 text-sm font-semibold text-brand-evergreen">Example: a {formatPrice(exampleAmount)} order adds a {formatPrice(storefrontFee(exampleAmount))} service fee.</p>
             <details className="mt-4 text-sm text-brand-charcoal/80">
               <summary className="cursor-pointer py-2 font-semibold text-brand-teal">What about larger orders?</summary>
-              <p className="mt-2">The cap increases by {formatPrice(STOREFRONT_MAX_FEE)} for each {formatPrice(FEE_CAP_TIER_NAIRA)} band, rounded up.</p>
+              <p className="mt-2">The cap is ₦4,000 at exactly ₦1 million. Above that, add {formatPrice(STOREFRONT_MAX_FEE)} for each additional {formatPrice(FEE_CAP_TIER_NAIRA)} or part thereof.</p>
             </details>
           </div>
         </div>

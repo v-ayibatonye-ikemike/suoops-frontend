@@ -73,13 +73,13 @@ export default function TermsPage() {
             <h2 className="text-2xl font-bold text-slate-900">4. Pricing &amp; Fees</h2>
             <p className="mt-4">
               SuoOps is free to use — there are no subscription plans. We charge a
-              commission per invoice, with fees as low as 0.5%:
+              commission per invoice. New invoices, Quick Sales and storefront orders must total at least ₦100 before fees and delivery:
             </p>
             <ul className="mt-4 list-disc space-y-2 pl-6">
-              <li><strong>Manual invoices — 0.5%</strong> (minimum ₦100), capped at ₦400 below ₦500,000; ₦500 from ₦500,000; ₦1,000 from ₦5,000,000; and ₦2,000 from ₦10,000,000. Each cap applies at the exact threshold. This fee is charged from your prepaid wallet when the invoice is created.</li>
-              <li><strong>Online invoices — 1%</strong> of the invoice amount, no minimum, capped at ₦2,000. New naira invoices created with online payments enabled cost ₦0 upfront. We deduct the fee from merchant proceeds only on successful payment by bank transfer, card or supported crypto. Processor fees are separate. Quick Sale keeps manual pricing. Previously wallet-billed invoices do not incur this new fee.</li>
+              <li><strong>Manual invoices — 0.5%</strong> (minimum ₦50), capped at ₦400 below ₦1,000,000; ₦500 from ₦1,000,000; ₦1,000 from ₦5,000,000; and ₦2,000 from ₦10,000,000. Each cap applies at the exact threshold. This fee is charged from your prepaid wallet when the invoice is created.</li>
+              <li><strong>Online invoices — 1%</strong> of the invoice amount, minimum ₦50, capped at ₦1,000 below ₦1 million and ₦2,000 from ₦1 million. New naira invoices created with online payments enabled cost ₦0 upfront. We deduct the fee from merchant proceeds only on successful payment by bank transfer, card or supported crypto. Processor fees are separate. Quick Sale keeps manual pricing. Previously issued invoices retain their original fees.</li>
               <li>Online invoices cannot be marked paid manually. Unpaid cancellation is permanent and free. Unresolved checkouts must be cleared first. Paid invoices require a refund.</li>
-              <li><strong>Storefront orders — 3%</strong> (capped at ₦2,000 per ₦500,000), charged only when the customer pays online.</li>
+              <li><strong>Storefront orders — 3%</strong> (minimum ₦50), charged to the customer on payment. The cap is ₦2,000 below ₦1 million and ₦4,000 at exactly ₦1 million. Add ₦2,000 for each additional ₦500,000 or part thereof, so the cap is ₦6,000 from ₦1,000,000.01 through ₦1,500,000.</li>
               <li><strong>Wallet top-ups:</strong> you fund your prepaid wallet (e.g. ₦1,250 / ₦5,000 / ₦20,000) to cover invoice fees. Top-ups are not a subscription and do not auto-renew.</li>
             </ul>
             <p className="mt-4">

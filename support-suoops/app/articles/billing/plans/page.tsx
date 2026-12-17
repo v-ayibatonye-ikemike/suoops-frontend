@@ -40,7 +40,7 @@ export default function PlansArticle() {
           <div className="rounded-xl border-2 border-emerald-500 p-6">
             <h3 className="mb-3 font-bold text-slate-900">Online invoices</h3>
             <p className="mb-4 text-3xl font-bold text-slate-900">1%</p>
-            <p>New naira invoices with online payments enabled cost ₦0 to create. We deduct 1% only when paid, with no minimum and a ₦2,000 cap. Bank, card and crypto use the same rate. Processor fees are separate.</p>
+            <p>New naira invoices with online payments enabled cost ₦0 to create. We deduct 1% only when paid, with a ₦50 minimum. The cap is ₦1,000 below ₦1 million and ₦2,000 from ₦1 million. Bank, card and crypto use the same rate. Processor fees are separate.</p>
             <p className="mt-3">Cancel unpaid invoices for free before checkout starts. Cancellation is permanent. Contact support if a payment is unresolved. Quick Sale stays wallet-billed.</p>
           </div>
           {/* Manual invoices */}
@@ -60,7 +60,7 @@ export default function PlansArticle() {
               </li>
               <li className="flex items-center gap-2">
                 <Check className="h-4 w-4 text-emerald-500" />
-                <span>Minimum ₦100; caps: ₦400 below ₦500,000, ₦500 from ₦500,000, ₦1,000 from ₦5 million, ₦2,000 from ₦10 million</span>
+                <span>Minimum ₦50; caps: ₦400 below ₦1 million, ₦500 from ₦1 million, ₦1,000 from ₦5 million, ₦2,000 from ₦10 million</span>
               </li>
               <li className="flex items-center gap-2">
                 <Check className="h-4 w-4 text-emerald-500" />
@@ -82,7 +82,7 @@ export default function PlansArticle() {
             <ul className="space-y-2 text-sm">
               <li className="flex items-center gap-2">
                 <Check className="h-4 w-4 text-emerald-500" />
-                <span>Customers pay online by card or transfer</span>
+                <span>Minimum ₦50. Cap: ₦2,000 below ₦1 million, ₦4,000 at ₦1 million, then ₦2,000 more per additional ₦500,000 or part thereof.</span>
               </li>
               <li className="flex items-center gap-2">
                 <Check className="h-4 w-4 text-emerald-500" />
@@ -113,7 +113,7 @@ export default function PlansArticle() {
           <h2>Your invoice wallet</h2>
           <p>
             Manual invoices are funded by a prepaid wallet. Each manual invoice costs just 0.5%
-            (minimum ₦100), capped at ₦400 below ₦500,000; ₦500 from ₦500,000; ₦1,000 from ₦5 million; and ₦2,000 from ₦10 million.
+            (minimum ₦50), capped at ₦400 below ₦1 million; ₦500 from ₦1 million; ₦1,000 from ₦5 million; and ₦2,000 from ₦10 million.
             Each cap includes the exact threshold. The fee is deducted when you create the invoice. New
             accounts start with a small free balance so you can send your first invoices at no cost.
           </p>

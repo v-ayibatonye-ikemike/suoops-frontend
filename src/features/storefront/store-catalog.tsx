@@ -5,7 +5,7 @@ import { coins, isCoin } from "@/lib/crypto-checkout";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { Drawer } from "@/components/ui/drawer";
-import { storefrontFee } from "@/constants/pricing";
+import { MIN_SALE_NAIRA, storefrontFee } from "@/constants/pricing";
 import { getConfig } from "@/lib/config";
 import { BuyerShoppingAssistant } from "./buyer-shopping-assistant";
 import { CurrentLocationCapture, type CapturedLocation } from "./current-location-capture";
@@ -361,6 +361,10 @@ export function StoreCatalog({
 
   const submitOrder = async () => {
     if (!canSubmit || unavailableCoin || submittingRef.current) return;
+    if (Math.round((total + packFee) * 100) < MIN_SALE_NAIRA * 100) {
+      setError(`Minimum order before fees and delivery is ₦${MIN_SALE_NAIRA}.`);
+      return;
+    }
     submittingRef.current = true;
     setSubmitting(true);
     setError(null);
