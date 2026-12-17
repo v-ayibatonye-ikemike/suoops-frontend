@@ -38,8 +38,8 @@ export function PlanSelectionModal({ isOpen, onClose }: PlanModalProps) {
         </div>
 
         <div className="mt-6 rounded-xl border border-brand-border bg-brand-background p-4 text-sm text-brand-textMuted">
-          Manual invoices use your prepaid wallet (0.5%, min ₦100, amount-based caps up to ₦2,000, at creation).
-          Online invoices: ₦0 upfront, then 1% on payment (max ₦2,000). Storefront orders: the customer pays 3%.
+          Manual invoices use your prepaid wallet (0.5%, min ₦50, cap ₦400 below ₦1m, higher caps from ₦1m).
+          Online invoices: ₦0 upfront, then 1% on payment (minimum ₦50) (cap ₦1,000 below ₦1m, ₦2,000 from ₦1m). Storefront orders: the customer pays 3% (minimum ₦50).
         </div>
 
         <div className="mt-6 flex justify-end gap-3">

@@ -91,10 +91,12 @@ describe("Naira invoices", () => {
       render(<InvoiceCreateForm />);
       line(0, "Shoe", "1500");
       expect(screen.getByText(/Wallet charge: ₦0.00/)).toBeVisible();
-      expect(screen.getByText(/fee on payment: ₦15.00/)).toBeVisible();
-      expect(screen.getByText(/You receive ₦1,485.00/)).toBeVisible();
+      expect(screen.getByText(/fee on payment: ₦50.00/)).toBeVisible();
+      expect(screen.getByText(/You receive ₦1,450.00/)).toBeVisible();
       expect(screen.queryByText(/Insufficient wallet/)).toBeNull();
       line(0, "Shoe", "500000");
+      expect(screen.getByText(/fee on payment: ₦1,000.00/)).toBeVisible();
+      line(0, "Shoe", "1000000");
       expect(screen.getByText(/fee on payment: ₦2,000.00/)).toBeVisible();
     } finally {
       wallet.online = false;
@@ -352,7 +354,7 @@ describe("Invoice creation line consistency", () => {
     }
   });
 
-  it.each([["5000", "100.00"], ["50000", "250.00"], ["500000", "500.00"],
+  it.each([["5000", "50.00"], ["50000", "250.00"], ["500000", "400.00"],
     ["5000000", "1,000.00"], ["10000000", "2,000.00"]])("shows the manual fee before saving %s", (price, expected) => {
     setup();
     line(0, "Service", price);
@@ -449,15 +451,23 @@ describe("Invoice creation line consistency", () => {
       expect(mutateAsync).not.toHaveBeenCalled();
     });
 
+  it("rejects a sale one kobo below the minimum", () => {
+    setup();
+    line(0, "Design", "99.99");
+    submit();
+    expect(screen.getByText("Minimum invoice amount is ₦100.")).toBeVisible();
+    expect(mutateAsync).not.toHaveBeenCalled();
+  });
+
   it("sends a cent-rounded total and displays fractional naira amounts", async () => {
     setup();
-    line(0, "First item", "0.10");
+    line(0, "First item", "100.10");
     fireEvent.click(screen.getByRole("button", { name: "Add line" }));
     line(1, "Second item", "0.20");
-    expect(screen.getByText("₦0.3")).toBeVisible();
+    expect(screen.getByText("₦100.3")).toBeVisible();
     submit();
     await waitFor(() => expect(mutateAsync).toHaveBeenCalledOnce());
-    expect(mutateAsync.mock.calls[0][0].amount).toBe(0.3);
+    expect(mutateAsync.mock.calls[0][0].amount).toBe(100.3);
   });
 
   it("provides accessible field labels and accurate optional due-date guidance", () => {
@@ -480,12 +490,12 @@ describe("Invoice creation line consistency", () => {
     expect(screen.getByRole("spinbutton", { name: "Unit Price (₦)" })).toHaveValue(25.5);
     expect(screen.getByRole("status")).toHaveTextContent("Nothing has been saved or sent");
     expect(mutateAsync).not.toHaveBeenCalled();
-    line(0, "Reviewed design", "26.75");
+    line(0, "Reviewed design", "126.75");
     submit();
     await waitFor(() => expect(mutateAsync).toHaveBeenCalledOnce());
     expect(mutateAsync.mock.calls[0][0]).toMatchObject({
-      customer_name: "Ada", currency: "NGN", amount: 26.75,
-      lines: [{ description: "Reviewed design", quantity: 1, unit_price: 26.75 }],
+      customer_name: "Ada", currency: "NGN", amount: 126.75,
+      lines: [{ description: "Reviewed design", quantity: 1, unit_price: 126.75 }],
     });
     expect(screen.queryByText(/Prepared from your request/)).not.toBeInTheDocument();
   });

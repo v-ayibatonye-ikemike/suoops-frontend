@@ -90,7 +90,7 @@ describe("merchant acquisition", () => {
     expect(screen.getByText(/a ₦100,000 order adds a ₦2,000 service fee/)).toBeVisible();
     expect(screen.getByText(/not when it is paid/)).toBeVisible();
     expect(screen.getByText(/customer pays this service fee/)).toBeVisible();
-    expect(screen.getByText(/Minimum ₦20/)).toBeVisible();
+    expect(screen.getAllByText(/Minimum ₦50/)).toHaveLength(3);
     expect(screen.getByText(/payment-processing fee/)).toBeVisible();
     fireEvent.click(screen.getByText("See all invoice fee caps"));
     expect(screen.getByText(/₦1,000 from ₦5,000,000/)).toBeInTheDocument();

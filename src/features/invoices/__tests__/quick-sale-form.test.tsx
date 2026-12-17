@@ -5,7 +5,7 @@ import { QuickSaleForm } from "../quick-sale-form";
 const state = vi.hoisted(() => ({
   mutate: vi.fn(),
   quota: { can_create: true, invoice_balance: 10 },
-  products: [{ id: 1, name: "Soap", sku: "SOAP", selling_price: 25.5, quantity_in_stock: 5, track_stock: true }],
+  products: [{ id: 1, name: "Soap", sku: "SOAP", selling_price: 100, quantity_in_stock: 5, track_stock: true }],
   loading: false,
   productError: false,
   refetch: vi.fn(),
@@ -25,9 +25,9 @@ beforeEach(() => {
   state.quota = { can_create: true, invoice_balance: 10 };
   state.loading = false;
   state.productError = false;
-  state.products = [{ id: 1, name: "Soap", sku: "SOAP", selling_price: 25.5, quantity_in_stock: 5, track_stock: true }];
+  state.products = [{ id: 1, name: "Soap", sku: "SOAP", selling_price: 100, quantity_in_stock: 5, track_stock: true }];
   state.mutate.mockResolvedValue({
-    invoice_id: "INV-SAVED", amount: "51.00", status: "paid",
+    invoice_id: "INV-SAVED", amount: "200.00", status: "paid",
     receipt_pdf_url: "https://example.test/receipt.pdf",
   });
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -51,15 +51,15 @@ it("records linked items, exact totals and customer, then exposes the saved rece
   fireEvent.change(screen.getByLabelText("Qty"), { target: { value: "2" } });
   fireEvent.click(screen.getByRole("button", { name: /Add a customer name/ }));
   fireEvent.change(screen.getByLabelText(/Customer name/), { target: { value: "Ada" } });
-  expect(screen.getByText(/Wallet fee: ₦100.00/)).toBeVisible();
+  expect(screen.getByText(/Wallet fee: ₦50.00/)).toBeVisible();
   submit();
   await waitFor(() => expect(state.mutate).toHaveBeenCalledOnce());
   expect(state.mutate.mock.calls[0][0]).toMatchObject({
-    operation_id: expect.any(String), amount: 51, currency: "NGN",
+    operation_id: expect.any(String), amount: 200, currency: "NGN",
     payment_method: "cash", customer_name: "Ada",
-    lines: [{ product_id: 1, description: "Soap", quantity: 2, unit_price: 25.5 }],
+    lines: [{ product_id: 1, description: "Soap", quantity: 2, unit_price: 100 }],
   });
-  expect(await screen.findByText("₦51.00 recorded and marked paid.")).toBeVisible();
+  expect(await screen.findByText("₦200.00 recorded and marked paid.")).toBeVisible();
   expect(screen.getByRole("link", { name: "Open saved sale" })).toHaveAttribute("href", "/dashboard/invoices/INV-SAVED");
   expect(screen.getByRole("link", { name: "View receipt" })).toHaveAttribute("href", "https://example.test/receipt.pdf");
 });
@@ -76,18 +76,27 @@ it("supports multiple catalogue lines and preserves both entry modes", async () 
   expect(screen.getAllByLabelText("Qty")[1]).toHaveValue(3);
   submit();
   await waitFor(() => expect(state.mutate).toHaveBeenCalledOnce());
-  expect(state.mutate.mock.calls[0][0].amount).toBe(102);
+  expect(state.mutate.mock.calls[0][0].amount).toBe(400);
   expect(state.mutate.mock.calls[0][0].lines).toHaveLength(2);
+});
+
+it("rejects a Quick Sale below ₦100", () => {
+  render(<QuickSaleForm />);
+  fireEvent.click(screen.getByRole("button", { name: "Amount only" }));
+  fireEvent.change(screen.getByLabelText("Amount (₦)"), { target: { value: "99.99" } });
+  submit();
+  expect(screen.getByText("Minimum sale amount is ₦100.")).toBeVisible();
+  expect(state.mutate).not.toHaveBeenCalled();
 });
 
 it("keeps amount-only sales available without pretending to deduct stock", async () => {
   render(<QuickSaleForm />);
   fireEvent.click(screen.getByRole("button", { name: "Amount only" }));
   expect(screen.getByText(/Amount-only sales do not update stock/)).toBeVisible();
-  fireEvent.change(screen.getByLabelText("Amount (₦)"), { target: { value: "12.50" } });
+  fireEvent.change(screen.getByLabelText("Amount (₦)"), { target: { value: "112.50" } });
   submit();
   await waitFor(() => expect(state.mutate).toHaveBeenCalledOnce());
-  expect(state.mutate.mock.calls[0][0]).toMatchObject({ amount: 12.5, lines: undefined });
+  expect(state.mutate.mock.calls[0][0]).toMatchObject({ amount: 112.5, lines: undefined });
 });
 
 it("retains the operation ID across uncertain retries even when the wallet has emptied", async () => {
@@ -152,7 +161,7 @@ it("provides a top-up route before a sale if the wallet is empty", () => {
 });
 
 it("does not describe a pending receipt as a failed sale", async () => {
-  state.mutate.mockResolvedValue({ invoice_id: "INV-SAVED", amount: "25.50", status: "paid", receipt_pdf_url: null });
+  state.mutate.mockResolvedValue({ invoice_id: "INV-SAVED", amount: "100.00", status: "paid", receipt_pdf_url: null });
   render(<QuickSaleForm />);
   chooseProduct();
   submit();

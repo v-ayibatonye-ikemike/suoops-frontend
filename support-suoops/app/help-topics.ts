@@ -25,7 +25,7 @@ export const helpTopics = [
     description: "No subscriptions. Transaction-based fees and wallet history.",
     href: "/articles/billing/plans",
     keywords: "pricing subscriptions credits insufficient funds topup billing plan fee",
-    steps: ["Manual invoices use a prepaid wallet and an amount-based fee at creation.", "Manual invoicing costs 0.5%, minimum ₦100, with caps shown in Billing. Storefront online payments use a separate 3% fee.", "All features are included; do not buy a retired subscription or invoice-credit plan."],
+    steps: ["Minimum sale: ₦100. Minimum SuoOps fee: ₦50.", "Manual invoices and Quick Sale cost 0.5% from your wallet. Online invoices cost 1% from your proceeds only when paid. Storefront customers pay 3%. See Billing for caps.", "All features are included; do not buy a retired subscription or invoice-credit plan."],
   },
   {
     id: "whatsapp", title: "Get WhatsApp working", label: "WhatsApp",

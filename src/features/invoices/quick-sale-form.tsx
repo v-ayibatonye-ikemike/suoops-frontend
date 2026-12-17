@@ -9,7 +9,7 @@ import { useInvoiceQuota } from "./use-invoice-quota";
 import { useCreateQuickSale } from "./use-quick-sale";
 import { InvoiceLineItems, type LineDraft } from "./invoice-line-items";
 import type { Invoice } from "./use-invoices";
-import { manualInvoiceFee } from "@/constants/pricing";
+import { manualInvoiceFee, MIN_SALE_NAIRA } from "@/constants/pricing";
 
 const PAYMENT_METHODS = [
   { value: "cash", label: "Cash" },
@@ -78,6 +78,10 @@ export function QuickSaleForm() {
       || line.quantity < 1 || !isValidMoney(line.unit_price)
     ))) {
       setError("Choose a catalogue item for each line, with a whole quantity and a positive price of up to two decimal places.");
+      return;
+    }
+    if (saleAmount > 0 && saleAmount < MIN_SALE_NAIRA) {
+      setError(`Minimum sale amount is ₦${MIN_SALE_NAIRA}.`);
       return;
     }
     if (!isValidMoney(saleAmount)) {

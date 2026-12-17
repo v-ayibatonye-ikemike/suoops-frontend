@@ -4,11 +4,11 @@
  * BILLING MODEL v2 (commission-based, no plans):
  * - One free tier. All features are free for everyone.
  * - Fees as low as 0.5%:
- *   • Manual invoices: 0.5% (min ₦100), capped at ₦400 for invoices under
- *     ₦500,000; caps rise to ₦500 from ₦500,000, ₦1,000 from ₦5 million
+ *   • Manual invoices: 0.5% (min ₦50), capped at ₦400 for invoices under
+ *     ₦1 million; caps rise to ₦500 from ₦1 million, ₦1,000 from ₦5 million
  *     and ₦2,000 from ₦10 million, including each exact threshold.
  *   • Storefront orders: 3% commission when the customer pays online,
- *     capped at ₦2,000 per ₦500,000.
+ *     capped at ₦2,000 below ₦1 million, then ₦2,000 per ₦500,000 band.
  * - Wallet top-ups replace "packs": ₦1,250 / ₦5,000 / ₦20,000.
  *
  * Keep in sync with backend app/utils/feature_gate.py
@@ -17,24 +17,30 @@
 
 /** Manual-invoice (wallet) commission (percent). */
 export const MANUAL_FEE_PERCENT = 0.5;
+export const MIN_SALE_NAIRA = 100;
+export const MIN_PLATFORM_FEE = 50;
 export const ONLINE_INVOICE_PERCENT = 1;
-export const ONLINE_INVOICE_CAP = 2000;
+export const HIGH_VALUE_NAIRA = 1_000_000;
+export const ONLINE_INVOICE_CAP = 1000;
+export const ONLINE_HIGH_VALUE_CAP = 2000;
+export const ONLINE_CAP_DESCRIPTION = `₦${ONLINE_INVOICE_CAP.toLocaleString("en-NG")} below ₦1 million and ₦${ONLINE_HIGH_VALUE_CAP.toLocaleString("en-NG")} from ₦1 million`;
 export function onlineInvoiceFeeKobo(principalKobo: number) {
   if (!Number.isSafeInteger(principalKobo) || principalKobo <= 0) throw new RangeError("Invalid invoice amount");
-  return Math.min(ONLINE_INVOICE_CAP * 100, Math.round(principalKobo * ONLINE_INVOICE_PERCENT / 100));
+  const cap = principalKobo < HIGH_VALUE_NAIRA * 100 ? ONLINE_INVOICE_CAP : ONLINE_HIGH_VALUE_CAP;
+  return Math.min(cap * 100, Math.max(MIN_PLATFORM_FEE * 100, Math.round(principalKobo * ONLINE_INVOICE_PERCENT / 100)));
 }
 /** Storefront commission. */
 export const STOREFRONT_FEE_PERCENT = 3;
-export const STOREFRONT_MIN_FEE = 20;
+export const STOREFRONT_MIN_FEE = MIN_PLATFORM_FEE;
 export const STOREFRONT_MAX_FEE = 2000;
 /** Back-compat alias (headline rate historically referenced as 3%). */
 export const PLATFORM_FEE_PERCENT = STOREFRONT_FEE_PERCENT;
 /** Minimum fee (₦) charged per manual invoice. */
-export const MANUAL_INVOICE_MIN_FEE = 100;
+export const MANUAL_INVOICE_MIN_FEE = MIN_PLATFORM_FEE;
 /** Fee ceiling (₦) below the first manual cap threshold. */
 export const MANUAL_INVOICE_MAX_FEE = 400;
 export const MANUAL_FEE_CAP_TIERS = [
-  { threshold: 500_000, cap: 500 },
+  { threshold: HIGH_VALUE_NAIRA, cap: 500 },
   { threshold: 5_000_000, cap: 1000 },
   { threshold: 10_000_000, cap: 2000 },
 ] as const;
@@ -62,7 +68,7 @@ export const FEE_HEADLINE = `No subscription · fees from ${MANUAL_FEE_PERCENT}%
 export const FEE_TAGLINE_SHORT = `Fees as low as ${MANUAL_FEE_PERCENT}%`;
 
 /** One-line "who pays what" summary for the billing card. */
-export const FEE_SUMMARY_SHORT = `Manual invoices: ${MANUAL_FEE_PERCENT}% at creation. Online invoices: ${ONLINE_INVOICE_PERCENT}% on payment, capped at ₦2,000. Shop orders: customers pay ${STOREFRONT_FEE_PERCENT}%.`;
+export const FEE_SUMMARY_SHORT = `Manual invoices: ${MANUAL_FEE_PERCENT}% at creation. Online invoices: ${ONLINE_INVOICE_PERCENT}% on payment, capped at ${ONLINE_CAP_DESCRIPTION}. Shop orders: customers pay ${STOREFRONT_FEE_PERCENT}%.`;
 
 /** Wallet card subtitle. */
 export const WALLET_FEE_TAGLINE = `Funds manual invoices (${MANUAL_FEE_PERCENT}%, min ₦${MANUAL_INVOICE_MIN_FEE}, ${MANUAL_FEE_CAP_DESCRIPTION}, charged at creation)`;
@@ -85,14 +91,16 @@ export function manualInvoiceFee(amount: number): number {
 
 /**
  * Storefront service fee (₦) the BUYER pays on top of the goods, for a goods
- * subtotal of `amount` (₦): 3%, min ₦20, capped at ₦2,000 per ₦500,000 band.
+ * subtotal of `amount` (₦): 3%, min ₦50, higher caps from ₦1 million.
  * Mirrors backend app/utils/feature_gate.py `platform_fee_kobo(channel="storefront")`.
  */
 export function storefrontFee(amount: number): number {
   if (amount <= 0) return 0;
   const feeKobo = Math.round(amount * STOREFRONT_FEE_PERCENT); // amount(₦) * 3 = kobo
   const floorKobo = STOREFRONT_MIN_FEE * 100;
-  const capKobo = STOREFRONT_MAX_FEE * 100 * Math.max(1, Math.ceil(amount / FEE_CAP_TIER_NAIRA));
+  const subtotalKobo = Math.round(amount * 100);
+  const bands = subtotalKobo < HIGH_VALUE_NAIRA * 100 ? 1 : Math.ceil(subtotalKobo / (FEE_CAP_TIER_NAIRA * 100));
+  const capKobo = STOREFRONT_MAX_FEE * 100 * bands;
   return Math.min(Math.max(feeKobo, floorKobo), capKobo) / 100;
 }
 
@@ -133,7 +141,7 @@ export const FREE_PLAN: Plan = {
   features: [
     "All features included — no plans",
     `0.5% per manual invoice (min ₦100; ${MANUAL_FEE_CAP_DESCRIPTION}), from your wallet`,
-    "Online invoices: 1% on payment, capped at ₦2,000",
+    `Online invoices: 1% on payment (minimum ₦50), capped at ${ONLINE_CAP_DESCRIPTION}`,
     "Buyer-protected storefront with courier delivery",
     "Storefront: 3% only when the customer pays",
     "Custom branding, inventory, team & voice",

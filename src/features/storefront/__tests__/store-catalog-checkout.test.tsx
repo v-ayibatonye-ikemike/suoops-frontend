@@ -160,11 +160,11 @@ describe("StoreCatalog checkout quotes", () => {
     await fetchQuote();
     fireEvent.click(screen.getByRole("button", { name: /Test courier/ }));
     expect(screen.getByText(/Paystack adds its processing fee/)).toBeVisible();
-    expect(screen.getByRole("button", { name: "Pay ₦1,530 + fee" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Pay ₦1,550 + fee" })).toBeEnabled();
 
     fireEvent.click(screen.getByRole("button", { name: "Capture location" }));
     await fetchQuote();
-    expect(screen.getByRole("button", { name: "Pay ₦1,830 + fee" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Pay ₦1,850 + fee" })).toBeEnabled();
   });
 
   it("ignores a superseded quote even if its transport does not honor abort", async () => {
@@ -182,7 +182,7 @@ describe("StoreCatalog checkout quotes", () => {
 
     await act(async () => resolveOldQuote(quote(500)));
     expect(screen.getByRole("button", { name: /Test courier/ })).toHaveTextContent("₦800");
-    expect(screen.getByRole("button", { name: "Pay ₦1,830 + fee" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Pay ₦1,850 + fee" })).toBeEnabled();
   });
 
   it("allows explicit self-pickup after a quote failure", async () => {
@@ -190,7 +190,7 @@ describe("StoreCatalog checkout quotes", () => {
     checkout();
     await fetchQuote();
     fireEvent.click(screen.getByRole("button", { name: /I don.t need delivery/ }));
-    expect(screen.getByRole("button", { name: "Pay ₦1,030 + fee" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Pay ₦1,050 + fee" })).toBeEnabled();
   });
 
   it.each([
@@ -202,7 +202,7 @@ describe("StoreCatalog checkout quotes", () => {
     ));
     checkout();
     await fetchQuote();
-    expect(screen.getByRole("button", { name: "Pay ₦1,030 + fee" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Pay ₦1,050 + fee" })).toBeEnabled();
   });
 
   it("does not let an aborted request clear the replacement request's loading state", async () => {
@@ -247,7 +247,7 @@ describe("StoreCatalog checkout quotes", () => {
       ([url]) => String(url).endsWith("/order"),
     );
     expect(orderCalls).toHaveLength(1);
-    expect(JSON.parse(orderCalls[0][1].body)).toMatchObject({ expected_total_kobo: 153000 });
+    expect(JSON.parse(orderCalls[0][1].body)).toMatchObject({ expected_total_kobo: 155000 });
     await act(async () => rejectOrder(new Error("Order unavailable")));
     expect(screen.getByRole("button", { name: /^Pay/ })).toBeEnabled();
     expect(screen.getByText("Order unavailable")).toBeVisible();

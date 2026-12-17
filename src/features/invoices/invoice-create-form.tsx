@@ -9,7 +9,7 @@ import {
 } from "./use-create-invoice";
 import { useInvoiceQuota } from "./use-invoice-quota";
 import { parseFeatureGateError } from "@/lib/feature-gate";
-import { manualInvoiceFee, onlineInvoiceFeeKobo } from "@/constants/pricing";
+import { manualInvoiceFee, MIN_SALE_NAIRA, MIN_PLATFORM_FEE, ONLINE_CAP_DESCRIPTION, onlineInvoiceFeeKobo } from "@/constants/pricing";
 import { InvoiceDescriptionHelper } from "./invoice-description-helper";
 import type { InterpretedInvoice } from "./invoice-interpretation";
 
@@ -131,7 +131,7 @@ export function InvoiceCreateForm({
     return sum + price * item.quantity;
   }, 0);
   const online = quota?.online_invoice_billing === true;
-  const fee = Number.isSafeInteger(previewKobo) && previewKobo > 0
+  const fee = Number.isSafeInteger(previewKobo) && previewKobo >= MIN_SALE_NAIRA * 100
     ? (online ? onlineInvoiceFeeKobo(previewKobo) / 100 : manualInvoiceFee(previewKobo / 100)) : null;
   const needsTopUp = !online && (quota?.can_create === false || (fee !== null && quota?.wallet_balance_kobo != null
     && quota.wallet_balance_kobo < Math.round(fee * 100)));
@@ -181,6 +181,10 @@ export function InvoiceCreateForm({
       }
     }
     const parsedAmount = totalKobo / 100;
+    if (parsedAmount > 0 && parsedAmount < MIN_SALE_NAIRA) {
+      setError(`Minimum invoice amount is ₦${MIN_SALE_NAIRA}.`);
+      return;
+    }
     if (totalKobo <= 0 || Math.round(parsedAmount * 100) !== totalKobo) {
       setError("Enter a positive total that can be represented in whole kobo.");
       return;
@@ -390,7 +394,7 @@ export function InvoiceCreateForm({
           <p>Invoice total: ₦{(previewKobo / 100).toLocaleString("en-NG", { minimumFractionDigits: 2 })}</p>
           {online ? <>
             <p>Wallet charge: ₦0.00</p>
-            <p>SuoOps fee on payment: {naira.format(fee)} (1%, capped at ₦2,000).</p>
+            <p>SuoOps fee on payment: {naira.format(fee)} (1%, minimum ₦{MIN_PLATFORM_FEE}, capped at {ONLINE_CAP_DESCRIPTION}).</p>
             <p>You receive {naira.format((previewKobo - onlineInvoiceFeeKobo(previewKobo)) / 100)} before any separate processing fees. Payment must go through checkout.</p>
           </> : <>
             <p>Wallet fee: ₦{fee.toLocaleString("en-NG", { minimumFractionDigits: 2 })}</p>

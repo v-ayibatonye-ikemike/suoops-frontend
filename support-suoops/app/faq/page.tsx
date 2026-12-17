@@ -26,7 +26,7 @@ const faqCategories: FAQCategory[] = [
       },
       {
         question: "Is Suoops free to use?",
-        answer: "SuoOps has no subscriptions or feature tiers. The full toolkit includes custom branding, tax reports, inventory, team access and your storefront. Manual invoices cost 0.5% (minimum ₦100), capped at ₦400 below ₦500,000; ₦500 from ₦500,000; ₦1,000 from ₦5 million; and ₦2,000 from ₦10 million. Each cap includes its exact threshold. Storefront orders paid online cost 3%. New accounts also start with a small wallet balance."
+        answer: "SuoOps has no subscriptions or feature tiers. Manual invoices and Quick Sale cost 0.5% (minimum ₦50). Online invoices cost 1% on payment (minimum ₦50) and shop orders cost 3% (minimum ₦50). Below ₦1 million the respective caps are ₦400, ₦1,000 and ₦2,000. Higher caps start at ₦1 million."
       },
       {
         question: "How do I set up my business profile?",
@@ -48,7 +48,7 @@ const faqCategories: FAQCategory[] = [
     faqs: [
       {
         question: "Can I add my logo to invoices?",
-        answer: "Yes! Upload your business logo in Settings and it will appear on all your PDF invoices. Custom branding is free — every feature is included; you only pay 0.5% when you invoice."
+        answer: "Yes! Upload your business logo in Settings and it will appear on your PDF invoices. Custom branding is free."
       },
       {
         question: "How do I add VAT/Tax to invoices?",
@@ -74,27 +74,27 @@ const faqCategories: FAQCategory[] = [
     faqs: [
       {
         question: "How does pricing work?",
-        answer: "Suoops is free with every feature included, and fees are as low as 0.5%. Manual invoices cost 0.5% (minimum ₦100), capped at ₦400 below ₦500,000; ₦500 from ₦500,000; ₦1,000 from ₦5 million; and ₦2,000 from ₦10 million, including each exact threshold. The fee is taken from your prepaid wallet at creation. Storefront/online orders are 3% (capped at ₦2,000 per ₦500,000), taken from the customer's payment. No plans, no monthly fees."
+        answer: "Manual invoices cost 0.5% at creation (minimum ₦50). Online invoices cost 1% on payment (minimum ₦50), capped at ₦1,000 below ₦1 million and ₦2,000 from ₦1 million. Storefront orders cost 3% (minimum ₦50), capped at ₦2,000 below ₦1 million, ₦4,000 at ₦1 million, then ₦2,000 more per additional ₦500,000 or part thereof. No monthly fees."
       },
       {
         question: "Do I need a subscription?",
-        answer: "No. There are no subscriptions or plans. Custom branding, tax reports, inventory, team access, governed AI and your storefront are all included. You simply fund a prepaid wallet and pay 0.5% per manual invoice (3% on storefront orders paid online)."
+        answer: "No. Custom branding, tax reports, inventory, team access, governed AI and your storefront are included. You pay 0.5% for manual invoices, 1% on paid online invoices or 3% on paid shop orders, subject to minimums and caps."
       },
       {
         question: "What is the invoice wallet?",
-        answer: "The prepaid wallet funds manual invoicing. Each manual invoice costs 0.5% (minimum ₦100), capped at ₦400 below ₦500,000; ₦500 from ₦500,000; ₦1,000 from ₦5 million; and ₦2,000 from ₦10 million, including each exact threshold. Fees are deducted at creation. Top up anytime — ₦1,250, ₦5,000 or ₦20,000 — from Settings → Billing. New accounts start with a small free balance."
+        answer: "The prepaid wallet funds manual invoicing and Quick Sale. Each costs 0.5% (minimum ₦50), capped at ₦400 below ₦1 million; ₦500 from ₦1 million; ₦1,000 from ₦5 million; and ₦2,000 from ₦10 million. Fees are deducted at creation. Top up anytime — ₦1,250, ₦5,000 or ₦20,000 — from Settings → Billing."
       },
       {
         question: "How do online payments work?",
-        answer: "Turn on online payments and share your storefront link. Customers pay by card or bank transfer, the money settles to your bank account via Paystack, and Suoops keeps a flat 3% commission. Nothing is charged upfront for storefront orders."
+        answer: "Turn on online payments and share your storefront link. Customers pay a 3% service fee subject to a minimum and caps. Nothing is charged upfront for storefront orders."
       },
       {
         question: "What happens if my wallet runs out?",
-        answer: "You can still receive storefront/online payments — the 3% is simply taken from each payment. To keep creating manual invoices, top up your wallet from Settings → Billing. Your data and history are always preserved."
+        answer: "You can still collect online invoices (1%) and shop orders (3%). To keep creating manual invoices, top up your wallet from Settings → Billing. Your data and history are preserved."
       },
       {
         question: "Are there any other fees?",
-        answer: "Manual invoices cost 0.5% (minimum ₦100), capped at ₦400 below ₦500,000; ₦500 from ₦500,000; ₦1,000 from ₦5 million; and ₦2,000 from ₦10 million, including each exact threshold. Storefront orders paid online cost 3%. Courier delivery is quoted separately, and a payment-provider processing fee may also apply."
+        answer: "Manual invoices cost 0.5% (minimum ₦50), online invoices 1% and storefront orders 3% (minimum ₦50). Below ₦1 million the caps are ₦400, ₦1,000 and ₦2,000 respectively. Higher caps start at ₦1 million. Delivery and payment processing are separate."
       }
     ]
   },
