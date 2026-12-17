@@ -21,7 +21,6 @@ import {
   Store,
   Building2, CreditCard,
   TrendingUp,
-  User as UserIcon,
   Wallet,
 } from "lucide-react";
 
@@ -276,14 +275,6 @@ export function DashboardNav() {
                   role="menuitem"
                   className="flex items-center gap-2 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50"
                 >
-                  <UserIcon className="h-4 w-4 text-slate-500" />
-                  Profile
-                </Link>
-                <Link
-                  href="/dashboard/settings"
-                  role="menuitem"
-                  className="flex items-center gap-2 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50"
-                >
                   <SettingsIcon className="h-4 w-4 text-slate-500" />
                   Settings
                 </Link>
@@ -293,7 +284,7 @@ export function DashboardNav() {
                   className="flex items-center gap-2 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50"
                 >
                   <Wallet className="h-4 w-4 text-slate-500" />
-                  Bills &amp; Payments
+                  Wallet &amp; billing
                 </Link>
                 <button
                   type="button"

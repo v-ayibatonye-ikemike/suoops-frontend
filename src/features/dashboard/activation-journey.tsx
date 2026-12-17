@@ -54,7 +54,7 @@ export function getNextActivationAction(
       id: "business",
       label: "Complete business profile",
       description: "Add the details customers see on your invoices.",
-      href: "/dashboard/settings#profile",
+      href: "/dashboard/settings#business-profile",
     };
   }
   if (sellerFirst && state.product_count === 0) {

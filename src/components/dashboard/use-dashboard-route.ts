@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
+import { settingsOwner } from "./settings-destination";
 
 export function useDashboardRoute() {
   const pathname = usePathname();
@@ -17,7 +18,7 @@ export function useDashboardRoute() {
 
   const isActive = (href: string) => {
     if (pathname === "/dashboard/settings") {
-      return href === (hash === "#online-payments" ? pathname + hash : pathname);
+      return href === settingsOwner(hash.slice(1));
     }
     return pathname === href || (href !== "/dashboard" && pathname.startsWith(`${href}/`));
   };

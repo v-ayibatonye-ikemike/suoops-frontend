@@ -82,7 +82,7 @@ const faqCategories: FAQCategory[] = [
       },
       {
         question: "What is the invoice wallet?",
-        answer: "The prepaid wallet funds manual invoicing and Quick Sale. Each costs 0.5% (minimum ₦50), capped at ₦400 below ₦1 million; ₦500 from ₦1 million; ₦1,000 from ₦5 million; and ₦2,000 from ₦10 million. Fees are deducted at creation. Top up anytime — ₦1,250, ₦5,000 or ₦20,000 — from Settings → Billing."
+        answer: "The prepaid wallet funds manual invoicing and Quick Sale. Each costs 0.5% (minimum ₦50), capped at ₦400 below ₦1 million; ₦500 from ₦1 million; ₦1,000 from ₦5 million; and ₦2,000 from ₦10 million. Fees are deducted at creation. Top up anytime — ₦1,250, ₦5,000 or ₦20,000 — from your dashboard wallet."
       },
       {
         question: "How do online payments work?",
@@ -90,7 +90,7 @@ const faqCategories: FAQCategory[] = [
       },
       {
         question: "What happens if my wallet runs out?",
-        answer: "You can still collect online invoices (1%) and shop orders (3%). To keep creating manual invoices, top up your wallet from Settings → Billing. Your data and history are preserved."
+        answer: "You can still collect online invoices (1%) and shop orders (3%) if online payments are active. To keep creating manual invoices, open your dashboard wallet and top up. Your data and history are preserved."
       },
       {
         question: "Are there any other fees?",

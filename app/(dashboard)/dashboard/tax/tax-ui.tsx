@@ -38,7 +38,7 @@ export function CacRow({ registration }: { registration: Registration }) {
         <p className="mt-1 text-brand-textMuted">{[cac_registered_name, rc_number].filter(Boolean).join(" · ")}</p>
       )}
       <Link className={action} href="/dashboard/settings#verification">
-        {cac_verified ? "View verification in Settings" : "Review CAC in Settings"}
+        {cac_verified ? "View verification in Payments" : "Review CAC in Payments"}
       </Link>
     </div>
   );

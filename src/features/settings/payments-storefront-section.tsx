@@ -358,6 +358,7 @@ export function PaymentsStorefrontSection({ mode = "storefront" }: { mode?: "pay
           </div>
         )}
         <div>
+          {hasBank && <a href="#bank" className="flex min-h-11 items-center font-semibold text-brand-jadeText underline">Manage bank account</a>}
           <a href="#verification" className="inline-flex min-h-11 items-center font-semibold text-brand-jadeText underline">Business & identity verification</a>
           <p className="text-brand-textMuted">Check your verification status and eligibility for online payments.</p>
         </div>

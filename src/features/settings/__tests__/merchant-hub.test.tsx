@@ -21,6 +21,7 @@ vi.mock("@/api/payments-storefront", async original => ({
 }));
 const url = "https://suoops.com/store/lagos-fruit";
 beforeEach(() => {
+  api.insights.mockClear();
   window.history.replaceState(null, "", "/dashboard/storefront");
   api.level.mockResolvedValue({ tier: "business", profile_business: "Lagos Fruit" });
   api.store.mockResolvedValue({ enabled: true, has_logo: true, link: url, listable_product_count: 8,
@@ -49,12 +50,12 @@ it("falls back to clipboard without native sharing", async () => {
   expect(await screen.findByText("Link copied")).toBeVisible();
   expect(copyText).toHaveBeenCalledWith(url);
 });
-it("separates visibility, product availability, checkout and unavailable performance", async () => {
+it("separates store status from reporting in Insights", async () => {
   api.store.mockResolvedValueOnce({ enabled: true, link: url, listable_product_count: 0 });
   api.bank.mockResolvedValueOnce({ online_payments_enabled: false });
-  api.insights.mockRejectedValueOnce(new Error("Unavailable"));
   mount(<PaymentsStorefrontSection />);
-  expect(await screen.findByText(/Performance unavailable/)).toBeVisible();
+  expect(await screen.findByRole("link", { name: /store performance in Insights/ })).toHaveAttribute("href", "/dashboard/analytics");
+  expect(api.insights).not.toHaveBeenCalled();
   expect(screen.getByText(/No listed products.*Online checkout off/)).toBeVisible();
   expect(screen.getByText("Live")).toBeVisible();
 });
@@ -62,7 +63,8 @@ it("removes setup for a completed business but leaves management links", async (
   mount();
   expect(await screen.findByText("Business verified")).toBeVisible();
   expect(screen.queryByRole("progressbar")).toBeNull();
-  expect(screen.getByRole("link", { name: "My Storefront" })).toHaveAttribute("href", "/dashboard/storefront");
+  expect(screen.getByRole("link", { name: "Team members" })).toHaveAttribute("href", "/dashboard/settings#team");
+  expect(screen.queryByRole("link", { name: /My Storefront|Payment methods|Bank account/ })).toBeNull();
 });
 it("distinguishes identity-only from business approval", async () => {
   api.level.mockResolvedValueOnce({ tier: "identity", profile_business: "Lagos Fruit" });
@@ -76,11 +78,11 @@ it("offers only missing setup steps", async () => {
   mount();
   expect(await screen.findByRole("progressbar")).toHaveAttribute("value", "2");
   expect(screen.getByRole("link", { name: /Business logo/ })).toHaveAttribute("href", "/dashboard/settings#logo");
+  expect(screen.queryByRole("link", { name: "Logo & branding" })).toBeNull();
 });
-it("shows live totals and editing only after the information link is selected", async () => {
+it("only opens editing after the information link is selected", async () => {
   mount(<PaymentsStorefrontSection />);
-  expect(await screen.findByText("12")).toBeVisible();
-  expect(screen.getByText(/20,000/)).toBeVisible();
+  expect(await screen.findByRole("link", { name: "Store information" })).toBeVisible();
   expect(screen.queryByText("Storefront setup checklist")).toBeNull();
   expect(screen.queryByRole("textbox", { name: "Store link" })).toBeNull();
   fireEvent.click(screen.getByRole("link", { name: "Store information" }));
