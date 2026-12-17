@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { InvoiceCapacity } from "./collection-capacity";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { Check, Copy, CreditCard, Download, ExternalLink, QrCode, Store } from "lucide-react";
@@ -48,6 +49,7 @@ export function PaymentsStorefrontSection({ mode = "storefront" }: { mode?: "pay
   const isStore = mode === "storefront";
   const queryClient = useQueryClient();
   const [copied, setCopied] = useState(false);
+  const [accepted, setAccepted] = useState(false);
   const [showQr, setShowQr] = useState(false);
   const [showAdvice, setShowAdvice] = useState(false);
   const [panel, setPanel] = useState("");
@@ -70,6 +72,13 @@ export function PaymentsStorefrontSection({ mode = "storefront" }: { mode?: "pay
     refetchOnMount: "always",
   });
 
+  function refreshPayments() {
+    setAccepted(false);
+    for (const key of ["bankDetails", "invoice-quota", "storefrontStatus", "merchantVerification"]) {
+      void queryClient.invalidateQueries({ queryKey: [key] });
+    }
+  }
+
   const enablePayments = useMutation({
     mutationFn: enableOnlinePayments,
     onSuccess: () => {
@@ -80,7 +89,7 @@ export function PaymentsStorefrontSection({ mode = "storefront" }: { mode?: "pay
         ["bankDetails"],
         (old) => (old ? { ...old, online_payments_enabled: true } : old),
       );
-      queryClient.invalidateQueries({ queryKey: ["bankDetails"] });
+      refreshPayments();
     },
     onError: (error) => toast.error(errorMessage(error, "Could not enable online payments.")),
   });
@@ -93,7 +102,7 @@ export function PaymentsStorefrontSection({ mode = "storefront" }: { mode?: "pay
         ["bankDetails"],
         (old) => (old ? { ...old, online_payments_enabled: false } : old),
       );
-      queryClient.invalidateQueries({ queryKey: ["bankDetails"] });
+      refreshPayments();
     },
     onError: (error) => toast.error(errorMessage(error, "Could not turn off online payments.")),
   });
@@ -322,11 +331,23 @@ export function PaymentsStorefrontSection({ mode = "storefront" }: { mode?: "pay
             </button>
           </div>
         ) : (
-          <div>
+          <div className="space-y-3 leading-relaxed">
+            <h4 className="font-semibold">Before you enable online payments</h4>
+            <p>If you enabled payments before this update, new checkouts are paused until you accept. Eligible unpaid links will work again. Payments already started, refunds and payouts continue through normal checks.</p>
+            <p><strong>Manual invoices and Quick Sale</strong> have no online collection limits. Normal wallet fees apply. New manual invoices can display your bank details.</p>
+            <p><strong>Online invoices</strong> hide your bank details. We deduct 1% when paid (₦50 minimum, capped at ₦1,000 below ₦1 million and ₦2,000 from ₦1 million). Storefront buyers pay a separate 3% service fee subject to minimums and caps. Processing fees may apply.</p>
+            <InvoiceCapacity amount={0} />
+            <p>Basic: ₦200,000 per order and ₦500,000 outstanding. Identity verified: ₦400,000 per order and ₦1 million outstanding. These are not daily limits. Business limits depend on review.</p>
+            <p>Individuals can apply without CAC using a personal account in their own name. Verification, provider approval and buyer protection checks may delay payouts.</p>
+            <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg bg-slate-50 p-3 font-medium">
+              <input type="checkbox" checked={accepted} disabled={enablePayments.isPending || !hasBank}
+                onChange={(event) => setAccepted(event.target.checked)} className="mt-1 h-5 w-5 shrink-0 accent-emerald-700" />
+              I accept the online collection limits, fees and payout conditions for my business.
+            </label>
             <button
               type="button"
-              onClick={() => enablePayments.mutate()}
-              disabled={!hasBank || enablePayments.isPending || bankDetails.isLoading}
+              onClick={() => enablePayments.mutate("online-collections-v1")}
+              disabled={!accepted || !hasBank || enablePayments.isPending || bankDetails.isLoading}
               className="min-h-11 rounded-lg bg-brand-evergreen px-4 py-2 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
             >
               {enablePayments.isPending ? "Enabling…" : "Enable online payments"}
@@ -338,7 +359,7 @@ export function PaymentsStorefrontSection({ mode = "storefront" }: { mode?: "pay
         )}
         <div>
           <a href="#verification" className="inline-flex min-h-11 items-center font-semibold text-brand-jadeText underline">Business & identity verification</a>
-          <p className="text-brand-textMuted">View payment limits and verification status. Local bank transfers do not require verification.</p>
+          <p className="text-brand-textMuted">Check your verification status and eligibility for online payments.</p>
         </div>
         <details>
           <summary className="cursor-pointer font-semibold">Fees, currency & payouts</summary>
@@ -397,7 +418,7 @@ export function PaymentsStorefrontSection({ mode = "storefront" }: { mode?: "pay
           enablingStore={enableShop.isPending}
           enablingPayments={enablePayments.isPending}
           onEnableStore={() => enableShop.mutate()}
-          onEnablePayments={() => enablePayments.mutate()}
+          onEnablePayments={() => window.location.assign("/dashboard/settings#online-payments")}
         />
         </details>}
 

@@ -1,4 +1,5 @@
 "use client";
+import { FeaturePreview } from "@/components/feature-preview";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Mail } from "lucide-react";
@@ -50,11 +51,14 @@ export default function SettingsPage() {
         return <MerchantVerificationSection />;
       case "online-payments":
       case "storefront":
-        return <PaymentsStorefrontSection key={id} mode={id === "storefront" ? "storefront" : "payments"} />;
+        return <>
+          <FeaturePreview feature={id === "storefront" ? "Storefront and delivery" : "Online payments, international cards and crypto"} />
+          <PaymentsStorefrontSection key={id} mode={id === "storefront" ? "storefront" : "payments"} />
+        </>;
       case "team":
         return <TeamManagementSection />;
       case "privacy":
-        return <AIPreferencesSection />;
+        return <><FeaturePreview feature="AI assistant" /><AIPreferencesSection /></>;
       case "notifications":
         return <div className="rounded-xl bg-white"><RetentionPreferences /></div>;
       case "delete-account":

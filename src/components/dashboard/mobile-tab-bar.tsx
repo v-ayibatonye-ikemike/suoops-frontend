@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Drawer } from "@/components/ui/drawer";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useDashboardRoute } from "./use-dashboard-route";
 import { useQuery } from "@tanstack/react-query";
 import {
   BarChart3,
@@ -19,7 +20,6 @@ import {
   Building2, CreditCard,
   TrendingUp,
   Wallet,
-  X,
 } from "lucide-react";
 
 import { apiClient } from "@/api/client";
@@ -124,10 +124,21 @@ const MORE_TABS: TabItem[] = [
  * a centered "+" action, and a "More" sheet that catches the long tail.
  */
 export function MobileTabBar() {
-  const pathname = usePathname();
+  const { isActive, pathname } = useDashboardRoute();
   const newInvoice = useNewInvoiceDrawer();
   const [moreOpen, setMoreOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
+  useEffect(() => {
+    const wide = window.matchMedia?.("(min-width: 1024px)");
+    const closeOnDesktop = () => {
+      if (wide?.matches) {
+        setMoreOpen(false);
+        setCreateOpen(false);
+      }
+    };
+    wide?.addEventListener("change", closeOnDesktop);
+    return () => wide?.removeEventListener("change", closeOnDesktop);
+  }, []);
 
   const { data: user } = useQuery<CurrentUser>({
     queryKey: ["currentUser"],
@@ -151,20 +162,15 @@ export function MobileTabBar() {
     { id: "account", label: "Account" },
   ] as const;
 
-  const isActive = (href: string) => {
-    const base = href.split("#")[0];
-    return base === "/dashboard" ? pathname === base : pathname.startsWith(base);
-  };
-
   // Render only on small screens
   return (
     <>
       {/* Spacer so floating bar doesn't cover content */}
-      <div aria-hidden className="h-20 md:hidden" />
+      <div aria-hidden className="h-[calc(6rem+env(safe-area-inset-bottom))] lg:hidden" />
 
       <nav
         aria-label="Primary"
-        className="fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur shadow-[0_-4px_16px_rgba(15,118,110,0.08)] md:hidden"
+        className="fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 bg-white shadow-[0_-4px_16px_rgba(15,118,110,0.06)] lg:hidden"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
         <ul className="grid grid-cols-5 items-end">
@@ -175,8 +181,8 @@ export function MobileTabBar() {
                 <Link
                   href={href}
                   aria-current={active ? "page" : undefined}
-                  className={`flex flex-col items-center gap-0.5 px-1 py-2 text-[10px] font-medium transition ${
-                    active ? "text-brand-jade" : "text-slate-500"
+                  className={`flex min-h-12 flex-col items-center gap-1 px-1 py-2 text-xs font-medium transition ${
+                    active ? "bg-emerald-50 text-emerald-900" : "text-slate-600"
                   }`}
                 >
                   <Icon className={`h-5 w-5 ${active ? "text-brand-jade" : ""}`} />
@@ -191,7 +197,9 @@ export function MobileTabBar() {
             <button
               type="button"
               onClick={() => setCreateOpen(true)}
-              aria-label="Create invoice"
+              aria-label="Create invoice or receipt"
+              aria-haspopup="dialog"
+              aria-expanded={createOpen}
               className="-mt-6 mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-brand-jade text-white shadow-lg ring-4 ring-white transition active:scale-95"
             >
               <Plus className="h-6 w-6" />
@@ -205,8 +213,8 @@ export function MobileTabBar() {
                 <Link
                   href={href}
                   aria-current={active ? "page" : undefined}
-                  className={`flex flex-col items-center gap-0.5 px-1 py-2 text-[10px] font-medium transition ${
-                    active ? "text-brand-jade" : "text-slate-500"
+                  className={`flex min-h-12 flex-col items-center gap-1 px-1 py-2 text-xs font-medium transition ${
+                    active ? "bg-emerald-50 text-emerald-900" : "text-slate-600"
                   }`}
                 >
                   <Icon className={`h-5 w-5 ${active ? "text-brand-jade" : ""}`} />
@@ -220,7 +228,9 @@ export function MobileTabBar() {
             <button
               type="button"
               onClick={() => setMoreOpen(true)}
-              className="flex w-full flex-col items-center gap-0.5 px-1 py-2 text-[10px] font-medium text-slate-500"
+              aria-haspopup="dialog"
+              aria-expanded={moreOpen}
+              className={`flex min-h-12 w-full flex-col items-center gap-1 px-1 py-2 text-xs font-medium ${moreTabsToShow.some(item => isActive(item.href)) ? "bg-emerald-50 text-emerald-900" : "text-slate-600"}`}
             >
               <MenuIcon className="h-5 w-5" />
               <span>More</span>
@@ -231,25 +241,7 @@ export function MobileTabBar() {
 
       {/* "More" sheet */}
       {moreOpen && (
-        <div className="fixed inset-0 z-40 md:hidden" role="dialog" aria-modal="true">
-          <button
-            type="button"
-            aria-label="Close menu"
-            onClick={() => setMoreOpen(false)}
-            className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
-          />
-          <div className="absolute inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto rounded-t-2xl bg-white p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] shadow-2xl">
-            <div className="mb-3 flex items-center justify-between">
-              <p className="text-sm font-semibold text-slate-900">More</p>
-              <button
-                type="button"
-                onClick={() => setMoreOpen(false)}
-                aria-label="Close"
-                className="rounded-lg p-1 text-slate-500 hover:bg-slate-100"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
+        <Drawer open={moreOpen} onClose={() => setMoreOpen(false)} title="More" size="max-w-lg">
             <div className="space-y-4">
               {moreSections.map((section) => {
                 const items = moreTabsToShow.filter((item) => item.section === section.id);
@@ -258,17 +250,24 @@ export function MobileTabBar() {
                   <section key={section.id} aria-labelledby={`more-${section.id}`}>
                     <p
                       id={`more-${section.id}`}
-                      className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400"
+                      className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-600"
                     >
                       {section.label}
                     </p>
-                    <ul className="grid gap-2 sm:grid-cols-2">
+                    <ul className="divide-y divide-slate-100">
                       {items.map(({ href, label, description, Icon }) => (
                         <li key={href}>
                           <Link
                             href={href}
                             onClick={() => setMoreOpen(false)}
-                            className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 transition active:bg-slate-50"
+                            onNavigate={(event) => {
+                              if (pathname === "/dashboard/settings" && href.startsWith(pathname)) {
+                                event.preventDefault();
+                                window.location.hash = href.split("#")[1] ?? "";
+                              }
+                            }}
+                            aria-current={isActive(href) ? "page" : undefined}
+                            className="flex items-center gap-3 rounded-lg px-2 py-3 transition active:bg-slate-50 aria-[current=page]:bg-emerald-50"
                           >
                             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-brand-jade">
                               <Icon className="h-5 w-5" />
@@ -289,31 +288,12 @@ export function MobileTabBar() {
                 );
               })}
             </div>
-          </div>
-        </div>
+        </Drawer>
       )}
 
       {/* Keep already-paid sales separate from invoices that still need payment. */}
       {createOpen && (
-        <div className="fixed inset-0 z-40 md:hidden" role="dialog" aria-modal="true">
-          <button
-            type="button"
-            aria-label="Close create menu"
-            onClick={() => setCreateOpen(false)}
-            className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
-          />
-          <div className="absolute inset-x-0 bottom-0 rounded-t-2xl bg-white p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] shadow-2xl">
-            <div className="mb-3 flex items-center justify-between">
-              <p className="text-sm font-semibold text-slate-900">Create invoice</p>
-              <button
-                type="button"
-                onClick={() => setCreateOpen(false)}
-                aria-label="Close"
-                className="rounded-lg p-1 text-slate-500 hover:bg-slate-100"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
+        <Drawer open={createOpen} onClose={() => setCreateOpen(false)} title="Invoice or receipt" size="max-w-md">
             <div className="space-y-2">
               <button type="button" onClick={() => {
                 setCreateOpen(false);
@@ -389,8 +369,7 @@ export function MobileTabBar() {
                 </span>
               </button>
             </div>
-          </div>
-        </div>
+        </Drawer>
       )}
     </>
   );

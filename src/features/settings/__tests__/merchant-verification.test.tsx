@@ -6,6 +6,7 @@ import toast from "react-hot-toast";
 import { apiClient } from "@/api/client";
 import type { MerchantVerificationStatus } from "@/api/merchant-verification";
 import { MerchantVerificationSection } from "../merchant-verification-section";
+import { CollectionCapacity } from "../collection-capacity";
 
 vi.mock("@/api/client", () => ({ apiClient: { get: vi.fn(), post: vi.fn() } }));
 vi.mock("react-hot-toast", () => ({ default: { success: vi.fn(), error: vi.fn() } }));
@@ -22,6 +23,16 @@ async function fill() {
   return user;
 }
 describe("Paid merchant verification", () => {
+  it("distinguishes per-order and remaining capacity without rounding away a kobo", () => {
+    const data = { ...current, remaining_collection_kobo: 149999 };
+    const view = render(<CollectionCapacity data={data} amount={150000} />);
+    expect(screen.getByText("₦1,499.99")).toBeVisible();
+    expect(screen.getByRole("alert")).toHaveTextContent("Not enough capacity");
+    view.rerender(<CollectionCapacity data={data} amount={149999} />);
+    expect(screen.queryByRole("alert")).toBeNull();
+    view.rerender(<CollectionCapacity data={data} amount={20000001} />);
+    expect(screen.getByRole("alert")).toHaveTextContent("per-order limit");
+  });
   beforeEach(() => {
     vi.resetAllMocks();
     current = {

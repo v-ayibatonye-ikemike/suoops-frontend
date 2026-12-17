@@ -121,7 +121,7 @@ export default function TopUpWalletPage() {
         </div>
 
         <div className="mt-6 text-center">
-          <button onClick={() => router.back()} className="text-sm text-brand-textMuted hover:text-brand-text">
+          <button onClick={() => router.back()} className="min-h-11 px-3 text-sm text-brand-textMuted hover:text-brand-text">
             ← Back
           </button>
         </div>

@@ -1,4 +1,5 @@
 "use client";
+import { FeaturePreview } from "@/components/feature-preview";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -141,6 +142,7 @@ export default function InventoryPage() {
         </div>
       </div>
 
+      <FeaturePreview feature="Advanced inventory tools" />
       {/* Summary Cards */}
       <InventorySummaryCards />
 

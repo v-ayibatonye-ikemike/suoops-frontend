@@ -15,7 +15,7 @@ export default function InvoiceDetailPage() {
         <div className="mb-6">
           <Link
             href="/dashboard/invoices"
-            className="inline-flex items-center gap-2 text-sm font-medium text-brand-textMuted hover:text-brand-text transition"
+            className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-brand-textMuted hover:text-brand-text transition"
           >
             <svg
               className="h-4 w-4"

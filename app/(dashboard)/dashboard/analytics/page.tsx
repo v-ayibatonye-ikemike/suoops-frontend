@@ -43,7 +43,10 @@ export default function AnalyticsPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-5 px-4 py-6 text-brand-text sm:px-6 lg:py-10">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold sm:text-3xl">Insights</h1>
+        <div>
+          <h1 className="text-2xl font-bold sm:text-3xl">Insights</h1>
+          <p className="mt-1 text-sm text-slate-600">Choose a period and currency to review your business records.</p>
+        </div>
         {data && !error && <ExportReport key={`${period}-${currency}`} data={data} />}
         <div className="flex w-full flex-wrap gap-2 text-sm font-semibold lg:ml-auto lg:w-auto">
           <select aria-label="Insights period" value={period}

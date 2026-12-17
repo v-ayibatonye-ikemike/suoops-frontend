@@ -152,7 +152,7 @@ export function InvoiceListWithDetail() {
         <p className="text-sm text-rose-800" role="alert">
           {getApiErrorMessage(error, "Failed to load invoices. Please refresh.")}
         </p>
-        <button type="button" onClick={() => { setStartDate(""); setEndDate(""); setSearchQuery(""); setStatusFilter("all"); }} className="mt-3 text-sm font-semibold text-brand-teal underline">
+        <button type="button" onClick={() => { setStartDate(""); setEndDate(""); setSearchQuery(""); setStatusFilter("all"); }} className="mt-2 min-h-11 px-2 text-sm font-semibold text-brand-teal underline">
           Clear filters
         </button>
       </div>

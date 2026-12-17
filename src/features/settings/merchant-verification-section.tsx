@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { MerchantBadge } from "@/components/merchant-badge";
+import { CollectionCapacity } from "./collection-capacity";
 import {
   cancelMerchantIdentity, getMerchantVerification, refreshMerchantIdentity,
   startMerchantIdentity, submitBusinessReview, verificationSummary, verifyMerchantCAC,
@@ -124,9 +125,7 @@ export function MerchantVerificationSection() {
         <div className="space-y-2 rounded-xl bg-brand-evergreen p-5 text-white">
           <p className="text-xs font-medium uppercase tracking-widest">Account level</p>
           <h3 className="text-2xl font-semibold">{data.tier === "identity" ? "Identity Verified" : data.tier === "business" ? "Business Verified" : "Basic"}</h3>
-          <p>Online collections: {data.order_limit_naira != null && data.held_limit_naira != null
-            ? `${naira(data.order_limit_naira * 100)} per order · ${naira(data.held_limit_naira * 100)} held at once`
-            : "Subject to provider and risk limits"}</p>
+          <CollectionCapacity data={data} />
         </div>
         <div className="space-y-2">
           {mismatch && <p role="alert" className="text-amber-800">
@@ -165,7 +164,11 @@ export function MerchantVerificationSection() {
           : !unfinished && <div className="grid gap-3 border-t pt-4">
             <h3 className="text-lg font-semibold">Business registration</h3>
             <p>{data.profile_business || "Add your business name first."} <a href="#business-profile" className="font-medium underline">Edit business name</a></p>
-            {data.tier === "basic" && <p>Individuals can skip registration. Registered businesses need CAC and payout account approval.</p>}
+            {data.tier === "basic" && <div className="space-y-2 rounded-xl bg-slate-50 p-4">
+              <h3 className="font-semibold">Selling as an individual?</h3>
+              <p>You can skip the CAC field and use a personal bank account in your own name. Payouts depend on identity checks, account matching, review and provider approval.</p>
+              <p>Registered businesses need CAC and payout account approval.</p>
+            </div>}
             <label className="text-sm">CAC registration number
               <input aria-label="CAC registration number" value={rc} maxLength={20}
                 onChange={(event) => setRc(event.target.value)} placeholder="RC1234567 or BN1234567"
@@ -216,7 +219,7 @@ export function MerchantVerificationSection() {
           its payout account before approval. A registry match alone is not approval.
         </p>}
         <details className="border-t"><summary className="cursor-pointer py-3 font-medium">How verification works</summary>
-          Enter your NIN only on the secure verification page. Eligible stores can appear in search without a badge. Personal identity and payout approval earns Verified Seller. Verified Business also requires registration, authority and beneficial ownership checks. Higher limits and faster settlement depend on your track record, risk checks and provider requirements. Tax ID is optional in <a href="/dashboard/tax/profile" className="underline">Tax profile</a>.
+          Enter your BVN only on the secure verification page. Personal identity and payout approval earns Verified Seller. Verified Business also requires registration, authority and beneficial ownership checks. Higher limits and faster settlement depend on your track record, risk checks and provider requirements. Tax ID is optional in <a href="/dashboard/tax/profile" className="underline">Tax profile</a>.
         </details>
       </>}
     </section>

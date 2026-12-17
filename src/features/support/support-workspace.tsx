@@ -1,4 +1,5 @@
 "use client";
+import { FeaturePreview } from "@/components/feature-preview";
 
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -101,15 +102,15 @@ function SupportAccountWorkspace({ actor }: { actor: string | null }) {
 
   return (
     <main className="mx-auto max-w-6xl space-y-8 px-4 py-8 text-slate-900">
-      <header className="rounded-2xl bg-emerald-950 p-6 text-white sm:p-8">
-        <p className="text-sm font-semibold text-emerald-200">SuoOps support</p>
-        <h1 className="mt-2 text-3xl font-bold">Let&apos;s get you unstuck.</h1>
+      <header className="border-b border-slate-200 pb-5">
+        <h1 className="text-2xl font-bold tracking-tight">Help &amp; tickets</h1>
         <p className="mt-3 max-w-2xl">Find a safe next step, ask for help, and follow your tickets in one place. If you were charged, don&apos;t pay again while a payment is being checked.</p>
-        <a href="https://support.suoops.com" className="mt-4 inline-block font-semibold underline">Browse all help guides</a>
+        <a href="https://support.suoops.com" className="mt-2 inline-flex min-h-11 items-center font-semibold underline">Browse all help guides</a>
       </header>
       <div className="grid gap-8 lg:grid-cols-2">
         <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7" aria-labelledby="guidance-title">
           <h2 id="guidance-title" className="text-xl font-bold">Ask SuoOps</h2>
+          <FeaturePreview feature="AI assistance" />
           <p className="mt-2 text-sm text-slate-600">Answers use reviewed product guidance. Account context is read-only. This assistant cannot verify deposits or change balances.</p>
           <form onSubmit={ask} className="mt-4 space-y-4">
             <label htmlFor="support-question" className="block font-medium">What do you need help with?</label>

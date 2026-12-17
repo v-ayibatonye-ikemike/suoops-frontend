@@ -1,4 +1,5 @@
 "use client";
+import { FeaturePreview } from "@/components/feature-preview";
 
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
@@ -183,6 +184,7 @@ export function WebAssistant() {
         initialFocusRef={inputRef}
       >
         <div className="space-y-5 [overflow-wrap:anywhere]">
+          <FeaturePreview feature="AI assistant" />
           <p className="text-xs text-slate-600">
             On: <span className="font-semibold capitalize">{page}</span>. I never save, send, charge or delete anything for you.
           </p>

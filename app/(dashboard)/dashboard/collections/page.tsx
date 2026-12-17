@@ -1,3 +1,4 @@
+import { FeaturePreview } from "@/components/feature-preview";
 import { HandCoins } from "lucide-react";
 
 import { CollectionsAssistant } from "@/features/collections/collections-assistant";
@@ -10,13 +11,13 @@ export default function CollectionsPage() {
           <HandCoins className="h-6 w-6 text-brand-jade" aria-hidden />
         </div>
         <div>
-          <h1 className="text-2xl font-bold text-brand-dark">Get paid respectfully</h1>
+          <h1 className="text-2xl font-bold text-brand-text">Collections</h1>
           <p className="mt-1 max-w-2xl text-sm text-brand-muted">
-            SuoOps ranks overdue invoices and prepares respectful reminders. You edit and
-            approve every message before anything is sent.
+            Review overdue invoices first. Edit and approve each reminder before sending.
           </p>
         </div>
       </header>
+      <FeaturePreview feature="Assisted reminders" />
       <CollectionsAssistant />
     </main>
   );

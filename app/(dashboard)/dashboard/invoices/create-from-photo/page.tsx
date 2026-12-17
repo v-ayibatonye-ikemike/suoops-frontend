@@ -17,7 +17,7 @@ export default function OcrRemovedPage() {
       <div className="mx-auto max-w-2xl px-4">
         {/* Breadcrumb */}
         <div className="mb-4 flex items-center space-x-2 text-sm text-slate-600">
-          <Link href="/dashboard/invoices" className="hover:text-blue-600">
+          <Link href="/dashboard/invoices" className="inline-flex min-h-11 items-center text-emerald-800 hover:underline">
             Invoices
           </Link>
           <span>›</span>
@@ -31,23 +31,19 @@ export default function OcrRemovedPage() {
           </div>
           
           <h1 className="text-2xl font-bold text-slate-900 mb-2">
-            Photo OCR Feature Unavailable
+            Photo invoices are unavailable
           </h1>
           
           <p className="text-slate-600 mb-6 max-w-md mx-auto">
-            We&apos;ve temporarily removed the photo-to-invoice feature to focus on 
-            improving core invoicing for small businesses. You can still create 
-            invoices manually or via WhatsApp.
+            Enter the details yourself or send them to SuoOps on WhatsApp.
           </p>
 
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <Button onClick={() => newInvoice.open()} className="w-full sm:w-auto">
                 Create Invoice Manually
               </Button>
-            <Link href="/dashboard/invoices">
-              <Button variant="outline" className="w-full sm:w-auto">
+            <Link href="/dashboard/invoices" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 px-4 text-sm font-semibold text-emerald-800 hover:bg-emerald-50">
                 View All Invoices
-              </Button>
             </Link>
           </div>
 

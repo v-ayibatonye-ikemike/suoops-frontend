@@ -41,7 +41,7 @@ function DashboardHero() {
   });
   const firstName = (user?.name || user?.email || "there").split(/[\s@]/)[0];
   return (
-    <div className="mb-5 flex flex-col gap-4 rounded-2xl border border-brand-border bg-white p-4 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
+    <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
       <div className="min-w-0 break-words">
         <p className="text-sm font-medium text-brand-muted">
           {greeting()}, {firstName}
@@ -50,7 +50,7 @@ function DashboardHero() {
           Your business today
         </h1>
         <p className="mt-2 max-w-xl text-sm text-brand-textMuted">
-          Create an invoice for money owed. Record a sale for money already received.
+          Still owed? Create an invoice. Already paid? Record a sale for a receipt.
         </p>
       </div>
       <div role="group" aria-label="Invoice and sales actions" className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 lg:shrink-0">

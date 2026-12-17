@@ -127,8 +127,8 @@ export default function ExpensesPage() {
       </p>}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl font-bold sm:text-2xl md:text-3xl">Expense Tracking</h1>
-          <p className="mt-1 text-xs text-gray-600 sm:text-sm">Track business expenses and analyze spending</p>
+          <h1 className="text-2xl font-bold sm:text-3xl">Expenses</h1>
+          <p className="mt-1 text-sm text-slate-600">Record a business cost or review spending by month.</p>
         </div>
         <div className="flex w-full gap-2 sm:w-auto">
           <a
@@ -140,9 +140,9 @@ export default function ExpensesPage() {
             <MessageCircle className="h-4 w-4" />
             Add on WhatsApp
           </a>
-          <Button onClick={() => setShowForm(!showForm)} className="flex-1 gap-2 sm:flex-none">
+          <Button aria-expanded={showForm} onClick={() => setShowForm(!showForm)} className="min-h-11 flex-1 gap-2 sm:flex-none">
             <Plus className="h-4 w-4" />
-            Quick add
+            {showForm ? "Close form" : "Quick add"}
           </Button>
         </div>
       </div>

@@ -32,7 +32,7 @@ export function CashPositionCard() {
   if (error || !data) return (
     <div role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
       Could not load your money snapshot. No totals are shown until it is available.
-      <button type="button" onClick={() => void refetch()} className="ml-2 font-semibold underline">
+      <button type="button" onClick={() => void refetch()} className="min-h-11 px-2 font-semibold underline">
         Retry snapshot
       </button>
     </div>

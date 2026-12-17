@@ -1,4 +1,5 @@
 "use client";
+import { FeaturePreview } from "@/components/feature-preview";
 
 import Link from "next/link";
 import { useInfiniteQuery } from "@tanstack/react-query";
@@ -18,6 +19,7 @@ export default function StoreOrders() {
   return <main className="mx-auto max-w-3xl space-y-4 px-4 py-6 text-brand-text">
     <Link className="inline-flex min-h-11 items-center text-brand-jadeText" href="/dashboard/storefront">← My Storefront</Link>
     <h1 className="text-2xl font-bold">Customer orders</h1>
+    <FeaturePreview feature="Storefront and delivery" />
     <p className="text-sm">Open an order to manage delivery and buyer messages.</p>
     <div className="divide-y rounded-2xl bg-white">
       {Array.from(orders.values(), order => (

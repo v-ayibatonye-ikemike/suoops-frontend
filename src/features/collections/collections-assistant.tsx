@@ -301,7 +301,7 @@ export function CollectionsAssistant() {
     return (
       <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">
         Collections could not be loaded. Please try again.
-        <button type="button" disabled={priorities.isFetching} onClick={() => void priorities.refetch()} className="ml-2 font-semibold underline">Retry collections</button>
+        <button type="button" disabled={priorities.isFetching} onClick={() => void priorities.refetch()} className="min-h-11 px-2 font-semibold underline">Retry collections</button>
       </p>
     );
   }
@@ -311,7 +311,7 @@ export function CollectionsAssistant() {
       {priorities.error && (
         <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800" role="alert">
           Collections could not be refreshed. Your edits have been kept.
-          <button type="button" disabled={priorities.isFetching} onClick={() => void priorities.refetch()} className="ml-2 underline">Retry collections</button>
+          <button type="button" disabled={priorities.isFetching} onClick={() => void priorities.refetch()} className="min-h-11 px-2 font-semibold underline">Retry collections</button>
         </p>
       )}
       {metrics.error && (

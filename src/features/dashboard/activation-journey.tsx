@@ -10,7 +10,6 @@ import {
   FileText,
   Landmark,
   Package,
-  Store,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -45,7 +44,7 @@ export function isStorefrontReady(state: ActivationState): boolean {
   );
 }
 
-/** Core activation is prioritised; the storefront remains a growth recommendation. */
+/** Preview features are not prerequisites for completing setup. */
 export function getNextActivationAction(
   state: ActivationState,
   sellerFirst = false,
@@ -62,7 +61,7 @@ export function getNextActivationAction(
     return {
       id: "catalogue",
       label: "Add your first product or service",
-      description: "Save your items once, then reuse them on invoices and your shop. No bank details needed yet.",
+      description: "Save your items once, then reuse them on invoices. No bank details needed yet.",
       href: "/dashboard/inventory",
     };
   }
@@ -70,7 +69,7 @@ export function getNextActivationAction(
     return {
       id: "bank",
       label: "Add bank details before invoicing",
-      description: "Customers need your bank details on invoices to pay you. Online payments and payouts have their own setup requirements.",
+      description: "Use your own account for direct transfers. Check the account name before sharing an invoice.",
       href: "/dashboard/settings#bank-details",
     };
   }
@@ -82,31 +81,12 @@ export function getNextActivationAction(
       opensInvoiceDrawer: true,
     };
   }
-  if (!state.online_payments_enabled) {
-    return {
-      id: "payments",
-      label: "Enable online payments",
-      description: "Let customers pay online and confirm payments automatically.",
-      href: "/dashboard/settings#online-payments",
-    };
-  }
   if (state.paid_invoice_count === 0) {
     return {
       id: "payment",
       label: "Collect your first payment",
       description: "Share an invoice and track it until payment is confirmed.",
       href: "/dashboard/invoices",
-    };
-  }
-  if (!isStorefrontReady(state)) {
-    return {
-      id: "storefront",
-      label: "Grow with a storefront",
-      description: "Recommended: publish your shop and add a product customers can buy.",
-      href:
-        state.storefront_enabled && state.storefront_profile_ready
-          ? "/dashboard/inventory"
-          : "/dashboard/storefront",
     };
   }
   return null;
@@ -158,7 +138,7 @@ export function ActivationJourney({ sellerFirst = false, enabled = true }: { sel
   if (error || !state) return (
     <div role="alert" className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
       Could not check your setup. Your workspace is still available.
-      <button type="button" onClick={() => void refetch()} className="ml-2 font-semibold underline">
+      <button type="button" onClick={() => void refetch()} className="min-h-11 px-2 font-semibold underline">
         Retry setup
       </button>
     </div>
@@ -193,28 +173,13 @@ export function ActivationJourney({ sellerFirst = false, enabled = true }: { sel
       icon: FileText,
     },
     {
-      id: "storefront",
-      label: "Publish storefront and add products",
-      note: "Recommended growth step",
-      done: isStorefrontReady(state),
-      icon: Store,
-    },
-    {
-      id: "payments",
-      label: "Enable online payments",
-      done: state.online_payments_enabled,
-      icon: Landmark,
-    },
-    {
       id: "payment",
       label: "Collect first payment",
       done: state.paid_invoice_count > 0,
       icon: CheckCircle2,
     },
   ];
-  const progress = sellerFirst
-    ? Math.round(steps.filter((step) => step.done).length / steps.length * 100)
-    : Math.max(0, Math.min(100, state.progress_percent));
+  const progress = Math.round(steps.filter((step) => step.done).length / steps.length * 100);
 
   return (
     <section
@@ -281,11 +246,6 @@ export function ActivationJourney({ sellerFirst = false, enabled = true }: { sel
                     <Icon className="h-3.5 w-3.5" />
                     {step.label}
                   </span>
-                  {step.note && (
-                    <span className="block text-xs font-normal text-brand-textMuted">
-                      {step.note}
-                    </span>
-                  )}
                 </span>
               </li>
             );
