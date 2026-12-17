@@ -11,11 +11,12 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   return (
     <RequireAuth>
       <NewInvoiceProvider>
-        <div className="min-h-screen bg-brand-background">
+        <div className="min-h-dvh bg-slate-50 text-slate-950 [overflow-wrap:anywhere] [&_h1]:tracking-tight [&_h2]:tracking-tight [&_table]:tabular-nums [&_:focus-visible]:outline-offset-4 [&_:focus-visible]:outline-emerald-600 [&_[id]]:scroll-mt-24">
+          <a href="#workspace" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-2 focus:z-50 focus:rounded-xl focus:bg-white focus:p-3">Skip to workspace</a>
           <DashboardNav />
           {/* Support remains available while phone verification is incomplete. */}
           <PhoneRequiredGate>
-            {children}
+            <div id="workspace" tabIndex={-1} className="min-w-0 focus:outline-none">{children}</div>
             <WebAssistant />
           </PhoneRequiredGate>
           <MobileTabBar />

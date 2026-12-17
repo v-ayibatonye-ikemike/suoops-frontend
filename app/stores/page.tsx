@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { FeaturePreview } from "@/components/feature-preview";
 import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
 
@@ -10,8 +11,9 @@ import { directoryPage, fetchStoreDirectory, type StoreDirectoryResult } from "@
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
-  title: "Shops on SuoOps — Discover Nigerian businesses",
-  description: "Find Nigerian shops, products and services on SuoOps. Search by business, product or location, explore each shop and order online.",
+  title: "Shop directory · Preview",
+  robots: { index: false, follow: true },
+  description: "Storefront preview. Full rollout planned for January 2027.",
 };
 
 export default async function StoresDirectoryPage({
@@ -34,8 +36,8 @@ export default async function StoresDirectoryPage({
       <Navigation />
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
         <p className="text-xs font-bold uppercase tracking-widest text-brand-teal">Shops on SuoOps</p>
-        <h1 className="mt-3 text-3xl font-bold text-brand-evergreen sm:text-4xl">Find your next favourite shop.</h1>
-        <p className="mt-3 max-w-2xl text-base text-brand-charcoal/80">Explore independent Nigerian businesses. Find products and services, then visit a shop to order.</p>
+        <h1 className="mt-3 text-3xl font-bold text-brand-evergreen sm:text-4xl">Shop directory</h1>
+        <FeaturePreview feature="Storefront and delivery" />
         <StoreDirectory apiBaseUrl={apiBaseUrl} initialData={data} initialQuery={initialQuery} initialPage={initialPage} />
         <details className="mt-10 rounded-2xl border border-brand-teal/20 bg-white p-4 sm:p-5">
           <summary className="cursor-pointer text-sm font-semibold text-brand-evergreen">

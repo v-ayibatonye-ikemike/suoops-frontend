@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
+import { useDashboardRoute } from "./use-dashboard-route";
 import { useQuery } from "@tanstack/react-query";
 import {
   BarChart3,
@@ -43,10 +43,10 @@ interface NavItem {
 
 const allNavItems: NavItem[] = [
   { href: "/dashboard/invoices", label: "Invoices", Icon: FileText, gate: null },
-  { href: "/dashboard/collections", label: "Collections", Icon: HandCoins, gate: null },
   { href: "/dashboard/inventory", label: "Inventory", Icon: Package, gate: "INVENTORY" },
-  { href: "/dashboard/analytics", label: "Insights", Icon: BarChart3, gate: "CASH_DASHBOARD" },
   { href: "/dashboard/expenses", label: "Expenses", Icon: Receipt, gate: null },
+  { href: "/dashboard/collections", label: "Collections", Icon: HandCoins, gate: null },
+  { href: "/dashboard/analytics", label: "Insights", Icon: BarChart3, gate: "CASH_DASHBOARD" },
   { href: "/dashboard/tax", label: "Tax", Icon: Landmark, gate: "TAX_REPORTS" },
   { href: "/dashboard/business", label: "My Business", Icon: Building2, gate: null },
   { href: "/dashboard/storefront", label: "My Storefront", Icon: Store, gate: null },
@@ -56,7 +56,7 @@ const allNavItems: NavItem[] = [
 ];
 
 export function DashboardNav() {
-  const pathname = usePathname();
+  const { pathname, isActive } = useDashboardRoute();
   const logout = useLogout();
   const newInvoice = useNewInvoiceDrawer();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -126,8 +126,7 @@ export function DashboardNav() {
     return true;
   });
 
-  const isActive = (href: string) =>
-    href === "/dashboard" ? pathname === href : pathname.startsWith(href);
+  const current = navItems.slice(3).find(item => isActive(item.href));
 
   return (
     <nav className="sticky top-0 z-30 border-b border-brand-teal/30 bg-brand-evergreen text-white shadow-sm">
@@ -142,7 +141,7 @@ export function DashboardNav() {
           </Link>
 
           {/* Desktop tabs — hidden on small screens (mobile uses bottom bar) */}
-          <div className="hidden items-center gap-1 md:flex">
+          <div className="hidden items-center gap-1 lg:flex">
             {navItems.slice(0, 3).map(({ href, label, Icon }) => {
               const active = isActive(href);
               return (
@@ -162,13 +161,20 @@ export function DashboardNav() {
               );
             })}
             <details ref={moreRef} className="relative">
-              <summary className="cursor-pointer rounded-lg px-2 py-2 text-sm font-medium text-white/90">
-                More
+              <summary className={`cursor-pointer rounded-lg px-3 py-3 text-sm font-medium ${current ? "bg-white/15 text-white" : "text-white/90 hover:bg-white/10"}`}>
+                {current ? current.label : "More"}
               </summary>
               <div className="absolute left-0 z-50 mt-2 max-h-[75dvh] w-56 overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 text-slate-800 shadow-xl">
                 {navItems.slice(3).map(({ href, label, Icon }) => (
                   <Link key={href} href={href} aria-current={isActive(href) ? "page" : undefined}
-                    className="flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-slate-100">
+                    onNavigate={(event) => {
+                      if (pathname === "/dashboard/settings" && href.startsWith(pathname)) {
+                        event.preventDefault();
+                        window.location.hash = href.split("#")[1] ?? "";
+                      }
+                    }}
+                    onClick={() => { if (moreRef.current) moreRef.current.open = false; }}
+                    className="flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-slate-100 aria-[current=page]:bg-emerald-50 aria-[current=page]:font-semibold aria-[current=page]:text-emerald-900">
                     <Icon className="h-4 w-4" aria-hidden />
                     {label}
                   </Link>
@@ -240,8 +246,9 @@ export function DashboardNav() {
               type="button"
               onClick={() => setMenuOpen((o) => !o)}
               aria-haspopup="menu"
+              aria-label="Account menu"
               aria-expanded={menuOpen}
-              className="flex items-center gap-2 rounded-full border border-white/20 bg-white/5 px-2 py-1 text-sm font-semibold text-white transition hover:bg-white/10 sm:px-2.5 sm:py-1.5"
+              className="flex min-h-11 items-center gap-2 rounded-full border border-white/20 bg-white/5 px-2 py-1 text-sm font-semibold text-white transition hover:bg-white/10 sm:px-2.5 sm:py-1.5"
             >
               <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-jade text-xs font-bold uppercase">
                 {initial}

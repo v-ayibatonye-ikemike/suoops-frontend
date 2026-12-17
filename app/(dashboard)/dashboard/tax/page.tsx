@@ -84,7 +84,10 @@ export default function TaxPage() {
   const income = report && incomeFor(report, identity.isSuccess && !identity.isFetching ? identity.data : undefined, formatWhole);
   return (
     <div className="mx-auto max-w-5xl space-y-4 px-4 py-6 text-sm text-brand-text [overflow-wrap:anywhere] sm:px-6">
-      <h1 className="text-2xl font-bold">Tax</h1>
+      <header>
+        <h1 className="text-2xl font-bold sm:text-3xl">Tax</h1>
+        <p className="mt-1 text-slate-600">Your tax profile determines which estimates you see. <a className="inline-flex min-h-11 items-center font-semibold text-emerald-800 underline" href="/dashboard/tax/profile">Check your tax profile</a></p>
+      </header>
       <section className="rounded-2xl bg-brand-evergreen p-5 text-white sm:p-7" aria-live="polite">
         <h2 className="font-semibold text-brand-citrus">{identity.isFetching ? "Income tax" : income?.label ?? "Income tax"}</h2>
         {saving || query.isFetching || query.isPending || identity.isFetching ? <p role="status" className="py-5">Calculating your estimate…</p> :

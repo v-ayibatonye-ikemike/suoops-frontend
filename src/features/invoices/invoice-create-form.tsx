@@ -2,6 +2,8 @@
 
 import { useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
+import { FeaturePreview } from "@/components/feature-preview";
+import { InvoiceCapacity } from "@/features/settings/collection-capacity";
 import {
   useCreateInvoice,
   type InvoiceLineInput,
@@ -393,9 +395,11 @@ export function InvoiceCreateForm({
         {fee !== null && <div className="space-y-1 border-t border-brand-border pt-2 tabular-nums">
           <p>Invoice total: ₦{(previewKobo / 100).toLocaleString("en-NG", { minimumFractionDigits: 2 })}</p>
           {online ? <>
+            <FeaturePreview feature="Online payments" />
             <p>Wallet charge: ₦0.00</p>
             <p>SuoOps fee on payment: {naira.format(fee)} (1%, minimum ₦{MIN_PLATFORM_FEE}, capped at {ONLINE_CAP_DESCRIPTION}).</p>
             <p>You receive {naira.format((previewKobo - onlineInvoiceFeeKobo(previewKobo)) / 100)} before any separate processing fees. Payment must go through checkout.</p>
+            <InvoiceCapacity amount={previewKobo} />
           </> : <>
             <p>Wallet fee: ₦{fee.toLocaleString("en-NG", { minimumFractionDigits: 2 })}</p>
             <p>Charged to your wallet when you create this invoice, even if you share it later.</p>

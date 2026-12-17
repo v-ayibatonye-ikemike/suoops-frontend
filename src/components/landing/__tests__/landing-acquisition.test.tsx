@@ -29,25 +29,20 @@ describe("merchant acquisition", () => {
     }
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Run your business like a professional");
     expect(screen.getByText(/Illustrative example/)).toBeVisible();
-    for (const link of screen.getAllByRole("link", { name: "Browse shops" })) {
-      expect(link).toHaveAttribute("href", "/stores");
-    }
+    expect(screen.queryByRole("link", { name: "Browse shops" })).toBeNull();
   });
 
-  it("provides buyer links outside the menu for both desktop and mobile layouts", () => {
+  it("keeps shops out of the desktop and mobile acquisition paths", () => {
     render(<Navigation />);
 
     const nav = screen.getByRole("navigation", { name: "Main navigation" });
-    const buyerLinks = within(nav).getAllByRole("link", { name: "Browse shops" });
-    expect(buyerLinks).toHaveLength(2);
-    for (const link of buyerLinks) expect(link).toHaveAttribute("href", "/stores");
+    expect(nav.querySelector('a[href="/stores"]')).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
     const menuId = screen.getByRole("button", { name: "Close menu" }).getAttribute("aria-controls");
     const panel = document.getElementById(menuId!);
     expect(panel).not.toBeNull();
-    for (const link of buyerLinks) expect(panel).not.toContainElement(link);
+    expect(panel?.querySelector('a[href="/stores"]')).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Close menu" }));
-    for (const link of buyerLinks) expect(link).toBeInTheDocument();
   });
 
   it("keeps sign in and signup outside the mobile menu and supports close and Escape", () => {
@@ -76,17 +71,20 @@ describe("merchant acquisition", () => {
     expect(screen.getByRole("button", { name: "Open menu" })).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("explains real requirements and protection limits", () => {
+  it("explains personal invoicing and receipts instead of promoting previews", () => {
     render(<><HowItWorks /><FAQ /></>);
     expect(screen.getByText(/Add your business and bank details/)).toBeVisible();
-    expect(screen.getByRole("link", { name: "protection terms" })).toHaveAttribute("href", "/terms");
-    expect(screen.getByText(/refunds are not automatic/)).toBeInTheDocument();
-    expect(screen.getByText(/do not automatically send reminders/)).toBeInTheDocument();
+    expect(screen.getByText(/do not need a CAC/)).toBeInTheDocument();
+    expect(screen.getByText(/generate a receipt/)).toBeInTheDocument();
+    expect(screen.queryByText(/AI assistant|delivery|storefront/i)).toBeNull();
   });
 
   it("shows computed examples, charge timing, fee caps and additional charges", () => {
     render(<Pricing />);
     expect(screen.getByText(/a ₦100,000 invoice costs ₦400/)).toBeVisible();
+    expect(screen.getByText("Online invoices")).not.toBeVisible();
+    fireEvent.click(screen.getByText("Other service fees and conditions"));
+    expect(screen.getByText(/January 2027/)).toBeVisible();
     expect(screen.getByText(/a ₦100,000 order adds a ₦2,000 service fee/)).toBeVisible();
     expect(screen.getByText(/not when it is paid/)).toBeVisible();
     expect(screen.getByText(/customer pays this service fee/)).toBeVisible();

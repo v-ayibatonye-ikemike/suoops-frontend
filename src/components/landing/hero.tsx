@@ -23,7 +23,7 @@ export function Hero({ onWatchDemo }: HeroProps) {
             <span className="text-brand-citrus">like a professional.</span>
           </h1>
           <p className="mt-5 max-w-lg text-lg text-white/85">
-            Send branded invoices, collect payments, issue receipts and keep
+            Send branded invoices, track payments, issue receipts and keep
             accurate records from your phone or WhatsApp.
           </p>
           <div className="mt-7 flex flex-wrap items-center gap-4">
@@ -58,9 +58,9 @@ export function Hero({ onWatchDemo }: HeroProps) {
             </div>
             <ol className="divide-y divide-slate-100">
               {[
-                { title: "Build your catalogue", detail: "Save products or services to reuse on invoices and your shop.", label: "1" },
+                { title: "Add your business details", detail: "Put your name and logo on every invoice.", label: "1" },
                 { title: "Make the sale", detail: "Record an already-paid sale or create an invoice for a customer.", label: "2" },
-                { title: "Prepare for the next sale", detail: "Review payments and stock, then invoice a returning customer.", label: "3" },
+                { title: "Keep proof of payment", detail: "Issue a receipt and see which customers still owe you.", label: "3" },
               ].map(({ title, detail, label }) => (
                 <li key={label} className="flex items-start gap-3 px-5 py-5">
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-mint font-semibold text-brand-evergreen">{label}</span>

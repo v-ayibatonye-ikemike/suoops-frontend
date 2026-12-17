@@ -57,9 +57,10 @@ export async function getOnlinePaymentsStatus(): Promise<OnlinePaymentsStatus> {
   return res.data;
 }
 
-export async function enableOnlinePayments(): Promise<EnableOnlinePaymentsResult> {
+export async function enableOnlinePayments(acceptedTerms: "online-collections-v1"): Promise<EnableOnlinePaymentsResult> {
   const res = await apiClient.post<EnableOnlinePaymentsResult>(
     "/invoices/enable-online-payments",
+    { accepted_terms: acceptedTerms },
   );
   return res.data;
 }

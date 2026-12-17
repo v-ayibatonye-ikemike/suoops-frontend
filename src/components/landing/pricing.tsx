@@ -1,6 +1,7 @@
 "use client";
 
 import { CreditCard, Receipt, Store } from "lucide-react";
+import { FeaturePreview } from "@/components/feature-preview";
 import {
   MANUAL_FEE_PERCENT,
   ONLINE_INVOICE_PERCENT,
@@ -28,10 +29,10 @@ export function Pricing() {
           <h2 className="text-3xl font-bold text-brand-evergreen sm:text-4xl">No monthly subscription. Clear usage fees.</h2>
           <p className="mx-auto mt-4 max-w-2xl text-lg text-brand-charcoal/80">Creating an account is free. The minimum sale is ₦100, before fees and delivery.</p>
         </div>
-        <div className="mt-8 grid gap-6 lg:grid-cols-3">
+        <div className="mx-auto mt-8 max-w-2xl space-y-4">
           <div className="rounded-2xl border border-brand-teal/20 bg-white p-6">
             <Receipt className="h-7 w-7 text-brand-teal" aria-hidden />
-            <h3 className="mt-3 text-xl font-bold text-brand-evergreen">Manual invoices</h3>
+            <h3 className="mt-3 text-xl font-bold text-brand-evergreen">Manual invoices &amp; Quick Sale</h3>
             <p className="mt-3 text-3xl font-bold text-brand-evergreen">{MANUAL_FEE_PERCENT}%</p>
             <p className="mt-2 text-sm text-brand-charcoal/80">Minimum {formatPrice(MANUAL_INVOICE_MIN_FEE)}. Capped at ₦400 below ₦1 million. Charged from your prepaid wallet when you create an invoice, not when it is paid.</p>
             <p className="mt-4 rounded-lg bg-brand-mint p-3 text-sm font-semibold text-brand-evergreen">Example: a {formatPrice(exampleAmount)} invoice costs {formatPrice(manualInvoiceFee(exampleAmount))}.</p>
@@ -40,6 +41,10 @@ export function Pricing() {
               <p className="mt-2">{MANUAL_FEE_CAP_DESCRIPTION}.</p>
             </details>
           </div>
+          <details>
+            <summary className="cursor-pointer py-3 font-semibold text-brand-teal">Other service fees and conditions</summary>
+            <FeaturePreview feature="Online payments, shops and delivery" />
+            <div className="grid gap-3 sm:grid-cols-2">
           <div className="rounded-2xl border border-brand-teal/20 bg-white p-6">
             <CreditCard className="h-7 w-7 text-brand-teal" aria-hidden />
             <h3 className="mt-3 text-xl font-bold text-brand-evergreen">Online invoices</h3>
@@ -62,10 +67,12 @@ export function Pricing() {
               <p className="mt-2">The cap is ₦4,000 at exactly ₦1 million. Above that, add {formatPrice(STOREFRONT_MAX_FEE)} for each additional {formatPrice(FEE_CAP_TIER_NAIRA)} or part thereof.</p>
             </details>
           </div>
-        </div>
-        <p className="mt-6 rounded-xl border border-brand-teal/20 bg-white p-4 text-sm text-brand-charcoal">
+            </div>
+        <p className="mt-3 rounded-xl border border-brand-teal/20 bg-white p-4 text-sm text-brand-charcoal">
           <strong>Other charges:</strong> online payments also carry a payment-processing fee. Courier delivery is priced separately by route and availability. These are additional to the service fees above.
         </p>
+          </details>
+        </div>
       </div>
     </section>
   );

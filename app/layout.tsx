@@ -14,22 +14,16 @@ const poppins = Poppins({ subsets: ["latin"], weight: ["600", "700"], display: "
 export const metadata: Metadata = {
   metadataBase: new URL("https://suoops.com"),
   title: {
-    default: "SuoOps — Sell, Get Paid and Manage Your Business",
+    default: "SuoOps — Invoices, Receipts and Business Records",
     template: "%s | SuoOps",
   },
   description:
-    "Business tools for Nigerian business owners. Create invoices, run your online shop, and track payments, stock and expenses in one place. No monthly subscription; usage fees apply.",
+    "Create professional invoices, issue receipts and track payments and expenses in Nigeria. No monthly subscription; usage fees apply.",
   keywords: [
-    "commerce operating system",
-    "marketplace Nigeria",
-    "buyer protection",
-    "storefront",
-    "courier delivery",
-    "nationwide delivery",
-    "online payments",
-    "WhatsApp commerce",
+    "WhatsApp invoices",
+    "receipts",
     "invoice",
-    "inventory",
+    "expense records",
     "small business",
     "Nigeria",
   ],
@@ -42,18 +36,18 @@ export const metadata: Metadata = {
     locale: "en_NG",
     url: "https://suoops.com",
     siteName: "SuoOps",
-    title: "SuoOps — Sell, Get Paid and Manage Your Business",
+    title: "SuoOps — Invoices, Receipts and Business Records",
     description:
-      "Create invoices, run your online shop, and track payments and stock in one place. No monthly subscription; usage fees apply.",
+      "Create invoices, issue receipts and track payments and expenses in one place. No monthly subscription; usage fees apply.",
   },
   twitter: {
     card: "summary_large_image",
     title: "SuoOps — Sell, Get Paid and Manage Your Business",
     description:
-      "Invoices, online selling and everyday business management for Nigerian businesses. No monthly subscription; usage fees apply.",
+      "Invoices, receipts and records for Nigerian businesses. No monthly subscription; usage fees apply.",
     images: [{
       url: "/opengraph-image.png",
-      alt: "SuoOps — invoices, online selling and everyday business management",
+      alt: "SuoOps — invoices, receipts and business records",
     }],
   },
 };

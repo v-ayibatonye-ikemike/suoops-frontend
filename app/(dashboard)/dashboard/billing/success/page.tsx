@@ -5,6 +5,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getWalletTopupStatus } from "@/api/subscription";
 import { Button } from "@/components/ui/button";
+import { useNewInvoiceDrawer } from "@/features/dashboard/new-invoice-provider";
 import { trackPurchaseConversion } from "@/lib/gtag-events";
 import { ArrowRight, MessageCircle } from "lucide-react";
 import Link from "next/link";
@@ -15,6 +16,7 @@ const WHATSAPP_LINK = `https://wa.me/${BOT_NUMBER}?text=Hi`;
 export default function BillingSuccessPage() {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const newInvoice = useNewInvoiceDrawer();
   const queryClient = useQueryClient();
   const reference = searchParams.get("reference");
   const trackedReference = useRef<string | null>(null);
@@ -49,12 +51,12 @@ export default function BillingSuccessPage() {
   }, [status, reference, queryClient]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4 py-10">
-      <div className="w-full max-w-md rounded-2xl border border-brand-border bg-white p-8 text-brand-text shadow-xl shadow-brand-border/20">
+    <div className="flex min-h-[65dvh] items-center justify-center px-4 py-6">
+      <div className="w-full max-w-md rounded-2xl border border-brand-border bg-white p-5 text-brand-text shadow-sm sm:p-8">
         {(status === "verifying" || status === "pending") && (
           <div className="text-center" role="status" aria-live="polite">
             <div className="mx-auto mb-4 h-16 w-16 animate-spin rounded-full border-4 border-brand-border border-t-brand-primary"></div>
-            <h2 className="text-2xl font-semibold">Processing Payment…</h2>
+            <h1 className="text-2xl font-semibold">Processing Payment…</h1>
             <p className="mt-2 text-sm text-brand-textMuted">
               Please wait while we confirm your wallet credit. If you have been
               debited, do not pay again.
@@ -72,7 +74,7 @@ export default function BillingSuccessPage() {
                 >
                   Check payment again
                 </Button>
-                <Link href="/dashboard/support" className="mt-4 block text-sm font-semibold text-brand-teal underline">Get help with this payment</Link>
+                <Link href="/dashboard/support" className="mt-2 flex min-h-11 items-center justify-center text-sm font-semibold text-brand-teal underline">Get help with this payment</Link>
               </>
             )}
           </div>
@@ -83,9 +85,9 @@ export default function BillingSuccessPage() {
             <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-brand-primary/10">
               <span className="text-4xl text-brand-primary">✓</span>
             </div>
-            <h2 className="text-2xl font-semibold text-brand-primary">
+            <h1 className="text-2xl font-semibold text-brand-primary">
               Purchase Successful!
-            </h2>
+            </h1>
             <p className="mt-2 text-sm text-brand-text">
               Your invoice wallet has been topped up.
             </p>
@@ -104,10 +106,10 @@ export default function BillingSuccessPage() {
                 onClick={() => router.push("/dashboard/settings#subscription")}
                 className="flex-1 bg-brand-primary text-white hover:bg-brand-primary/90"
               >
-                View Settings
+                View wallet
               </Button>
               <Button
-                onClick={() => router.push("/dashboard")}
+                onClick={() => newInvoice.open()}
                 variant="outline"
                 className="flex-1"
               >
@@ -123,7 +125,7 @@ export default function BillingSuccessPage() {
                 </span>
                 <div className="min-w-0 flex-1">
                   <h3 className="text-sm font-bold text-brand-text">
-                    Create invoices on WhatsApp — fastest way!
+                    Prefer WhatsApp?
                   </h3>
                   <p className="mt-1 text-xs text-brand-textMuted">
                     Just text what you sold and we build a professional PDF invoice instantly.
@@ -141,7 +143,7 @@ export default function BillingSuccessPage() {
                     href={WHATSAPP_LINK}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-[#25D366] transition hover:text-[#1ebe5a]"
+                    className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-emerald-800 hover:underline"
                   >
                     <MessageCircle className="h-4 w-4" />
                     Open WhatsApp
@@ -154,13 +156,13 @@ export default function BillingSuccessPage() {
         )}
 
         {status === "error" && (
-          <div className="text-center">
+          <div className="text-center" role="alert">
             <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-red-50">
               <span className="text-4xl text-red-500">✗</span>
             </div>
-            <h2 className="text-2xl font-semibold text-red-600">
+            <h1 className="text-2xl font-semibold text-red-700">
               Payment Not Confirmed
-            </h2>
+            </h1>
             <p className="mt-2 text-sm text-brand-textMuted">
               We haven&apos;t confirmed a wallet credit for this payment. If you
               were debited, do not pay again. Check the same payment again or
@@ -188,7 +190,7 @@ export default function BillingSuccessPage() {
                 Go to Settings
               </Button>
             </div>
-            <Link href="/dashboard/support" className="mt-4 block text-sm font-semibold text-brand-teal underline">Get help with this payment</Link>
+            <Link href="/dashboard/support" className="mt-2 flex min-h-11 items-center justify-center text-sm font-semibold text-brand-teal underline">Get help with this payment</Link>
           </div>
         )}
       </div>

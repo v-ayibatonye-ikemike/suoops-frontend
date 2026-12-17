@@ -87,7 +87,7 @@ describe("Global sale entry", () => {
 
   it("exposes the same explicit paid-sale entry from the mobile create menu", () => {
     setup(false, true);
-    fireEvent.click(screen.getByRole("button", { name: "Create invoice" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create invoice or receipt" }));
     fireEvent.click(screen.getByRole("button", { name: /Record a paid sale/ }));
     expect(screen.getByRole("textbox", { name: "Paid sale amount" })).toBeVisible();
     expect(screen.getByText(/Choose catalogue items to update stock/)).toBeVisible();

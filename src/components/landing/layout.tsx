@@ -3,7 +3,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ShoppingBag } from "lucide-react";
 
 import { MobileMenu } from "./mobile-menu";
 import { useRegisterHref } from "@/hooks/use-tracking-params";
@@ -31,13 +30,6 @@ function NavigationContent() {
               />
             </div>
             <span className="text-sm font-bold text-white sm:text-lg">SuoOps</span>
-            </Link>
-            <Link
-              href="/stores"
-              className="hidden min-h-11 items-center gap-2 border-l border-white/20 pl-6 text-sm font-semibold text-brand-citrus transition-colors hover:text-white lg:inline-flex"
-            >
-              <ShoppingBag className="h-4 w-4" aria-hidden />
-              Browse shops
             </Link>
           </div>
           <div className="flex items-center gap-1 md:gap-4">
@@ -81,14 +73,7 @@ function NavigationContent() {
             </Link>
           </div>
         </div>
-        <div className="flex h-11 items-center justify-between border-t border-white/10 lg:hidden">
-          <Link
-            href="/stores"
-            className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-brand-citrus transition-colors hover:text-white"
-          >
-            <ShoppingBag className="h-4 w-4" aria-hidden />
-            Browse shops
-          </Link>
+        <div className="flex h-11 items-center justify-end border-t border-white/10 lg:hidden">
           <MobileMenu />
         </div>
       </div>
@@ -107,7 +92,7 @@ export function CTASection() {
           Give your business a clearer way to run.
         </h2>
         <p className="mt-4 text-lg text-white/80">
-          Start with an invoice or your online shop. Keep the rest organised as you grow.
+          Send your first invoice. Keep every payment and receipt organised.
         </p>
         <Link
           href={registerHref}
@@ -146,7 +131,7 @@ export function Footer() {
               <span className="text-lg font-bold text-brand-evergreen">SuoOps</span>
             </div>
             <p className="mt-4 text-sm text-brand-charcoal/70">
-              Invoices, online selling and everyday business management for Nigerian businesses.
+              Professional invoices, receipts and records for Nigerian businesses.
             </p>
             {/* Social media links */}
             <div className="mt-5 flex items-center gap-3">
@@ -209,11 +194,6 @@ export function Footer() {
                 <a href="#pricing" className="hover:text-brand-jade transition-colors">
                   Pricing
                 </a>
-              </li>
-              <li>
-                <Link href="/stores" className="hover:text-brand-jade transition-colors">
-                  Shops
-                </Link>
               </li>
               <li>
                 <Link href="/dashboard" className="hover:text-brand-jade transition-colors">

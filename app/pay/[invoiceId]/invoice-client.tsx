@@ -1,4 +1,5 @@
 "use client";
+import { FeaturePreview } from "@/components/feature-preview";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -540,6 +541,7 @@ export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl, returning
                 <p>Paystack charges NGN. Your card issuer may apply its own conversion rate and fees.</p>
               </div>
             )}
+            {canPay && (online || showQuote || method === "crypto") && <FeaturePreview feature="Online payments" />}
             {method === "crypto" && cur === "NGN" && (invoice.crypto_assets?.length || reservedCoin) ? (
               <CryptoCheckout key={invoiceId}
                 assets={invoice.crypto_assets ?? []} reserved={reservedCoin} disabled={payLoading}

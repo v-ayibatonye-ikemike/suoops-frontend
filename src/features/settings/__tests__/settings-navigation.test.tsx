@@ -94,10 +94,17 @@ it("gates payments on a complete bank account without fetching the storefront", 
   expect(screen.queryByText("Enable online payments")).toBeNull();
 });
 
-it("allows enabling payments with complete bank details", async () => {
+it("requires an explicit review even with complete bank details", async () => {
   bank.mockResolvedValue({ bank_name: "Bank", account_name: "Ada", account_number: "1234567890" });
   setup("#online-payments");
-  expect(await screen.findByRole("button", { name: "Enable online payments" })).toBeEnabled();
+  const enable = await screen.findByRole("button", { name: "Enable online payments" });
+  expect(enable).toBeDisabled();
+  expect(screen.getByText(/₦400,000 per order/)).toBeVisible();
+  const accept = screen.getByRole("checkbox", { name: /I accept the online collection limits/ });
+  fireEvent.click(accept);
+  expect(enable).toBeEnabled();
+  fireEvent.click(accept);
+  expect(enable).toBeDisabled();
 });
 
 it("does not mistake a payment status error for off", async () => {

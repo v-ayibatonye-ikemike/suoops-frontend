@@ -15,6 +15,7 @@ export interface MerchantVerificationStatus {
   payout_frozen_until?: string | null;
   order_limit_naira: number | null;
   held_limit_naira: number | null;
+  remaining_collection_kobo?: number | null;
   available: boolean;
   cac_available: boolean;
   business_verified: boolean;

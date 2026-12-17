@@ -1,5 +1,4 @@
-import Link from "next/link";
-import { Package, Receipt, ShoppingBag } from "lucide-react";
+import { FileText, Receipt, Wallet } from "lucide-react";
 
 export function Features() {
   return (
@@ -10,9 +9,9 @@ export function Features() {
         </h2>
         <div className="mt-8 grid gap-5 md:grid-cols-3">
           {[
-            { Icon: ShoppingBag, title: "Sell beyond your DMs", description: "Share your own shop link so customers can browse, order and pay online." },
+            { Icon: FileText, title: "Look professional", description: "Give customers a clear invoice with your business name, logo and itemised prices." },
             { Icon: Receipt, title: "Know who has paid", description: "Send professional invoices from WhatsApp or your dashboard. Keep paid and unpaid records together." },
-            { Icon: Package, title: "Stay on top of the business", description: "Track stock and expenses, see your reports, and use AI suggestions to spot what needs attention." },
+            { Icon: Wallet, title: "Stay on top of the business", description: "Track expenses and issue receipts so you can review each sale without searching through chats." },
           ].map(({ Icon, title, description }) => (
             <div key={title} className="rounded-xl bg-white p-6">
               <Icon className="h-7 w-7 text-brand-teal" aria-hidden />
@@ -34,8 +33,8 @@ export function HowItWorks() {
         <ol className="mt-8 grid gap-8 sm:grid-cols-3">
           {[
             { title: "Create your account", description: "Add your business and bank details, then verify the code we send you." },
-            { title: "Set up your business", description: "Create an invoice or add products to your online shop." },
-            { title: "Start selling", description: "Share with customers and track orders, payments and stock." },
+            { title: "Create an invoice", description: "Enter the customer, items and amounts in naira." },
+            { title: "Keep a record", description: "Share the invoice, record payment and issue a receipt." },
           ].map(({ title, description }, index) => (
             <li key={title}>
               <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-evergreen font-bold text-white">{index + 1}</span>
@@ -60,20 +59,13 @@ export function FAQ() {
             <p className="mt-2 text-brand-charcoal/80">Your name, business name, email, WhatsApp number and bank details. Verification codes usually arrive by email; the screen tells you where to look.</p>
           </details>
           <details className="py-4">
-            <summary className="cursor-pointer py-2 font-semibold text-brand-evergreen">Can I use SuoOps without an online shop?</summary>
-            <p className="mt-2 text-brand-charcoal/80">Yes. Create invoices for products or services, track payments and expenses, and manage your records without setting up a storefront.</p>
+            <summary className="cursor-pointer py-2 font-semibold text-brand-evergreen">Can I invoice as an individual?</summary>
+            <p className="mt-2 text-brand-charcoal/80">Yes. You do not need a CAC number to create invoices or keep sales records.</p>
           </details>
           <details className="py-4">
-            <summary className="cursor-pointer py-2 font-semibold text-brand-evergreen">How do delivery and buyer protection work?</summary>
-            <p className="mt-2 text-brand-charcoal/80">Eligible storefront payments are held through delivery or the applicable protection window. Issues receive evidence-based review; refunds are not automatic. Courier prices and availability vary. Read the <Link href="/terms" className="font-semibold text-brand-teal underline">protection terms</Link>.</p>
+            <summary className="cursor-pointer py-2 font-semibold text-brand-evergreen">What if my customer already paid?</summary>
+            <p className="mt-2 text-brand-charcoal/80">Use Quick Sale to record the payment and generate a receipt without asking the customer to pay again.</p>
           </details>
-          <details id="ai-commerce" className="scroll-mt-20 py-4">
-            <summary className="cursor-pointer py-2 font-semibold text-brand-evergreen">What can the AI assistant do?</summary>
-            <p className="mt-2 text-brand-charcoal/80">It uses your business records to suggest follow-ups and highlight stock or cash issues. You stay in control: suggestions do not automatically send reminders, change stock or move money.</p>
-          </details>
-          <p className="pt-6 text-sm text-brand-charcoal/80">
-            Here to shop? <Link href="/stores" className="font-semibold text-brand-teal underline">Browse shops on SuoOps.</Link>
-          </p>
         </div>
       </div>
     </section>

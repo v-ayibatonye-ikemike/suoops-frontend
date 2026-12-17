@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { FeaturePreview } from "@/components/feature-preview";
 import { notFound } from "next/navigation";
 
 import { getConfig } from "@/lib/config";
@@ -235,6 +236,7 @@ export default async function StorePage({ params }: RouteProps) {
       </header>
 
       <main className="mx-auto max-w-5xl px-4 py-6">
+        <FeaturePreview feature="Storefront, online payments and delivery" />
         <details className="mb-4 rounded-xl bg-white px-4">
           <summary className="cursor-pointer py-3 text-sm font-semibold text-brand-evergreen">Buyer protection · How online payments are held</summary>
           <BuyerProtectionNotice className="mb-4" />

@@ -33,7 +33,7 @@ export default function InvoicesPage() {
               <div>
                 <h1 className="text-2xl font-bold text-brand-text sm:text-3xl">Invoices</h1>
                 <p className="mt-1 text-xs text-brand-textMuted sm:text-sm">
-                  Every invoice you&apos;ve created, with status and payment details.
+                  Check what is unpaid, share an invoice or open a receipt.
                 </p>
               </div>
               <NewInvoiceButton />

@@ -9,6 +9,11 @@ const state = vi.hoisted(() => ({
   getStatus: vi.fn(),
   conversion: vi.fn(),
   push: vi.fn(),
+  open: vi.fn(),
+}));
+
+vi.mock("@/features/dashboard/new-invoice-provider", () => ({
+  useNewInvoiceDrawer: () => ({ open: state.open }),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -66,6 +71,8 @@ describe("Wallet top-up confirmation", () => {
     const client = setup();
     const invalidate = vi.spyOn(client, "invalidateQueries");
     expect(await screen.findByText("Purchase Successful!")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Create Invoice" }));
+    expect(state.open).toHaveBeenCalledOnce();
     await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ["currentUser"] }));
     expect(state.conversion).toHaveBeenCalledTimes(1);
   });

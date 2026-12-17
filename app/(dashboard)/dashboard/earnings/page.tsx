@@ -225,10 +225,10 @@ export default function EarningsPage() {
       {/* Header */}
       <div className="mb-8">
         <h1 className="text-2xl font-bold text-brand-text sm:text-3xl">
-          Earnings Dashboard
+          Earnings
         </h1>
         <p className="mt-1 text-sm text-brand-textMuted">
-          Track your referral commissions and payouts
+          Referral commissions and payouts, separate from your sales.
         </p>
       </div>
 

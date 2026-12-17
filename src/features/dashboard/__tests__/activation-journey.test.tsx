@@ -71,13 +71,13 @@ describe("getNextActivationAction", () => {
         online_payments_enabled: false,
         paid_invoice_count: 0,
       })?.id,
-    ).toBe("payments");
+    ).toBe("payment");
     expect(
       getNextActivationAction({ ...completeState, paid_invoice_count: 0 })?.id,
     ).toBe("payment");
   });
 
-  it("treats storefront setup as recommended rather than a core blocker", () => {
+  it("finishes setup without promoting a shop or online payments", () => {
     const state = {
       ...completeState,
       storefront_enabled: false,
@@ -87,9 +87,7 @@ describe("getNextActivationAction", () => {
     };
 
     expect(getNextActivationAction(state)?.id).toBe("payment");
-    expect(
-      getNextActivationAction({ ...state, paid_invoice_count: 1 })?.id,
-    ).toBe("storefront");
+    expect(getNextActivationAction({ ...state, paid_invoice_count: 1, online_payments_enabled: false })).toBeNull();
     expect(getNextActivationAction(completeState)).toBeNull();
   });
 
@@ -130,7 +128,7 @@ describe("ActivationJourney", () => {
     });
     expect(screen.getByRole("progressbar")).toHaveAttribute(
       "aria-valuenow",
-      "40",
+      "50",
     );
     expect(screen.queryByText("Recommended growth step")).not.toBeInTheDocument();
 
@@ -138,7 +136,7 @@ describe("ActivationJourney", () => {
     expect(openInvoiceDrawer).toHaveBeenCalledOnce();
 
     await user.click(screen.getByRole("button", { name: /view checklist/i }));
-    expect(screen.getByText("Recommended growth step")).toBeVisible();
+    expect(screen.queryByText(/Publish storefront|Enable online payments/)).toBeNull();
     expect(screen.getByText("Collect first payment")).toBeVisible();
   });
 
@@ -152,6 +150,6 @@ describe("ActivationJourney", () => {
     await userEvent.click(screen.getByRole("button", { name: "Retry setup" }));
     expect(await screen.findByRole("link", { name: "Add your first product or service" }))
       .toHaveAttribute("href", "/dashboard/inventory");
-    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "71");
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "80");
   });
 });
