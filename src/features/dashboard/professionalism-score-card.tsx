@@ -16,14 +16,14 @@ const CHECK_LABELS: Record<string, string> = {
 };
 
 const CHECK_LINKS: Record<string, string> = {
-  has_business_name: "/dashboard/settings#profile",
+  has_business_name: "/dashboard/settings#business-profile",
   has_logo: "/dashboard/settings#logo",
   has_bank_details: "/dashboard/settings#bank-details",
   uses_due_dates: "/dashboard/invoices",
   sends_receipts: "/dashboard/invoices",
   has_inventory: "/dashboard/inventory",
-  has_online_payments: "/dashboard/settings#bank-details",
-  has_storefront: "/dashboard/settings#bank-details",
+  has_online_payments: "/dashboard/settings#online-payments",
+  has_storefront: "/dashboard/storefront",
 };
 
 export function ProfessionalismScoreCard() {

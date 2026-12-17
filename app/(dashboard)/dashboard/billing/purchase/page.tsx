@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { WalletBalanceCard } from "@/components/wallet-balance-card";
 import { initializeWalletTopup } from "@/api/subscription";
 import { apiClient } from "@/api/client";
-import { WALLET_TOPUP_TIERS, walletNaira, FEE_EXPLAINER, WALLET_FEE_FINEPRINT } from "@/constants/pricing";
+import { WALLET_TOPUP_TIERS, walletNaira, FEE_EXPLAINER, WALLET_FEE_FINEPRINT, FEE_HEADLINE, FEE_SUMMARY_SHORT } from "@/constants/pricing";
 
 export default function TopUpWalletPage() {
   const router = useRouter();
@@ -43,7 +43,8 @@ export default function TopUpWalletPage() {
     <div className="min-h-screen bg-brand-background px-4 py-10">
       <div className="mx-auto max-w-lg">
         <div className="mb-8 text-center">
-          <h1 className="text-3xl font-bold text-brand-text">Top up your wallet</h1>
+          <h1 className="text-3xl font-bold text-brand-text">Invoice wallet</h1>
+          <a className="inline-flex min-h-11 items-center font-semibold text-brand-jadeText underline" href="/dashboard/subscription/history">View payment history</a>
           <p className="mt-2 text-brand-textMuted">
             {FEE_EXPLAINER}
           </p>
@@ -56,10 +57,16 @@ export default function TopUpWalletPage() {
         </div> : userLoading ? <p role="status" className="mb-6 text-brand-textMuted">Loading wallet...</p> : <WalletBalanceCard
           label="Wallet balance"
           naira={walletBalance}
+          low={walletBalance < 500}
+          subtitle={walletBalance < 500 ? "Running low — top up to keep creating manual invoices." : undefined}
           className="mb-6"
         />}
 
-        {/* Tier selection */}
+        <details className="mb-4 text-sm">
+          <summary className="min-h-11 cursor-pointer py-3 font-semibold">{FEE_HEADLINE}</summary>
+          <p>{FEE_SUMMARY_SHORT}</p>
+        </details>
+        <h2 className="mb-3 font-semibold">Top up your wallet</h2>
         <div className="mb-6 grid grid-cols-3 gap-3">
           {WALLET_TOPUP_TIERS.map((tier) => (
             <button

@@ -121,7 +121,7 @@ export function WelcomeGuide() {
       label: "Set business name",
       description: "Appears on your invoices",
       done: hasBusinessName,
-      href: "/dashboard/settings#profile",
+      href: "/dashboard/settings#business-profile",
       icon: <Building2 className="h-4 w-4" />,
     },
     {

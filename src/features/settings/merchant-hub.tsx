@@ -2,12 +2,11 @@
 
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { BadgeCheck, Building2, ChevronRight, Circle, CreditCard, ImageIcon, Landmark, Package, Receipt, Store, Truck, Users } from "lucide-react";
+import { BadgeCheck, Building2, ChevronRight, Circle, CreditCard, ImageIcon, Package, Receipt, Store, Truck, Users } from "lucide-react";
 import { apiClient } from "@/api/client";
 import { getBankDetails } from "@/api/bank-details";
 import { getMerchantVerification } from "@/api/merchant-verification";
 import { getStorefront } from "@/api/payments-storefront";
-import { getStorefrontInsights } from "@/api/analytics";
 
 type Brand = { business_name?: string | null; logo_url?: string | null; storefront_cover_url?: string | null };
 type Row = [string, string, typeof Store];
@@ -15,11 +14,7 @@ const settings = "/dashboard/settings#";
 const businessRows: Row[] = [
   ["Business information", settings + "business-profile", Building2],
   ["Logo & branding", settings + "logo", ImageIcon],
-  ["Increase limits & verification", settings + "verification", BadgeCheck],
-  ["Bank account", settings + "bank", Landmark],
-  ["Payment methods", settings + "online-payments", CreditCard],
   ["Team members", settings + "team", Users],
-  ["My Storefront", "/dashboard/storefront", Store],
 ];
 
 function Menu({ rows }: { rows: Row[] }) {
@@ -72,6 +67,11 @@ export function BusinessHub() {
   return <main className="mx-auto max-w-4xl space-y-5 px-4 py-6 text-brand-text">
     <h1 className="text-2xl font-bold">My Business</h1>
     <BrandPreview label={tier} fallback={name} />
+    {data && data.tier !== "business" && <Link className="flex min-h-12 items-center justify-between rounded-xl bg-emerald-50 p-4 text-sm font-medium" href={settings + "verification"}>
+      {data.provider_review ? "Identity submitted · Review required" : data.business_payout_pending
+        ? "Complete business verification for payouts" : data.tier === "identity"
+          ? "Verify a registered business (optional)" : "Explore identity and business verification (optional)"} <ChevronRight aria-hidden className="h-4 w-4" />
+    </Link>}
     {queries.some(q => q.isError) ? <p role="alert">Could not confirm all setup steps. <button className="min-h-11 underline" onClick={() => queries.filter(q => q.isError).forEach(q => void q.refetch())}>Retry</button></p>
       : queries.some(q => q.isLoading) ? <p role="status">Checking setup…</p>
       : done < required.length && <section className="rounded-2xl bg-white p-4">
@@ -82,21 +82,13 @@ export function BusinessHub() {
           {text}<ChevronRight aria-hidden className="ml-auto h-4 w-4" />
         </Link>)}
       </section>}
-    {data && data.tier !== "business" && <Link className="flex min-h-12 items-center justify-between rounded-xl bg-emerald-50 p-4 text-sm font-medium" href={settings + "verification"}>
-      {data.tier === "identity" ? "Verify a registered business (optional)" : data.provider_review
-        ? "Identity submitted · Review required" : data.business_payout_pending
-          ? "Complete business verification for payouts" : "Explore identity and business verification (optional)"} <ChevronRight aria-hidden className="h-4 w-4" />
-    </Link>}
     <h2 className="text-lg font-semibold">Manage business</h2>
-    <Menu rows={businessRows} />
+    <Menu rows={businessRows.filter(([, href]) => queries.some(q => q.isError || q.isLoading)
+      || !required.some(([, hash, checked]) => !checked && href === settings + hash))} />
   </main>;
 }
 
 export function StoreManagement({ live }: { live: boolean }) {
-  const metrics = useQuery({
-    queryKey: ["storefrontInsights", "30d", "NGN", 5],
-    queryFn: () => getStorefrontInsights("30d", "NGN", 5), enabled: live, retry: false,
-  });
   const rows: Row[] = [
     ["Products & inventory", "/dashboard/inventory", Package],
     ["Customer orders", "/dashboard/storefront/orders", Receipt],
@@ -107,16 +99,7 @@ export function StoreManagement({ live }: { live: boolean }) {
     ["Store visibility", "#visibility", BadgeCheck],
   ];
   return <>
-    {live && <section className="my-5">
-      <h3 className="mb-2 font-semibold">Store performance · Last 30 days</h3>
-      {metrics.isLoading ? <p role="status">Loading performance…</p> :
-        metrics.isError || !metrics.data || !Number.isFinite(metrics.data.orders) || !Number.isFinite(metrics.data.gmv) ?
-          <button className="min-h-11 text-sm underline" onClick={() => void metrics.refetch()}>Performance unavailable · Retry</button> :
-          <Link href="/dashboard/analytics" className="grid grid-cols-2 gap-3 rounded-xl bg-emerald-50 p-4 text-sm">
-            <span>Orders<strong className="block text-lg">{metrics.data.orders}</strong></span>
-            <span>Gross sales<strong className="block break-words text-lg">{metrics.data.gmv.toLocaleString("en-NG", { style: "currency", currency: "NGN" })}</strong></span>
-          </Link>}
-    </section>}
+    {live && <Link href="/dashboard/analytics" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-jadeText underline">View store performance in Insights</Link>}
     <h3 className="mb-2 mt-5 font-semibold">Manage store</h3>
     <Menu rows={rows} />
   </>;

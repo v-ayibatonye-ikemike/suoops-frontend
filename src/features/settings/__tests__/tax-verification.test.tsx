@@ -50,7 +50,7 @@ describe("Shared tax profile", () => {
   it("shows saved CAC details and sends verification to Settings without a new lookup", async () => {
     setup();
     expect(await screen.findByText(/Market Ltd · RC123/)).toBeVisible();
-    expect(screen.getByRole("link", { name: /verification in Settings/ })).toHaveAttribute("href", "/dashboard/settings#verification");
+    expect(screen.getByRole("link", { name: /verification in Payments/ })).toHaveAttribute("href", "/dashboard/settings#verification");
     expect(apiClient.get).toHaveBeenCalledTimes(2);
     expect(apiClient.post).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: /Save/ })).toBeDisabled();

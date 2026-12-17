@@ -2,6 +2,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import SettingsPage from "../../../../app/(dashboard)/dashboard/settings/page";
+import WalletPage from "../../../../app/(dashboard)/dashboard/billing/purchase/page";
+
+const router = vi.hoisted(() => ({ replace: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 const { logout, bank, store } = vi.hoisted(() => ({ logout: vi.fn(), bank: vi.fn(), store: vi.fn() }));
 vi.mock("@/features/auth/use-auth-session", () => ({ useLogout: () => logout }));
@@ -54,9 +58,10 @@ it("keeps a desktop sidebar with the current screen marked and responds to histo
   expect(screen.getByText("ada@example.org")).toBeVisible();
   expect(screen.getByRole("link", { current: "page" })).toHaveAccessibleName("Personal profile");
   expect(screen.queryByText("Back to settings")).toBeNull();
-  fireEvent.click(screen.getByRole("link", { name: "Team" }));
-  expect(await screen.findByText("Team settings")).toBeVisible();
-  expect(screen.getByRole("link", { current: "page" })).toHaveAccessibleName("Team");
+  expect(screen.queryByRole("link", { name: /Team|Storefront|Billing|Bank account|Online payments|Business name/ })).toBeNull();
+  fireEvent.click(screen.getByRole("link", { name: "WhatsApp" }));
+  expect(await screen.findByText("Phone settings")).toBeVisible();
+  expect(screen.getByRole("link", { current: "page" })).toHaveAccessibleName("WhatsApp");
   window.history.back();
   await waitFor(() => expect(screen.getByRole("link", { current: "page" })).toHaveAccessibleName("Personal profile"));
 });
@@ -77,9 +82,14 @@ it.each([
   expect(screens[0]).toContainElement(screen.getByText(text));
 });
 
-it.each(["subscription", "billing"])("keeps wallet links on #%s", async hash => {
+it.each(["subscription", "billing", "wallet"])("redirects #%s to the sole wallet", async hash => {
   setup(`#${hash}`);
-  expect(await screen.findByRole("link", { name: "Top up wallet" })).toHaveAttribute("href", "/dashboard/billing/purchase");
+  await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/dashboard/billing/purchase"));
+});
+
+it("keeps history alongside the top-up form", async () => {
+  render(<QueryClientProvider client={new QueryClient()}><WalletPage /></QueryClientProvider>);
+  expect(await screen.findByText("Wallet balance")).toBeVisible();
   expect(screen.getByRole("link", { name: "View payment history" })).toHaveAttribute("href", "/dashboard/subscription/history");
 });
 
@@ -98,6 +108,7 @@ it("requires an explicit review even with complete bank details", async () => {
   bank.mockResolvedValue({ bank_name: "Bank", account_name: "Ada", account_number: "1234567890" });
   setup("#online-payments");
   const enable = await screen.findByRole("button", { name: "Enable online payments" });
+  expect(screen.getByRole("link", { name: "Manage bank account" })).toHaveAttribute("href", "#bank");
   expect(enable).toBeDisabled();
   expect(screen.getByText(/₦400,000 per order/)).toBeVisible();
   const accept = screen.getByRole("checkbox", { name: /I accept the online collection limits/ });
@@ -114,9 +125,10 @@ it("does not mistake a payment status error for off", async () => {
   expect(screen.queryByText("Enable online payments")).toBeNull();
 });
 
-it("shows only the storefront editor on #storefront", async () => {
-  setup("#storefront");
-  expect(await screen.findByText("Storefront setup checklist")).toBeVisible();
+it.each(["storefront", "delivery", "visibility", "storefront-details"])("redirects #%s without mounting the store editor", async hash => {
+  setup(`#${hash}`);
+  await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/dashboard/storefront" + (hash === "storefront" ? "" : `#${hash}`)));
+  expect(store).not.toHaveBeenCalled();
   expect(screen.queryByText("Invoice links & storefront checkout")).toBeNull();
   expect(screen.queryByText("Verification form")).toBeNull();
 });

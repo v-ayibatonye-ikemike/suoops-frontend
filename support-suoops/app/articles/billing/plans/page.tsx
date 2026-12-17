@@ -125,7 +125,7 @@ export default function PlansArticle() {
 
           <h2>How to top up</h2>
           <ol>
-            <li>Go to <strong>Dashboard → Settings → Billing</strong></li>
+            <li>Open your <strong>dashboard wallet</strong></li>
             <li>Choose a top-up amount (₦1,250 / ₦5,000 / ₦20,000)</li>
             <li>Paystack adds its processing fee at checkout. Your wallet receives the full top-up amount.</li>
             <li>Your wallet is credited immediately</li>

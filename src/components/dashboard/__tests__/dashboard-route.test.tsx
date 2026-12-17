@@ -7,9 +7,10 @@ vi.mock("next/navigation", () => ({ usePathname: () => route.path }));
 
 it("selects only one settings destination on hash changes and history navigation", () => {
   const { result, unmount } = renderHook(useDashboardRoute);
-  const paths = ["/dashboard/settings", "/dashboard/settings#online-payments"];
+  const paths = ["/dashboard/settings", "/dashboard/settings#online-payments", "/dashboard/business"];
   for (const [hash, event, index] of [
-    ["#online-payments", "hashchange", 1], ["#bank", "popstate", 0], ["", "hashchange", 0],
+    ["#online-payments", "hashchange", 1], ["#bank", "popstate", 1], ["#verification", "popstate", 1],
+    ["#team", "hashchange", 2], ["#logo", "popstate", 2], ["", "hashchange", 0],
   ] as const) {
     act(() => {
       history.replaceState(null, "", route.path + hash);

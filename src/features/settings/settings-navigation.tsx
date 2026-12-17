@@ -3,8 +3,10 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ArrowLeft, BadgeCheck, Bell, Building2, ChevronRight, CreditCard, ImageIcon, Lock,
-  Landmark, LogOut, MessageCircle, ShieldCheck, Store, Trash2, User, Users, Wallet,
+  Landmark, LogOut, MessageCircle, ShieldCheck, Trash2, User, Users,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { settingsDestination, settingsOwner } from "@/components/dashboard/settings-destination";
 import { useLogout } from "@/features/auth/use-auth-session";
 
 const groups = [
@@ -13,18 +15,16 @@ const groups = [
     { id: "security", label: "Security & sign-in", icon: Lock },
     { id: "whatsapp", label: "WhatsApp", icon: MessageCircle },
     { id: "notifications", label: "Notifications", icon: Bell },
-    { id: "billing", label: "Billing & wallet", icon: Wallet },
   ] },
   { title: "Business", items: [
     { id: "business-profile", label: "Business name", icon: Building2 },
     { id: "logo", label: "Logo & cover", icon: ImageIcon },
-    { id: "storefront", label: "Storefront", icon: Store },
     { id: "team", label: "Team", icon: Users },
   ] },
   { title: "Payments", items: [
     { id: "bank", label: "Bank account", icon: Landmark },
     { id: "online-payments", label: "Online payments", icon: CreditCard },
-    { id: "verification", label: "Increase limits & verification", icon: BadgeCheck },
+    { id: "verification", label: "Verification & limits", icon: BadgeCheck },
   ] },
   { title: "Privacy & access", items: [
     { id: "privacy", label: "AI & data privacy", icon: ShieldCheck },
@@ -35,10 +35,9 @@ const groups = [
 export type SettingsScreen = typeof groups[number]["items"][number]["id"];
 const items = groups.flatMap(({ items }) => [...items]);
 const aliases: Record<string, SettingsScreen> = {
-  account: "profile", phone: "whatsapp", subscription: "billing", wallet: "billing",
+  account: "profile", phone: "whatsapp",
   business: "business-profile", "business-name": "business-profile",
   "bank-details": "bank", "merchant-verification": "verification",
-  "storefront-details": "storefront", delivery: "storefront", visibility: "storefront",
   advanced: "privacy", "ai-controls": "privacy",
 };
 
@@ -51,17 +50,27 @@ const row = "flex min-h-12 w-full items-center gap-3 px-4 py-3 text-left text-sm
 
 export function SettingsNavigation({ summaries, children }: Props) {
   const logout = useLogout();
+  const router = useRouter();
   const [hash, setHash] = useState("");
   const [desktop, setDesktop] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const previous = useRef<SettingsScreen | undefined>(undefined);
   const selected = items.find(item => item.id === (aliases[hash] ?? hash));
   const active = selected ?? (desktop ? items[0] : undefined);
+  const owner = settingsOwner(hash);
+  const personal = owner === "/dashboard/settings";
+  const business = owner === "/dashboard/business";
+  const title = personal ? "Settings" : business ? "My Business" : "Payments";
 
   useEffect(() => {
     const media = window.matchMedia?.("(min-width: 1024px)");
     const resize = () => setDesktop(Boolean(media?.matches));
-    const sync = () => setHash(window.location.hash.slice(1));
+    const sync = () => {
+      const fragment = window.location.hash.slice(1);
+      const destination = settingsDestination(fragment);
+      if (destination) router.replace(destination);
+      else setHash(fragment);
+    };
     resize();
     sync();
     media?.addEventListener("change", resize);
@@ -72,10 +81,10 @@ export function SettingsNavigation({ summaries, children }: Props) {
       window.removeEventListener("hashchange", sync);
       window.removeEventListener("popstate", sync);
     };
-  }, []);
+  }, [router]);
 
   useEffect(() => {
-    if (active && hash !== "storefront-details") {
+    if (active) {
       heading.current?.focus({ preventScroll: true });
       heading.current?.scrollIntoView?.({ block: "start" });
     } else if (!active && previous.current) {
@@ -86,15 +95,11 @@ export function SettingsNavigation({ summaries, children }: Props) {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-5 text-brand-text sm:px-6 lg:py-8">
-      <h1 className={active && !desktop ? "sr-only" : "mb-5 text-2xl font-bold"}>Settings</h1>
-      <div className="grid items-start gap-8 lg:grid-cols-[18rem_minmax(0,1fr)]">
-        {(!active || desktop) && (
+      <h1 className={active && !desktop ? "sr-only" : "mb-5 text-2xl font-bold"}>{title}</h1>
+      <div className={personal ? "grid items-start gap-8 lg:grid-cols-[18rem_minmax(0,1fr)]" : "mx-auto max-w-3xl"}>
+        {personal && (!active || desktop) && (
           <nav aria-label="Settings" className="space-y-5">
-            <div className="flex flex-wrap gap-2 text-sm font-semibold text-brand-jadeText">
-              <a className="inline-flex min-h-11 items-center gap-2" href="/dashboard/business"><Building2 className="h-4 w-4" /> My Business</a>
-              <a className="inline-flex min-h-11 items-center gap-2" href="/dashboard/storefront"><Store className="h-4 w-4" /> My Storefront</a>
-            </div>
-            {groups.map(group => (
+            {groups.filter(group => settingsOwner(group.items[0].id) === owner).map(group => (
               <section key={group.title}>
                 <h2 className="mb-2 px-2 text-xs font-semibold uppercase tracking-wide text-brand-textMuted">{group.title}</h2>
                 <div className="divide-y divide-brand-border overflow-hidden rounded-xl border border-brand-border bg-white">
@@ -121,8 +126,8 @@ export function SettingsNavigation({ summaries, children }: Props) {
         )}
         {active && (
           <section aria-labelledby="settings-heading" className="min-w-0">
-            {!desktop && <a href="#" className="mb-2 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-brand-jadeText">
-              <ArrowLeft aria-hidden className="h-4 w-4" /> Back to settings
+            {(personal ? !desktop : active.id !== "online-payments") && <a href={personal ? "#" : business ? owner : "#online-payments"} className="mb-2 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-brand-jadeText">
+              <ArrowLeft aria-hidden className="h-4 w-4" /> Back to {personal ? "settings" : title}
             </a>}
             <h2 id="settings-heading" tabIndex={-1} ref={heading} className="mb-4 scroll-mt-36 text-xl font-semibold">{active.label}</h2>
             {children(active.id)}

@@ -56,7 +56,7 @@ const MORE_TABS: TabItem[] = [
   {
     href: "/dashboard/business",
     label: "My Business",
-    description: "Branding, bank account and verification",
+    description: "Business name, branding and team",
     Icon: Building2, gate: null, section: "sell",
   },
   {
@@ -102,13 +102,13 @@ const MORE_TABS: TabItem[] = [
   {
     href: "/dashboard/settings#online-payments",
     label: "Payments",
-    description: "Checkout, settlement and limits",
+    description: "Bank account, verification and online checkout",
     Icon: CreditCard, gate: null, section: "account",
   },
   {
     href: "/dashboard/settings",
     label: "Account settings",
-    description: "Profile, team, billing plan and security",
+    description: "Profile, notifications, privacy and sign-in",
     Icon: SettingsIcon,
     gate: null,
     section: "account",

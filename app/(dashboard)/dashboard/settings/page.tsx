@@ -9,7 +9,6 @@ import { getMerchantVerification, verificationSummary } from "@/api/merchant-ver
 import { apiClient } from "@/api/client";
 import type { components } from "@/api/types";
 import { BankDetailsForm } from "@/features/settings/bank-details-form";
-import { SubscriptionSection } from "@/features/settings/subscription-section";
 import { TeamManagementSection } from "@/features/settings/team-management-section";
 import { LogoUpload, StorefrontCoverUpload } from "@/features/settings/logo-upload";
 import { PhoneNumberSection } from "@/features/settings/phone-number-section";
@@ -50,10 +49,9 @@ export default function SettingsPage() {
       case "verification":
         return <MerchantVerificationSection />;
       case "online-payments":
-      case "storefront":
         return <>
-          <FeaturePreview feature={id === "storefront" ? "Storefront and delivery" : "Online payments, international cards and crypto"} />
-          <PaymentsStorefrontSection key={id} mode={id === "storefront" ? "storefront" : "payments"} />
+          <FeaturePreview feature="Online payments, international cards and crypto" />
+          <PaymentsStorefrontSection mode="payments" />
         </>;
       case "team":
         return <TeamManagementSection />;
@@ -73,7 +71,6 @@ export default function SettingsPage() {
     if (!user) return account.isError
       ? <div role="alert">Could not load your account. <button onClick={() => account.refetch()} className="min-h-11 underline">Retry</button></div>
       : <p role="status">Loading account…</p>;
-    if (id === "billing") return <SubscriptionSection user={user} />;
     if (id === "security") return (
       <div className={`${panel} text-sm [&>*]:py-4`}>
         <div><h3 className="font-semibold">Sign-in email</h3>
@@ -105,7 +102,6 @@ export default function SettingsPage() {
       profile: user?.name || user?.email?.replace(/^(.).*@/, "$1•••@"),
       "business-profile": verification.data?.profile_business,
       whatsapp: user && connection,
-      billing: "Invoice wallet & payment history",
       bank: "Invoice details & payouts",
       verification: verification.data ? verificationSummary(verification.data) : "View checks & limits",
     }}>

@@ -103,7 +103,7 @@ export default function BillingSuccessPage() {
 
             <div className="mt-6 flex flex-col gap-3 sm:flex-row">
               <Button
-                onClick={() => router.push("/dashboard/settings#subscription")}
+                onClick={() => router.push("/dashboard/billing/purchase")}
                 className="flex-1 bg-brand-primary text-white hover:bg-brand-primary/90"
               >
                 View wallet

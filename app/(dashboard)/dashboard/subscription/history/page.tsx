@@ -113,7 +113,7 @@ export default function PaymentHistoryPage() {
       <h1 className="text-2xl font-bold text-brand-text">Payment History</h1>
       <p role="alert" className="text-sm text-red-800">Could not load payment history. Your billing totals are not confirmed.</p>
       <Button onClick={() => void refetch()} disabled={isFetching}>Retry payment history</Button>
-      <Button variant="outline" onClick={() => router.push("/dashboard/settings#subscription")}>Back to wallet</Button>
+      <Button variant="outline" onClick={() => router.push("/dashboard/billing/purchase")}>Back to wallet</Button>
     </main>
   );
 
@@ -125,7 +125,7 @@ export default function PaymentHistoryPage() {
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => router.push("/dashboard/settings#subscription")}
+            onClick={() => router.push("/dashboard/billing/purchase")}
             className="w-fit"
           >
             <ArrowLeft className="mr-2 h-4 w-4" />
