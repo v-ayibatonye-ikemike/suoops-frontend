@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useBusinessWorkflow } from "@/features/dashboard/business-workflows";
 import { apiClient } from "@/api/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
@@ -53,6 +54,7 @@ export default function ExpensesPage() {
   const requestedExpenseId = Number(searchParams.get("expense_id"));
   const expenseId = Number.isSafeInteger(requestedExpenseId) && requestedExpenseId > 0 ? requestedExpenseId : null;
   const queryClient = useQueryClient();
+  const { complete } = useBusinessWorkflow();
   const now = new Date();
   const [showForm, setShowForm] = useState(true);
   const [year, setYear] = useState(now.getFullYear());
@@ -105,6 +107,7 @@ export default function ExpensesPage() {
     },
     onSuccess: () => {
       invalidateSalesQueries(queryClient);
+      complete("save-expense");
       setForm({ amount: "", expense_date: now.toISOString().split("T")[0], category: "other", description: "", merchant: "" });
     },
   });

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { apiClient } from "@/api/client";
+import { MANUAL_INVOICE_MIN_FEE } from "@/constants/pricing";
 import { isDismissed } from "@/lib/dismissals";
 
 import { LowBalanceBanner } from "./low-balance-banner";
@@ -43,9 +44,9 @@ export function DashboardNudges() {
   if (!hydrated || isLoading || !user) return null;
 
   const balanceKobo = user.wallet_balance_kobo ?? 0;
-  // Low balance remains visible because it can block ongoing operations.
+  // Keep discovery visible while the wallet can still fund a manual invoice.
   if (
-    balanceKobo < 50_000 &&
+    balanceKobo < MANUAL_INVOICE_MIN_FEE * 100 &&
     !isDismissed("low-balance-banner-dismissed", balanceKobo === 0 ? 0 : 1)
   ) {
     return <LowBalanceBanner />;

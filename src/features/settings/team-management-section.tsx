@@ -15,6 +15,7 @@ import {
   removeMember,
 } from "@/api/team";
 import type { components } from "@/api/types";
+import { useBusinessWorkflow } from "@/features/dashboard/business-workflows";
 
 type TeamWithMembersOut = components["schemas"]["TeamWithMembersOut"];
 type UserTeamRole = components["schemas"]["UserTeamRole"];
@@ -63,6 +64,7 @@ function ConfirmDialog({
 }
 
 export function TeamManagementSection() {
+  const { complete } = useBusinessWorkflow();
   const [loading, setLoading] = useState(true);
   const [teamRole, setTeamRole] = useState<UserTeamRole | null>(null);
   const [team, setTeam] = useState<TeamWithMembersOut | null>(null);
@@ -123,6 +125,7 @@ export function TeamManagementSection() {
     try {
       setInviting(true);
       await sendInvitation(inviteEmail);
+      complete("invite-team");
       toast.success(`Invitation sent to ${inviteEmail}`);
       await loadTeamData();
       setInviteEmail("");

@@ -30,7 +30,7 @@ export default function PlansArticle() {
             Pricing & Your Invoice Wallet
           </h1>
           <p className="mt-3 text-lg text-slate-600">
-            Every feature is <strong>free</strong>. Fees as low as <strong>0.5% per invoice</strong> —
+            Every feature is <strong>free</strong>. Fees as low as <strong>0.3% per manual invoice</strong> —
             no plans, no monthly fees.
           </p>
         </div>
@@ -50,7 +50,7 @@ export default function PlansArticle() {
               <h3 className="font-bold text-slate-900">Manual invoices</h3>
             </div>
             <div className="mb-4">
-              <span className="text-3xl font-bold text-slate-900">0.5%</span>
+              <span className="text-3xl font-bold text-slate-900">0.3%</span>
               <span className="text-slate-500 ml-2">per invoice</span>
             </div>
             <ul className="space-y-2 text-sm">
@@ -60,7 +60,7 @@ export default function PlansArticle() {
               </li>
               <li className="flex items-center gap-2">
                 <Check className="h-4 w-4 text-emerald-500" />
-                <span>Minimum ₦50; caps: ₦400 below ₦1 million, ₦500 from ₦1 million, ₦1,000 from ₦5 million, ₦2,000 from ₦10 million</span>
+                <span>Minimum ₦50; maximum ₦200</span>
               </li>
               <li className="flex items-center gap-2">
                 <Check className="h-4 w-4 text-emerald-500" />
@@ -112,10 +112,9 @@ export default function PlansArticle() {
         <article className="prose prose-slate prose-emerald max-w-none">
           <h2>Your invoice wallet</h2>
           <p>
-            Manual invoices are funded by a prepaid wallet. Each manual invoice costs just 0.5%
-            (minimum ₦50), capped at ₦400 below ₦1 million; ₦500 from ₦1 million; ₦1,000 from ₦5 million; and ₦2,000 from ₦10 million.
-            Each cap includes the exact threshold. The fee is deducted when you create the invoice. New
-            accounts start with a small free balance so you can send your first invoices at no cost.
+            Manual invoices and Quick Sale cost 0.3%, with a ₦50 minimum and a ₦200 maximum.
+            The fee is deducted from your prepaid wallet when you create the invoice or sale. New
+            accounts start with a small wallet credit.
           </p>
           <ul>
             <li>Top up anytime: <strong>₦1,250</strong>, <strong>₦5,000</strong> or <strong>₦20,000</strong></li>
@@ -135,7 +134,7 @@ export default function PlansArticle() {
 
           <h3>When am I charged?</h3>
           <p>
-            For manual invoices, the 0.5% fee is taken from your wallet the moment you create the
+            For manual invoices, the 0.3% fee is taken from your wallet the moment you create the
             invoice. For online invoices we deduct 1% from your proceeds on payment. For storefront orders the customer pays the 3% service fee.
           </p>
 
@@ -147,15 +146,15 @@ export default function PlansArticle() {
 
           <h3>What happens if my wallet runs out?</h3>
           <p>
-            You can still receive storefront/online payments (the 3% is taken from each payment). To
+            You can still receive storefront and online invoice payments. To
             keep creating manual invoices, top up your wallet. Your data and history are always
             preserved.
           </p>
 
           <h3>Are there other fees?</h3>
           <p>
-            Just 0.5% per manual invoice (3% on storefront orders). Paystack adds its processing fee
-            to the customer’s total at checkout. Don’t add it to your prices.
+            Paystack may add a separate processing fee at checkout, shown to the payer before
+            they confirm. Direct manual transfers do not use SuoOps payment processing.
           </p>
         </article>
 

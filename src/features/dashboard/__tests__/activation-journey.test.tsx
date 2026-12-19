@@ -130,14 +130,15 @@ describe("ActivationJourney", () => {
       "aria-valuenow",
       "50",
     );
-    expect(screen.queryByText("Recommended growth step")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /use your logo on invoices/i })).toBeVisible();
 
     await user.click(createButton);
     expect(openInvoiceDrawer).toHaveBeenCalledOnce();
 
-    await user.click(screen.getByRole("button", { name: /view checklist/i }));
-    expect(screen.queryByText(/Publish storefront|Enable online payments/)).toBeNull();
-    expect(screen.getByText("Collect first payment")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: /choose a walkthrough/i }));
+    expect(screen.getByRole("list", { name: "Business workflows" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Set up tax and review a report" })).toBeVisible();
+    expect(screen.getByText("Record first payment")).toBeVisible();
   });
 
   it("shows setup failures explicitly and recovers without blocking the workspace", async () => {

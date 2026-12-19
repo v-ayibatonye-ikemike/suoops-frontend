@@ -13,6 +13,7 @@ import {
 } from "./use-inventory";
 import { useCurrency } from "@/hooks/use-currency";
 import { getStorefront } from "@/api/payments-storefront";
+import { useBusinessWorkflow } from "@/features/dashboard/business-workflows";
 import { ScanToPayModal } from "./scan-to-pay-modal";
 import type { Product, ProductCreate, ProductUpdate } from "./types";
 
@@ -27,6 +28,7 @@ interface ProductFormProps {
 export function ProductForm({
   product, onClose, onSuccess, guided = false, initialType = "physical",
 }: ProductFormProps) {
+  const { complete } = useBusinessWorkflow();
   const isEditing = !!product;
   const { symbol } = useCurrency();
   const formId = useId();
@@ -127,6 +129,7 @@ export function ProductForm({
       if (imageFile && productId) {
         await uploadImage.mutateAsync({ id: productId, file: imageFile });
       }
+      if (!isEditing && productId !== undefined) complete("save-product", productId);
       onSuccess?.();
       // If the user opted in, show the scan-to-pay QR for the saved product
       // instead of closing straight away.

@@ -3,6 +3,8 @@
 import { useCallback, useMemo, useState } from "react";
 import { toast } from "react-hot-toast";
 import { FileText, Receipt } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useBusinessWorkflow } from "@/features/dashboard/business-workflows";
 
 import { getInvoiceStatusMeta, invoiceStatusHelpText } from "./status-map";
 import { formatPaidAt } from "../../utils/formatDate";
@@ -51,6 +53,7 @@ export function InvoiceDetailPanel({
 }: {
   invoiceId: string | null;
 }) {
+  const { reviewInvoiceId, complete } = useBusinessWorkflow();
   const detailQuery = useInvoiceDetail(invoiceId);
   const mutation = useUpdateInvoiceStatus(invoiceId);
   const [linkCopied, setLinkCopied] = useState(false);
@@ -189,6 +192,9 @@ export function InvoiceDetailPanel({
       )}
 
       {/* Body - Key Details */}
+      {reviewInvoiceId && invoice.invoice_id === reviewInvoiceId && (
+        <Button type="button" onClick={() => complete("review-invoice", invoice.invoice_id)}>I reviewed this invoice</Button>
+      )}
       <section className="space-y-3 sm:space-y-5">
         {/* Amount Card */}
         <div className="rounded-lg border border-brand-border bg-brand-background p-3 sm:p-4">

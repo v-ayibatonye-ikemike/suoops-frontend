@@ -27,6 +27,8 @@ jobs:
         run: >-
           npx vitest run
           src/constants/pricing.test.ts
+          src/features/dashboard/__tests__/activation-journey.test.tsx
+          src/features/dashboard/__tests__/business-workflows.test.tsx
           src/api/__tests__/billing-success.test.tsx
           src/features/invoices/status-map.test.ts
           src/features/invoices/__tests__/invoice-form-messages.test.tsx

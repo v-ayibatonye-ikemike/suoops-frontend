@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { MANUAL_FEE_CAP_DESCRIPTION, MANUAL_FEE_PERCENT, MANUAL_INVOICE_MIN_FEE } from "@/constants/pricing";
 
 export default function TermsPage() {
   return (
@@ -76,7 +77,7 @@ export default function TermsPage() {
               commission per invoice. New invoices, Quick Sales and storefront orders must total at least ₦100 before fees and delivery:
             </p>
             <ul className="mt-4 list-disc space-y-2 pl-6">
-              <li><strong>Manual invoices — 0.5%</strong> (minimum ₦50), capped at ₦400 below ₦1,000,000; ₦500 from ₦1,000,000; ₦1,000 from ₦5,000,000; and ₦2,000 from ₦10,000,000. Each cap applies at the exact threshold. This fee is charged from your prepaid wallet when the invoice is created.</li>
+              <li><strong>Manual invoices and Quick Sale — 0.3%</strong> (minimum ₦50, maximum ₦200). This fee is charged from your prepaid wallet when the invoice or sale is created.</li>
               <li><strong>Online invoices — 1%</strong> of the invoice amount, minimum ₦50, capped at ₦1,000 below ₦1 million and ₦2,000 from ₦1 million. New naira invoices created with online payments enabled cost ₦0 upfront. We deduct the fee from merchant proceeds only on successful payment by bank transfer, card or supported crypto. Processor fees are separate. Quick Sale keeps manual pricing. Previously issued invoices retain their original fees.</li>
               <li>Online invoices cannot be marked paid manually. Unpaid cancellation is permanent and free. Unresolved checkouts must be cleared first. Paid invoices require a refund.</li>
               <li><strong>Storefront orders — 3%</strong> (minimum ₦50), charged to the customer on payment. The cap is ₦2,000 below ₦1 million and ₦4,000 at exactly ₦1 million. Add ₦2,000 for each additional ₦500,000 or part thereof, so the cap is ₦6,000 from ₦1,000,000.01 through ₦1,500,000.</li>

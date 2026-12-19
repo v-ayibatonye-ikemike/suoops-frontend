@@ -8,6 +8,7 @@ import { useState } from "react";
 import { apiClient } from "@/api/client";
 import type { components } from "@/api/types";
 import { Button } from "@/components/ui/button";
+import { useBusinessWorkflow } from "@/features/dashboard/business-workflows";
 
 type CurrentUser = components["schemas"]["UserOut"] & {
   storefront_cover_url?: string | null;
@@ -64,6 +65,7 @@ const getErrorMessage = (err: unknown, fallback: string): string => {
 };
 
 function BrandingImageUpload({ kind }: { kind: BrandingImageKind }) {
+  const { activeStep, complete } = useBusinessWorkflow();
   const config = BRANDING_IMAGE_CONFIG[kind];
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -98,6 +100,7 @@ function BrandingImageUpload({ kind }: { kind: BrandingImageKind }) {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["currentUser"] });
+      if (kind === "logo") complete("upload-logo");
       setSelectedFile(null);
       setPreviewUrl(null);
       setError("");
@@ -201,6 +204,11 @@ function BrandingImageUpload({ kind }: { kind: BrandingImageKind }) {
 
   return (
     <div className="space-y-4">
+      {kind === "logo" && currentImage && !previewUrl && (activeStep === "upload-logo" || activeStep === "review-logo") && (
+        <Button type="button" onClick={() => complete(activeStep)}>
+          {activeStep === "upload-logo" ? "Use this saved logo" : "Confirm my logo"}
+        </Button>
+      )}
       {displayImage && (
         <div className={kind === "logo" ? "flex items-center gap-4 text-brand-text" : "space-y-3 text-brand-text"}>
           <div className={`relative overflow-hidden border border-brand-border bg-white ${config.previewClass}`}>

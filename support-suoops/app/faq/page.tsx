@@ -26,7 +26,7 @@ const faqCategories: FAQCategory[] = [
       },
       {
         question: "Is Suoops free to use?",
-        answer: "SuoOps has no subscriptions or feature tiers. Manual invoices and Quick Sale cost 0.5% (minimum ₦50). Online invoices cost 1% on payment (minimum ₦50) and shop orders cost 3% (minimum ₦50). Below ₦1 million the respective caps are ₦400, ₦1,000 and ₦2,000. Higher caps start at ₦1 million."
+        answer: "SuoOps has no subscriptions or feature tiers. Manual invoices and Quick Sale cost 0.3% (minimum ₦50, maximum ₦200). Online invoices cost 1% on payment and shop orders cost 3%, both with a ₦50 minimum. Their caps are ₦1,000 and ₦2,000 respectively below ₦1 million and increase at higher amounts."
       },
       {
         question: "How do I set up my business profile?",
@@ -74,15 +74,15 @@ const faqCategories: FAQCategory[] = [
     faqs: [
       {
         question: "How does pricing work?",
-        answer: "Manual invoices cost 0.5% at creation (minimum ₦50). Online invoices cost 1% on payment (minimum ₦50), capped at ₦1,000 below ₦1 million and ₦2,000 from ₦1 million. Storefront orders cost 3% (minimum ₦50), capped at ₦2,000 below ₦1 million, ₦4,000 at ₦1 million, then ₦2,000 more per additional ₦500,000 or part thereof. No monthly fees."
+        answer: "Manual invoices cost 0.3% at creation (minimum ₦50, maximum ₦200). Online invoices cost 1% on payment (minimum ₦50), capped at ₦1,000 below ₦1 million and ₦2,000 from ₦1 million. Storefront orders cost 3% (minimum ₦50), capped at ₦2,000 below ₦1 million, ₦4,000 at ₦1 million, then ₦2,000 more per additional ₦500,000 or part thereof. No monthly fees."
       },
       {
         question: "Do I need a subscription?",
-        answer: "No. Custom branding, tax reports, inventory, team access, governed AI and your storefront are included. You pay 0.5% for manual invoices, 1% on paid online invoices or 3% on paid shop orders, subject to minimums and caps."
+        answer: "No. Custom branding, tax reports, inventory, team access, governed AI and your storefront are included. You pay 0.3% for manual invoices, 1% on paid online invoices or 3% on paid shop orders, subject to minimums and caps."
       },
       {
         question: "What is the invoice wallet?",
-        answer: "The prepaid wallet funds manual invoicing and Quick Sale. Each costs 0.5% (minimum ₦50), capped at ₦400 below ₦1 million; ₦500 from ₦1 million; ₦1,000 from ₦5 million; and ₦2,000 from ₦10 million. Fees are deducted at creation. Top up anytime — ₦1,250, ₦5,000 or ₦20,000 — from your dashboard wallet."
+        answer: "The prepaid wallet funds manual invoicing and Quick Sale. Each costs 0.3% (minimum ₦50, maximum ₦200). Fees are deducted at creation. Top up anytime — ₦1,250, ₦5,000 or ₦20,000 — from your dashboard wallet."
       },
       {
         question: "How do online payments work?",
@@ -94,7 +94,7 @@ const faqCategories: FAQCategory[] = [
       },
       {
         question: "Are there any other fees?",
-        answer: "Manual invoices cost 0.5% (minimum ₦50), online invoices 1% and storefront orders 3% (minimum ₦50). Below ₦1 million the caps are ₦400, ₦1,000 and ₦2,000 respectively. Higher caps start at ₦1 million. Delivery and payment processing are separate."
+        answer: "Manual invoices cost 0.3% (minimum ₦50, maximum ₦200). Online invoices cost 1% and storefront orders cost 3%, both with a ₦50 minimum. Below ₦1 million their caps are ₦1,000 and ₦2,000 respectively. Higher caps start at ₦1 million. Delivery and payment processing are separate."
       }
     ]
   },

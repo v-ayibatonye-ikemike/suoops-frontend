@@ -77,6 +77,7 @@ export function InvoiceCreateForm({
     data: quota,
     isLoading: quotaLoading,
   } = useInvoiceQuota();
+  const invoiceTotal = Math.round(lines.reduce((sum, line) => sum + line.quantity * Number(line.unit_price), 0) * 100) / 100;
 
   function updateLine(id: string, patch: Partial<LineDraft>) {
     setLines((current) =>
@@ -321,6 +322,7 @@ export function InvoiceCreateForm({
         onRemoveLine={removeLine}
         onAddLine={addLine}
         showProductPicker
+        trackInventoryWalkthrough
         currency={currency}
       />
 

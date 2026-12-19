@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useIsMutating, useMutation, useQuery } from "@tanstack/react-query";
 import { ChevronRight, Download, ReceiptText } from "lucide-react";
 import { apiClient } from "@/api/client";
+import { useBusinessWorkflow } from "@/features/dashboard/business-workflows";
 import { useIdentity } from "@/features/tax/identity";
 import { IdentityPanel } from "./identity-panel";
 import { useCurrency } from "@/hooks/use-currency";
@@ -36,6 +37,7 @@ function Readiness() {
 }
 
 function Actions({ report }: { report?: Report }) {
+  const { activeStep, complete } = useBusinessWorkflow();
   const download = useMutation({
     mutationFn: async (id: number) => {
       const { data } = await apiClient.get(`/tax/reports/${id}/download`);
@@ -47,15 +49,27 @@ function Actions({ report }: { report?: Report }) {
     <section className={panel}>
       <h2 className={heading}>Actions</h2>
       <div className="p-4">
-        <button className={primary} disabled={!report?.id || download.isPending} onClick={() => {
+        <button className={primary} disabled={!report?.id || download.isPending || activeStep === "review-tax-report"} onClick={async () => {
           if (report?.id && window.confirm("I confirm these records are accurate and supported where required. SuoOps organizes your records but does not certify expenses or provide tax advice.")) {
-            download.mutate(report.id, { onSuccess: url => { window.open(url, "_blank", "noopener,noreferrer"); } });
+            const tab = window.open("", "_blank");
+            if (tab) tab.opener = null;
+            try {
+              const url = await download.mutateAsync(report.id);
+              if (tab && !tab.closed) {
+                tab.location.replace(url);
+                complete("download-tax-report");
+              }
+            } catch (error) {
+              tab?.close();
+              console.error("Could not open tax report", error);
+            }
           }
         }}>
           <Download aria-hidden size={18} />{download.isPending ? "Preparing PDF…" : "Download report"}
         </button>
         {download.isError && <p className="mt-2 text-red-800" role="alert">Could not download this report. Please try again.</p>}
-        {download.data && <a className={action} href={download.data} target="_blank" rel="noopener noreferrer">Open PDF if it didn’t open</a>}
+        {download.data && <a className={action} href={download.data} target="_blank" rel="noopener noreferrer"
+          onClick={() => complete("download-tax-report")}>Open PDF if it didn’t open</a>}
       </div>
       <Link className="flex items-center gap-2 p-4 font-semibold text-brand-teal" href="/dashboard/expenses">
         <ReceiptText aria-hidden size={18} />Manage expenses<ChevronRight className="ml-auto" aria-hidden size={18} />
@@ -65,6 +79,7 @@ function Actions({ report }: { report?: Report }) {
 }
 
 export default function TaxPage() {
+  const { activeStep, complete } = useBusinessWorkflow();
   const { formatWhole } = useCurrency();
   const [period, setPeriod] = useState(defaultPeriod);
   const identity = useIdentity(period.year);
@@ -88,7 +103,7 @@ export default function TaxPage() {
         <h1 className="text-2xl font-bold sm:text-3xl">Tax</h1>
         <p className="mt-1 text-slate-600">Your tax profile determines which estimates you see. <a className="inline-flex min-h-11 items-center font-semibold text-emerald-800 underline" href="/dashboard/tax/profile">Check your tax profile</a></p>
       </header>
-      <section className="rounded-2xl bg-brand-evergreen p-5 text-white sm:p-7" aria-live="polite">
+      <section id="tax-report" className="rounded-2xl bg-brand-evergreen p-5 text-white sm:p-7" aria-live="polite">
         <h2 className="font-semibold text-brand-citrus">{identity.isFetching ? "Income tax" : income?.label ?? "Income tax"}</h2>
         {saving || query.isFetching || query.isPending || identity.isFetching ? <p role="status" className="py-5">Calculating your estimate…</p> :
           !report || !income ? <div className="mt-3"><Retry message="Could not load this tax report." label="Retry tax report"
@@ -113,6 +128,9 @@ export default function TaxPage() {
         {report && income && <div className="min-w-0 space-y-4 lg:col-start-1 lg:row-start-2">
           <Breakdown report={report} money={formatWhole} income={income} />
           <Expenses report={report} money={formatWhole} />
+          {activeStep === "review-tax-report" && income.exportable && report.id && (
+            <button type="button" className={primary} onClick={() => complete("review-tax-report")}>I reviewed this period</button>
+          )}
         </div>}
       </div>
     </div>

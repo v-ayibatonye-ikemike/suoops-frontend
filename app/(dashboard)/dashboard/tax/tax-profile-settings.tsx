@@ -6,6 +6,7 @@ import { ArrowLeft } from "lucide-react";
 import { useIdentity } from "@/features/tax/identity";
 import { IdentityPanel } from "./identity-panel";
 import { useUpdateTaxProfile } from "@/features/tax/use-update-tax-profile";
+import { useBusinessWorkflow } from "@/features/dashboard/business-workflows";
 import { action, CacRow, field, heading, panel, primary, Retry, useRegistration, type Registration } from "./tax-ui";
 
 export default function TaxProfileSettings() {
@@ -42,6 +43,7 @@ export default function TaxProfileSettings() {
 
 function ProfileForm({ registration }: { registration: Registration }) {
   const update = useUpdateTaxProfile();
+  const { activeStep, complete } = useBusinessWorkflow();
   const initial = {
     tin: registration.tin || "",
     business_type: registration.business_type || "mixed",
@@ -67,7 +69,10 @@ function ProfileForm({ registration }: { registration: Registration }) {
         business_type, vat_apply_to, withholding_vat_applies, vat_registered: registered,
         ...(tin && { tin }),
         ...(vat_registration_number.trim() && { vat_registration_number: vat_registration_number.trim() }),
-      }, { onSuccess: () => setDraft(null) });
+      }, { onSuccess: () => {
+        setDraft(null);
+        complete("save-tax-profile");
+      } });
     }}>
       <fieldset disabled={update.isPending} className="min-w-0 space-y-4">
         <section className={panel}>
@@ -128,6 +133,11 @@ function ProfileForm({ registration }: { registration: Registration }) {
         {update.isError && <p role="alert" className="text-red-800">Could not save your tax profile. Check your details and try again.</p>}
         {update.isSuccess && <p role="status">Tax profile saved.</p>}
         <button className={primary} disabled={!dirty} type="submit">{update.isPending ? "Saving…" : "Save tax profile"}</button>
+        {activeStep === "save-tax-profile" && !dirty && !update.isError && (
+          <button className={action} type="button" onClick={() => complete("save-tax-profile")}>
+            Confirm my existing tax profile
+          </button>
+        )}
       </fieldset>
     </form>
   );
