@@ -12,7 +12,7 @@ const CHECK_LABELS: Record<string, string> = {
   sends_receipts: "Receipts on payment",
   has_inventory: "Products in your catalog",
   has_online_payments: "Online payments enabled",
-  has_storefront: "Public storefront live",
+  has_storefront: "Storefront enabled",
 };
 
 const CHECK_LINKS: Record<string, string> = {

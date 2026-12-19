@@ -398,7 +398,7 @@ export function ProductForm({
                 Add a product QR code
               </span>
               <span className="mt-0.5 block text-xs text-gray-500">
-                Customers scan to request an invoice or pay online if enabled. Requires a live storefront.
+                Customers scan to request an invoice or pay online if enabled. Requires an enabled storefront and a listed item.
               </span>
             </span>
           </label>

@@ -63,7 +63,7 @@ export function PaymentsStorefrontSection({ mode = "storefront" }: { mode?: "pay
     queryFn: getStorefront,
     enabled: isStore,
     retry: false,
-    staleTime: 60000,
+    refetchOnMount: "always",
   });
 
   // Online-payments state + bank presence both come from the bank-details
@@ -240,6 +240,14 @@ export function PaymentsStorefrontSection({ mode = "storefront" }: { mode?: "pay
   const link = storefront.data?.link ?? null;
   const hasLogo = storefront.data?.has_logo ?? false;
   const hasListableProduct = (storefront.data?.listable_product_count ?? 0) > 0;
+  const linkActive = storeEnabled && Boolean(link) && saved?.link_active === true;
+  const canShare = linkActive && hasListableProduct;
+  const liveInSearch = canShare && saved?.live_in_search === true;
+  const visibilityLabel = !storeEnabled ? "Off"
+    : !link || saved?.link_active === false ? "Link unavailable"
+    : !linkActive || saved?.listable_product_count == null ? "Status unavailable"
+    : !hasListableProduct ? "No listed items"
+    : liveInSearch ? "Live in search" : saved.live_in_search === false ? "Link only" : "Search status unavailable";
 
   // Everything on the storefront tab is required before it can be saved.
   const stateSet = Boolean(details.state.trim());
@@ -253,9 +261,9 @@ export function PaymentsStorefrontSection({ mode = "storefront" }: { mode?: "pay
   );
 
   const storefrontQr = useQuery({
-    queryKey: ["storefrontQr"],
+    queryKey: ["storefrontQr", link],
     queryFn: getStorefrontQr,
-    enabled: showQr && storeEnabled,
+    enabled: showQr && canShare,
     retry: false,
     staleTime: 5 * 60 * 1000,
   });
@@ -415,26 +423,31 @@ export function PaymentsStorefrontSection({ mode = "storefront" }: { mode?: "pay
           </div>
           <span
             className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
-              storeEnabled
+              liveInSearch
                 ? "bg-emerald-100 text-emerald-700"
                 : "bg-slate-100 text-slate-500"
             }`}
           >
             <span
-              className={`h-1.5 w-1.5 rounded-full ${storeEnabled ? "bg-emerald-500" : "bg-slate-400"}`}
+              className={`h-1.5 w-1.5 rounded-full ${liveInSearch ? "bg-emerald-500" : "bg-slate-400"}`}
             />
-            {storeEnabled ? link ? "Live" : "Link unavailable" : "Off"}
+            {visibilityLabel}
           </span>
         </div>
         {!focused && <div className="mt-3">
-          {activeStep === "publish-shop" && storeEnabled && link && hasListableProduct && savedDetailsComplete && (
-            <Button type="button" onClick={() => complete("publish-shop")}>Continue with your live storefront</Button>
+          {activeStep === "publish-shop" && canShare && savedDetailsComplete && (
+            <Button type="button" onClick={() => complete("publish-shop")}>Continue to sharing</Button>
           )}
-          <BrandPreview fallback={bank?.business_name} label={storefront.data?.listable_product_count == null ? "Product count unavailable" : `${storefront.data.listable_product_count} listed products`} />
-          {storeEnabled && link && <ShareStore url={link} title={bank?.business_name || "Visit my store"} />}
-          {storeEnabled && link && <p className="text-sm text-brand-textMuted">
-            {saved?.listable_product_count === 0 && "No listed products. "}
-            {payEnabled ? "Online checkout enabled" : "Invoice requests · Online checkout off. Add your link to your social bio or share your QR code. Buyers choose items at your prices, leave a phone number or email and can add a photo and delivery address. Review requests for free in Customer orders. Standard wallet fees apply when you create an invoice."}
+          <BrandPreview manual={!(saved?.online_payments ?? payEnabled)} fallback={bank?.business_name}
+            label={saved?.listable_product_count == null ? "Item count unavailable" : `${saved.listable_product_count} listed ${saved.listable_product_count === 1 ? "item" : "items"}`} />
+          {linkActive && saved?.listable_product_count === 0 && <div className="mt-3 text-sm text-brand-textMuted">
+            Your store is not in search. List an active product or service with a price, photo and description to start taking orders.
+            <a href="/dashboard/inventory" className="flex min-h-11 items-center font-semibold text-brand-jadeText underline">Manage inventory</a>
+          </div>}
+          {canShare && link && <ShareStore url={link} title={bank?.business_name || "Visit my store"} />}
+          {canShare && <p className="text-sm text-brand-textMuted">
+            {saved?.live_in_search === false && "Not in search. Share your link or QR code directly. "}
+            {(saved?.online_payments ?? payEnabled) ? "Online checkout enabled." : "Buyers can request an invoice with a photo and delivery address. Review requests in Customer orders. Fees apply when you issue the invoice."}
           </p>}
         </div>}
         {panel === "delivery" && <p className="mt-3 text-sm text-brand-textMuted">Your pinned store location is used for courier quotes. Buyers see available delivery prices before paying. Manage dispatch and pickup in <a className="underline" href="/dashboard/storefront/orders">Customer orders</a>.</p>}
@@ -447,7 +460,7 @@ export function PaymentsStorefrontSection({ mode = "storefront" }: { mode?: "pay
           hasListableProduct={hasListableProduct}
           hasBankDetails={hasBank}
           paymentsEnabled={payEnabled}
-          storeLink={link}
+          storeLink={canShare ? link : null}
           enablingStore={enableShop.isPending}
           enablingPayments={enablePayments.isPending}
           onEnableStore={() => enableShop.mutate()}
@@ -462,7 +475,7 @@ export function PaymentsStorefrontSection({ mode = "storefront" }: { mode?: "pay
 
         {storeEnabled && link ? (
           <div className="mt-3 space-y-3">
-            {!focused && <>
+            {!focused && canShare && <>
             <div className="flex flex-wrap items-center gap-2 rounded-lg bg-slate-50 px-3 py-2">
               <span className="min-w-0 flex-1 basis-full truncate text-sm text-brand-text sm:basis-auto">{link}</span>
               <button
@@ -525,8 +538,8 @@ export function PaymentsStorefrontSection({ mode = "storefront" }: { mode?: "pay
                 )}
               </div>
             ) : null}
-            <StoreManagement live />
             </>}
+            {!focused && <StoreManagement live={linkActive} />}
             {editing && <div className="space-y-4">
             {panel !== "delivery" && <>
             <div id="storefront-details" className="scroll-mt-20">

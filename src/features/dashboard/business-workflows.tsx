@@ -39,7 +39,7 @@ const workflows = {
     { id: "enable-payments", href: "/dashboard/settings#online-payments", title: "Enable online payments", detail: "Review the bank and checkout requirements, then enable payments if they suit your business." },
   ],
   storefront: [
-    { id: "publish-shop", href: "/dashboard/storefront", title: "Publish your storefront", detail: "Complete the shop details, add a priced item with a description and photo, then publish. If it's already live, you can use the current shop." },
+    { id: "publish-shop", href: "/dashboard/storefront", title: "Publish your storefront", detail: "Complete the shop details, add a priced item with a description and photo, then enable your storefront. You can share your link without appearing in search." },
     { id: "copy-shop", href: "/dashboard/storefront", title: "Copy your storefront link", detail: "Share your link or QR on social media. With online payments off, review invoice requests in Customer orders." },
   ],
   team: [

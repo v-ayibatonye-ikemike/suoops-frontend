@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 
 import { getConfig } from "@/lib/config";
 
-export const alt = "Shop on SuoOps";
+export const alt = "Storefront";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -10,6 +10,7 @@ type StoreOg = {
   online_payments_enabled: boolean;
   business_name: string | null;
   logo_url: string | null;
+  products: unknown[];
   location: { city: string | null; state: string | null } | null;
 };
 
@@ -48,8 +49,8 @@ export default async function StoreOgImage({
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          background:
-            "linear-gradient(135deg, #0B3318 0%, #0f2a1a 55%, #0a1f14 100%)",
+          background: store?.online_payments_enabled
+            ? "linear-gradient(135deg, #0B3318 0%, #0f2a1a 55%, #0a1f14 100%)" : "#171717",
           fontFamily: "sans-serif",
           padding: "64px",
         }}
@@ -75,7 +76,7 @@ export default async function StoreOgImage({
                 alt={name}
                 width={132}
                 height={132}
-                style={{ objectFit: "cover" }}
+                style={{ objectFit: "contain" }}
               />
             ) : (
               <div
@@ -122,12 +123,12 @@ export default async function StoreOgImage({
             {store?.online_payments_enabled ? "🛡️ Buy safely — protected by SuoOps" : "Browse the store"}
           </div>
           <div style={{ fontSize: "28px", color: "#E8F5EC", maxWidth: "980px" }}>
-            {store?.online_payments_enabled ? "Payment protection through delivery on eligible orders." : "Choose your items and request an invoice."}
+            {store?.online_payments_enabled ? "Payment protection through delivery on eligible orders." : store?.products?.length ? "Choose your items and request an invoice." : "Check back soon for new items."}
           </div>
         </div>
 
         {/* Footer wordmark */}
-        <div
+        {store?.online_payments_enabled && <div
           style={{
             display: "flex",
             alignItems: "center",
@@ -140,7 +141,7 @@ export default async function StoreOgImage({
           <img src="https://suoops.com/icon.png" alt="SuoOps" width={40} height={40} />
           <span style={{ fontWeight: 700 }}>SuoOps</span>
           <span style={{ color: "#9fd9b6" }}>· the marketplace you can trust</span>
-        </div>
+        </div>}
       </div>
     ),
     { ...size },

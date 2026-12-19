@@ -15,6 +15,8 @@ export type StorefrontHours = Record<string, { open: string; close: string }>;
 
 export interface StorefrontStatus {
   enabled: boolean;
+  link_active?: boolean;
+  live_in_search?: boolean;
   slug: string | null;
   link: string | null;
   description: string | null;

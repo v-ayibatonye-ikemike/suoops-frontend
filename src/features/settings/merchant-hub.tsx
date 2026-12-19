@@ -29,15 +29,16 @@ function Menu({ rows }: { rows: Row[] }) {
   </div>;
 }
 
-export function BrandPreview({ label, fallback }: { label: string; fallback?: string | null }) {
+export function BrandPreview({ label, fallback, manual }: { label: string; fallback?: string | null; manual?: boolean }) {
   const user = useQuery({ queryKey: ["currentUser"], queryFn: async () => (await apiClient.get<Brand>("/users/me")).data });
   const name = fallback || user.data?.business_name || "Your business";
-  return <div className="relative isolate overflow-hidden rounded-2xl bg-brand-evergreen text-white">
+  const plain = manual && !user.data?.storefront_cover_url;
+  return <div className={`relative isolate overflow-hidden rounded-2xl ${plain ? "border bg-white text-slate-950" : "bg-brand-evergreen text-white"}`}>
     {user.data?.storefront_cover_url && (
       // eslint-disable-next-line @next/next/no-img-element
       <img src={user.data.storefront_cover_url} alt="" className="absolute inset-0 -z-10 h-full w-full object-cover" />
     )}
-    <div className="flex items-end gap-4 bg-gradient-to-t from-black/85 to-transparent px-4 pb-5 pt-16">
+    <div className={`flex gap-4 px-4 pb-5 ${plain ? "items-center pt-5" : "items-end bg-gradient-to-t from-black/85 to-transparent pt-16"}`}>
       <div className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-2xl bg-white text-2xl font-bold text-brand-evergreen">
         {user.data?.logo_url ? (
           // eslint-disable-next-line @next/next/no-img-element
