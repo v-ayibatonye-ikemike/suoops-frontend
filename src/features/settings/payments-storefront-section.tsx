@@ -17,6 +17,8 @@ import {
   updateStorefront,
 } from "@/api/payments-storefront";
 import { getBankDetails } from "@/api/bank-details";
+import { Button } from "@/components/ui/button";
+import { useBusinessWorkflow } from "@/features/dashboard/business-workflows";
 import { CurrentLocationCapture, type CapturedLocation } from "@/features/storefront/current-location-capture";
 import { copyText, downloadDataUrl } from "@/lib/download";
 import { StorefrontSetupGuide } from "./storefront-setup-guide";
@@ -46,6 +48,7 @@ const clampTime = (v: string): string =>
   !v ? v : v < HOURS_MIN ? HOURS_MIN : v > HOURS_MAX ? HOURS_MAX : v;
 
 export function PaymentsStorefrontSection({ mode = "storefront" }: { mode?: "payments" | "storefront" }) {
+  const { activeStep, complete } = useBusinessWorkflow();
   const isStore = mode === "storefront";
   const queryClient = useQueryClient();
   const [copied, setCopied] = useState(false);
@@ -90,6 +93,7 @@ export function PaymentsStorefrontSection({ mode = "storefront" }: { mode?: "pay
         (old) => (old ? { ...old, online_payments_enabled: true } : old),
       );
       refreshPayments();
+      complete("enable-payments");
     },
     onError: (error) => toast.error(errorMessage(error, "Could not enable online payments.")),
   });
@@ -259,6 +263,7 @@ export function PaymentsStorefrontSection({ mode = "storefront" }: { mode?: "pay
     if (!link) return;
     if (await copyText(link)) {
       setCopied(true);
+      complete("copy-shop");
       setTimeout(() => setCopied(false), 2000);
     } else {
       toast.error("Could not copy the link. Select and copy the store link instead.");
@@ -300,6 +305,9 @@ export function PaymentsStorefrontSection({ mode = "storefront" }: { mode?: "pay
         id="online-payments"
         className="divide-y divide-brand-border rounded-xl border border-brand-border bg-white px-5 text-sm [&>*]:py-4"
       >
+        {activeStep === "enable-payments" && payEnabled && (
+          <Button type="button" onClick={() => complete("enable-payments")}>Continue with online payments enabled</Button>
+        )}
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2">
             <CreditCard aria-hidden className="h-5 w-5 shrink-0 text-brand-jadeText" />
@@ -398,6 +406,9 @@ export function PaymentsStorefrontSection({ mode = "storefront" }: { mode?: "pay
           </span>
         </div>
         {!focused && <div className="mt-3">
+          {activeStep === "publish-shop" && storeEnabled && link && hasListableProduct && savedDetailsComplete && (
+            <Button type="button" onClick={() => complete("publish-shop")}>Continue with your live storefront</Button>
+          )}
           <BrandPreview fallback={bank?.business_name} label={storefront.data?.listable_product_count == null ? "Product count unavailable" : `${storefront.data.listable_product_count} listed products`} />
           {storeEnabled && link && <ShareStore url={link} title={bank?.business_name || "Visit my store"} />}
           {storeEnabled && link && <p className="text-sm text-brand-textMuted">

@@ -1,5 +1,7 @@
 "use client";
 
+import { MANUAL_FEE_PERCENT, MANUAL_INVOICE_MAX_FEE, MANUAL_INVOICE_MIN_FEE, STOREFRONT_FEE_PERCENT } from "@/constants/pricing";
+
 interface PlanModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -8,7 +10,7 @@ interface PlanModalProps {
 
 /**
  * Legacy "upgrade" modal. Under the commission model there are no plans — every
- * feature is free; manual invoices are 0.5% and storefront customers pay the 3%. Kept (with the same props)
+ * feature is free. Kept (with the same props)
  * because a few older gated views still render it; it now just explains billing.
  */
 export function PlanSelectionModal({ isOpen, onClose }: PlanModalProps) {
@@ -32,13 +34,13 @@ export function PlanSelectionModal({ isOpen, onClose }: PlanModalProps) {
           <h2 className="mt-2 text-2xl font-bold">Everything is free</h2>
           <p className="mt-2 text-brand-textMuted">
             All features are included — custom branding, inventory, team, tax
-            reports and more. Manual invoices are just 0.5%, and on your
-            storefront customers pay the 3%.
+            reports and more. Manual invoices are just {MANUAL_FEE_PERCENT}%, and on your
+            storefront customers pay the {STOREFRONT_FEE_PERCENT}%.
           </p>
         </div>
 
         <div className="mt-6 rounded-xl border border-brand-border bg-brand-background p-4 text-sm text-brand-textMuted">
-          Manual invoices use your prepaid wallet (0.5%, min ₦50, cap ₦400 below ₦1m, higher caps from ₦1m).
+          Manual invoices use your prepaid wallet ({MANUAL_FEE_PERCENT}%, minimum ₦{MANUAL_INVOICE_MIN_FEE}, maximum ₦{MANUAL_INVOICE_MAX_FEE}).
           Online invoices: ₦0 upfront, then 1% on payment (minimum ₦50) (cap ₦1,000 below ₦1m, ₦2,000 from ₦1m). Storefront orders: the customer pays 3% (minimum ₦50).
         </div>
 

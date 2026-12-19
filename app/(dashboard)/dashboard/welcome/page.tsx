@@ -15,6 +15,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { apiClient } from "@/api/client";
 import { onboardingCompleteKey } from "@/features/dashboard/new-user-onboarding";
+import { useBusinessWorkflow } from "@/features/dashboard/business-workflows";
+import { MANUAL_INVOICE_MAX_FEE, MANUAL_INVOICE_MIN_FEE } from "@/constants/pricing";
 
 const BOT_NUMBER = "2348106865807";
 
@@ -55,6 +57,7 @@ function markOnboardingComplete(userId?: number) {
  *   - Educational content below as reference
  */
 export default function WelcomeOnboardingPage() {
+  const { start } = useBusinessWorkflow();
   const router = useRouter();
   const { data: user } = useQuery<UserData>({
     queryKey: ["currentUser"],
@@ -118,7 +121,13 @@ export default function WelcomeOnboardingPage() {
         </Link>
 
         <p className="text-center text-xs text-white/50 mt-6">
-          You have <span className="font-semibold text-brand-chartreuse">2 free invoices</span> to start — no card required
+          New accounts start with <span className="font-semibold text-brand-chartreuse">₦100 in wallet credit</span> — no card required. Manual invoices cost ₦{MANUAL_INVOICE_MIN_FEE}–₦{MANUAL_INVOICE_MAX_FEE} each.
+        </p>
+        <p className="mb-6 mt-2 text-center text-sm text-white/80">
+          Want a branded first invoice?{" "}
+          <button type="button" onClick={() => start("branding")} className="font-semibold text-brand-chartreuse underline">
+            Upload your business logo
+          </button>
         </p>
 
         {/* ── Below the fold: Education ── */}
@@ -149,8 +158,8 @@ export default function WelcomeOnboardingPage() {
             <div className="flex items-start gap-3">
               <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-chartreuse text-brand-evergreen text-xs font-bold">3</div>
               <div>
-                <p className="text-sm font-semibold">Your customer receives it instantly</p>
-                <p className="text-xs text-white/60">Delivered via WhatsApp — they see your bank details and can pay right away</p>
+                <p className="text-sm font-semibold">Your customer gets payment details on WhatsApp</p>
+                <p className="text-xs text-white/60">They can pay using the details in the message. First-time customers may need to reply OK before WhatsApp delivers the PDF.</p>
               </div>
             </div>
           </div>
@@ -215,7 +224,7 @@ export default function WelcomeOnboardingPage() {
           href={whatsappLink}
           target="_blank"
           rel="noopener noreferrer"
-          onClick={() => markOnboardingComplete()}
+          onClick={() => markOnboardingComplete(user?.id)}
           className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] px-5 py-3.5 text-sm font-bold text-white transition hover:bg-[#20bd5a] active:scale-[0.98]"
         >
           <MessageCircle className="h-5 w-5" />

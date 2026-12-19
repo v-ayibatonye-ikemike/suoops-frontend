@@ -40,6 +40,12 @@ export default function GettingStartedPage() {
           </div>
         </div>
 
+        <p className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-slate-700">
+          Open <a className="font-semibold underline" href="https://suoops.com/dashboard">your dashboard</a> and choose
+          <strong> Choose a walkthrough</strong> to use your logo on invoices, track expenses and inventory, or set up
+          your tax profile and download a report. Steps advance as you finish them and can resume in the same browser.
+        </p>
+
         {/* Articles List */}
         <div className="space-y-4">
           {articles.map((article) => (

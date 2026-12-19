@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useProducts } from "@/features/inventory";
 import type { Product } from "@/features/inventory";
 import { useCurrency } from "@/hooks/use-currency";
+import { useBusinessWorkflow } from "@/features/dashboard/business-workflows";
 import { formatUsdt, parseUsdtCents } from "@/lib/invoice-usdt";
 
 export interface LineDraft {
@@ -20,6 +21,7 @@ interface InvoiceLineItemsProps {
   onRemoveLine: (id: string) => void;
   onAddLine: () => void;
   showProductPicker?: boolean;  // Enable inventory product selection
+  trackInventoryWalkthrough?: boolean;
   /** The invoice's own currency — determines symbol and formatting (no conversion). */
   currency?: "NGN" | "USD" | "USDT";
   heading?: string;
@@ -132,11 +134,13 @@ export function InvoiceLineItems({
   onRemoveLine,
   onAddLine,
   showProductPicker = false,
+  trackInventoryWalkthrough = false,
   currency = "NGN",
   heading = "Line items",
   subtitle = "What your customer is paying for",
   totalLabel = "Invoice Total:",
 }: InvoiceLineItemsProps) {
+  const { complete } = useBusinessWorkflow();
   const fixed = currency === "USDT";
   const symbol = fixed ? "USDT" : currency === "USD" ? "$" : "₦";
   const { exchangeRate } = useCurrency();
@@ -161,6 +165,7 @@ export function InvoiceLineItems({
         description: product.name,
         unit_price: convertPrice(product.selling_price),
       });
+      if (trackInventoryWalkthrough) complete("use-product", product.id);
     } else {
       onUpdateLine(lineId, {
         product_id: null,

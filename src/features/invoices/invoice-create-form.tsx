@@ -321,6 +321,7 @@ export function InvoiceCreateForm({
         onRemoveLine={removeLine}
         onAddLine={addLine}
         showProductPicker
+        trackInventoryWalkthrough
         currency={currency}
       />
 

@@ -14,6 +14,7 @@ import {
 import Link from "next/link";
 
 import { apiClient } from "@/api/client";
+import { useBusinessWorkflow, type Workflow } from "./business-workflows";
 import { useNewInvoiceDrawer } from "./new-invoice-provider";
 
 export interface ActivationState {
@@ -27,6 +28,18 @@ export interface ActivationState {
   paid_invoice_count: number;
   progress_percent: number;
 }
+
+const workflows: { id: Workflow; label: string; description: string }[] = [
+  { id: "branding", label: "Add your business logo", description: "Upload and review the logo that appears on new invoice PDFs." },
+  { id: "whatsapp", label: "Create an invoice in WhatsApp", description: "Create in chat and review the saved invoice on the web." },
+  { id: "expenses", label: "Record a business expense", description: "Record what you spent, then review your insights." },
+  { id: "insights", label: "Review your business performance", description: "Check sales, expenses, and outstanding invoices." },
+  { id: "tax", label: "Set up tax and review a report", description: "Check your tax profile, review a period, and open the report PDF." },
+  { id: "inventory", label: "Add products to inventory", description: "Add an item, then select it on an invoice without sending it." },
+  { id: "payments", label: "Enable online payments", description: "Review eligibility and opt in to online collections." },
+  { id: "storefront", label: "Publish your storefront", description: "Set up your shop and copy its live link." },
+  { id: "team", label: "Invite your team", description: "Send an invitation to someone who helps run the business." },
+];
 
 export type ActivationAction = {
   id: "business" | "catalogue" | "bank" | "invoice" | "payments" | "payment" | "storefront";
@@ -77,7 +90,7 @@ export function getNextActivationAction(
     return {
       id: "invoice",
       label: "Create your first invoice",
-      description: "Send a professional invoice from the web in a few steps.",
+      description: "Use the web form or the WhatsApp button above. Add your logo first if you want it on this invoice.",
       opensInvoiceDrawer: true,
     };
   }
@@ -119,6 +132,7 @@ function ActivationLink({
 
 export function ActivationJourney({ sellerFirst = false, enabled = true }: { sellerFirst?: boolean; enabled?: boolean }) {
   const [expanded, setExpanded] = useState(false);
+  const { start } = useBusinessWorkflow();
   const newInvoice = useNewInvoiceDrawer();
   const { data: state, isLoading, error, refetch } = useQuery<ActivationState>({
     queryKey: ["activationState"],
@@ -145,7 +159,6 @@ export function ActivationJourney({ sellerFirst = false, enabled = true }: { sel
   );
 
   const next = getNextActivationAction(state, sellerFirst);
-  if (!next) return null;
 
   const steps = [
     {
@@ -174,7 +187,7 @@ export function ActivationJourney({ sellerFirst = false, enabled = true }: { sel
     },
     {
       id: "payment",
-      label: "Collect first payment",
+      label: "Record first payment",
       done: state.paid_invoice_count > 0,
       icon: CheckCircle2,
     },
@@ -189,12 +202,14 @@ export function ActivationJourney({ sellerFirst = false, enabled = true }: { sel
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold uppercase tracking-wider text-brand-jadeText">
-            Your next step
+            {next ? "Your next step" : "Run your business with SuoOps"}
           </p>
           <h2 id="activation-title" className="mt-1 text-lg font-bold text-brand-text">
-            {next.label}
+            {next?.label ?? "Get more from SuoOps"}
           </h2>
-          <p className="mt-1 text-sm text-brand-textMuted">{next.description}</p>
+          <p className="mt-1 text-sm text-brand-textMuted">
+            {next?.description ?? "Choose what helps your business next: brand your invoices, record expenses, or prepare your tax report."}
+          </p>
         </div>
         <span className="shrink-0 text-sm font-bold text-brand-jadeText">
           {progress}%
@@ -216,21 +231,26 @@ export function ActivationJourney({ sellerFirst = false, enabled = true }: { sel
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <ActivationLink action={next} onCreateInvoice={newInvoice.open} />
+        {next && <ActivationLink action={next} onCreateInvoice={newInvoice.open} />}
+        {next?.id === "invoice" && (
+          <button type="button" onClick={() => start("branding")} className="text-sm font-semibold text-brand-jadeText underline">
+            Use your logo on invoices
+          </button>
+        )}
         <button
           type="button"
           onClick={() => setExpanded((value) => !value)}
           aria-expanded={expanded}
           className="inline-flex items-center gap-1.5 px-1 py-2 text-sm font-semibold text-brand-jadeText hover:text-brand-jadeHover"
         >
-          {expanded ? "Hide checklist" : "View checklist"}
+          {expanded ? "Hide walkthroughs" : "Choose a walkthrough"}
           <ChevronDown
             className={`h-4 w-4 transition-transform ${expanded ? "rotate-180" : ""}`}
           />
         </button>
       </div>
 
-      {expanded && (
+      {expanded && next && (
         <ul className="mt-4 grid gap-2 border-t border-brand-border pt-4 sm:grid-cols-2">
           {steps.map((step) => {
             const Icon = step.icon;
@@ -250,6 +270,18 @@ export function ActivationJourney({ sellerFirst = false, enabled = true }: { sel
               </li>
             );
           })}
+        </ul>
+      )}
+      {expanded && (
+        <ul aria-label="Business workflows" className="mt-4 grid gap-3 border-t border-brand-border pt-4 sm:grid-cols-2">
+          {workflows.map(({ id, label, description }) => (
+            <li key={id} className="rounded-lg border border-brand-border p-3">
+              <button type="button" onClick={() => start(id)} className="text-left text-sm font-semibold text-brand-jadeText underline">
+                {label}
+              </button>
+              <p className="mt-1 text-sm text-brand-textMuted">{description}</p>
+            </li>
+          ))}
         </ul>
       )}
     </section>

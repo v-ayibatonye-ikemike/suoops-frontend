@@ -34,12 +34,8 @@ export function Pricing() {
             <Receipt className="h-7 w-7 text-brand-teal" aria-hidden />
             <h3 className="mt-3 text-xl font-bold text-brand-evergreen">Manual invoices &amp; Quick Sale</h3>
             <p className="mt-3 text-3xl font-bold text-brand-evergreen">{MANUAL_FEE_PERCENT}%</p>
-            <p className="mt-2 text-sm text-brand-charcoal/80">Minimum {formatPrice(MANUAL_INVOICE_MIN_FEE)}. Capped at ₦400 below ₦1 million. Charged from your prepaid wallet when you create an invoice, not when it is paid.</p>
+            <p className="mt-2 text-sm text-brand-charcoal/80">Minimum {formatPrice(MANUAL_INVOICE_MIN_FEE)}, {MANUAL_FEE_CAP_DESCRIPTION}. Charged from your prepaid wallet when you create an invoice, not when it is paid.</p>
             <p className="mt-4 rounded-lg bg-brand-mint p-3 text-sm font-semibold text-brand-evergreen">Example: a {formatPrice(exampleAmount)} invoice costs {formatPrice(manualInvoiceFee(exampleAmount))}.</p>
-            <details className="mt-4 text-sm text-brand-charcoal/80">
-              <summary className="cursor-pointer py-2 font-semibold text-brand-teal">See all invoice fee caps</summary>
-              <p className="mt-2">{MANUAL_FEE_CAP_DESCRIPTION}.</p>
-            </details>
           </div>
           <details>
             <summary className="cursor-pointer py-3 font-semibold text-brand-teal">Other service fees and conditions</summary>

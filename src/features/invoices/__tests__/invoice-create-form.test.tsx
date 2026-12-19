@@ -342,20 +342,20 @@ describe("Invoice creation line consistency", () => {
     expect(screen.getByRole("button", { name: "Create invoice" })).toBeEnabled();
   });
 
-  it.each([24999, 25000])("checks the specific fee against %i kobo", balance => {
+  it.each([14999, 15000])("checks the specific fee against %i kobo", balance => {
     wallet.balance = balance;
     try {
       setup();
       line(0, "Service", "50000");
-      expect(Boolean(screen.queryByText("Top up to cover the invoice fee."))).toBe(balance < 25000);
+      expect(Boolean(screen.queryByText("Top up to cover the invoice fee."))).toBe(balance < 15000);
       expect(screen.queryByText(/View Plans|46 invoices/i)).toBeNull();
     } finally {
       wallet.balance = undefined;
     }
   });
 
-  it.each([["5000", "50.00"], ["50000", "250.00"], ["500000", "400.00"],
-    ["5000000", "1,000.00"], ["10000000", "2,000.00"]])("shows the manual fee before saving %s", (price, expected) => {
+  it.each([["5000", "50.00"], ["50000", "150.00"], ["100000", "200.00"],
+    ["10000000", "200.00"]])("shows the manual fee before saving %s", (price, expected) => {
     setup();
     line(0, "Service", price);
     expect(screen.getByText(`Wallet fee: ₦${expected}`)).toBeVisible();

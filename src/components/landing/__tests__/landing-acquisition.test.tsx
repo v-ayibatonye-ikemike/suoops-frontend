@@ -81,7 +81,7 @@ describe("merchant acquisition", () => {
 
   it("shows computed examples, charge timing, fee caps and additional charges", () => {
     render(<Pricing />);
-    expect(screen.getByText(/a ₦100,000 invoice costs ₦400/)).toBeVisible();
+    expect(screen.getByText(/a ₦100,000 invoice costs ₦200/)).toBeVisible();
     expect(screen.getByText("Online invoices")).not.toBeVisible();
     fireEvent.click(screen.getByText("Other service fees and conditions"));
     expect(screen.getByText(/January 2027/)).toBeVisible();
@@ -90,8 +90,7 @@ describe("merchant acquisition", () => {
     expect(screen.getByText(/customer pays this service fee/)).toBeVisible();
     expect(screen.getAllByText(/Minimum ₦50/)).toHaveLength(3);
     expect(screen.getByText(/payment-processing fee/)).toBeVisible();
-    fireEvent.click(screen.getByText("See all invoice fee caps"));
-    expect(screen.getByText(/₦1,000 from ₦5,000,000/)).toBeInTheDocument();
-    expect(screen.getByText(/₦2,000 from ₦10,000,000/)).toBeInTheDocument();
+    expect(screen.getByText(/capped at ₦200 per manual invoice/i)).toBeVisible();
+    expect(screen.queryByText("See all invoice fee caps")).not.toBeInTheDocument();
   });
 });

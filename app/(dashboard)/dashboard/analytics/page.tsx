@@ -9,6 +9,7 @@ import { InsightReports } from "@/features/analytics/insight-reports";
 import { ExportReport } from "@/features/analytics/export-report";
 import { useCurrencyStore, type Currency } from "@/stores/currency-store";
 import { useCurrency } from "@/hooks/use-currency";
+import { useBusinessWorkflow } from "@/features/dashboard/business-workflows";
 import AnalyticsLoading from "./loading";
 
 const periods = {
@@ -20,6 +21,7 @@ const periods = {
 };
 
 export default function AnalyticsPage() {
+  const { activeStep, complete } = useBusinessWorkflow();
   const [period, setPeriod] = useState<keyof typeof periods>("30d");
   const [report, setReport] = useState<string | null>(null);
   const currency = useCurrencyStore((s) => s.currency);
@@ -82,6 +84,10 @@ export default function AnalyticsPage() {
         <>
           <InsightsOverview data={data} periodLabel={periods[period]} currency={currency}
             onCustomers={() => setReport("customer")} />
+          {activeStep === "review-insights" && !isFetching && (
+            <button type="button" onClick={() => complete("review-insights")}
+              className="min-h-11 font-semibold text-brand-jadeText underline">I reviewed these insights</button>
+          )}
           <InsightReports data={data} period={period} currency={currency} open={report} setOpen={setReport} />
         </>
       )}

@@ -19,7 +19,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { apiClient } from "@/api/client";
-import { FEE_TAGLINE_SHORT, MANUAL_FEE_PERCENT } from "@/constants/pricing";
+import { FEE_TAGLINE_SHORT, MANUAL_FEE_PERCENT, MANUAL_INVOICE_MAX_FEE, MANUAL_INVOICE_MIN_FEE } from "@/constants/pricing";
+import { useBusinessWorkflow, type Workflow } from "./business-workflows";
 
 const PLAN_CHOSEN_KEY = "plan-chosen";
 const PRICING_SNOOZED_KEY = "pricing-snoozed-at";
@@ -48,6 +49,7 @@ interface SetupStep {
   description: string;
   done: boolean;
   href: string;
+  workflow?: Workflow;
   icon: React.ReactNode;
 }
 
@@ -63,6 +65,7 @@ interface SetupStep {
  * That preference persists via localStorage.
  */
 export function WelcomeGuide() {
+  const { start } = useBusinessWorkflow();
   const [showDashboardForm, setShowDashboardForm] = useState(false);
   const [planChosen, setPlanChosen] = useState(true); // default true to prevent flash
   const [logoTipDismissed, setLogoTipDismissed] = useState(true); // default hidden to prevent flash
@@ -138,6 +141,7 @@ export function WelcomeGuide() {
       description: "Look professional on invoices",
       done: hasLogo,
       href: "/dashboard/settings#logo",
+      workflow: "branding",
       icon: <ImageIcon className="h-4 w-4" />,
     },
     {
@@ -146,6 +150,7 @@ export function WelcomeGuide() {
       description: "Online invoices: 1% when paid (minimum ₦50), capped at ₦1,000 below ₦1m and ₦2,000 from ₦1m. Shop orders: 3% (minimum ₦50).",
       done: hasOnlinePayments,
       href: "/dashboard/settings#online-payments",
+      workflow: "payments",
       icon: <CreditCard className="h-4 w-4" />,
     },
     {
@@ -154,6 +159,7 @@ export function WelcomeGuide() {
       description: "A shareable page of your products",
       done: hasStorefront,
       href: "/dashboard/storefront",
+      workflow: "storefront",
       icon: <Store className="h-4 w-4" />,
     },
   ];
@@ -200,12 +206,13 @@ export function WelcomeGuide() {
             Invoices look more professional with a logo on top.
           </p>
         </div>
-        <Link
-          href="/dashboard/settings#logo"
+        <button
+          type="button"
+          onClick={() => start("branding")}
           className="shrink-0 rounded-lg bg-brand-jade px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-600"
         >
           Upload
-        </Link>
+        </button>
         <button
           type="button"
           onClick={() => {
@@ -302,12 +309,12 @@ export function WelcomeGuide() {
               <span className="text-2xl">🧾</span>
               <div>
                 <h3 className="text-base font-bold text-brand-text">Manual invoices</h3>
-                <p className="text-xs text-brand-jade font-semibold">0.5% from your wallet</p>
+                <p className="text-xs text-brand-jade font-semibold">{MANUAL_FEE_PERCENT}% from your wallet</p>
               </div>
             </div>
             <ul className="space-y-2 text-xs text-slate-600 mb-4">
               <li className="flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" /> Create &amp; confirm payment yourself</li>
-              <li className="flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" /> 0.5% (min ₦50, cap ₦400 below ₦1m, higher caps from ₦1m) charged at creation</li>
+              <li className="flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" /> Minimum ₦{MANUAL_INVOICE_MIN_FEE}, maximum ₦{MANUAL_INVOICE_MAX_FEE}; charged at creation</li>
               <li className="flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" /> Top up: ₦1,250 / ₦5,000 / ₦20,000</li>
             </ul>
           </div>
@@ -418,6 +425,12 @@ export function WelcomeGuide() {
                     Connect
                     <ArrowRight className="h-3 w-3" />
                   </a>
+                ) : step.workflow ? (
+                  <button type="button" onClick={() => step.workflow && start(step.workflow)}
+                    className="flex shrink-0 items-center gap-1 rounded-lg bg-brand-jade px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-jade/90">
+                    Start walkthrough
+                    <ArrowRight className="h-3 w-3" />
+                  </button>
                 ) : (
                   <Link
                     href={step.href}

@@ -257,7 +257,7 @@ export function QuickSaleForm() {
       )}
       </fieldset>
 
-      {Number.isFinite(saleAmount) && saleAmount > 0 && (
+      {isValidMoney(saleAmount) && saleAmount >= MIN_SALE_NAIRA && (
         <p className="text-xs text-brand-textMuted">
           Wallet fee: ₦{manualInvoiceFee(saleAmount).toLocaleString("en-NG", { minimumFractionDigits: 2 })}, charged once when this sale is saved.
         </p>

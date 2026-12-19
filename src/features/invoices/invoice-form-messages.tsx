@@ -76,6 +76,9 @@ export function InvoiceFormMessages({
             );
           })}
           <a href={`/dashboard/invoices/${encodeURIComponent(lastInvoice.invoice_id)}`} className="inline-block font-semibold underline">Open saved invoice and share payment link</a>
+          {lastInvoice.online_fee_kobo == null && lastInvoice.currency !== "USDT" && (
+            <p>Once a direct transfer clears in your bank, mark the invoice as paid to record the sale and share the receipt.</p>
+          )}
         </div>
       )}
       {lastPdfUrl && (
