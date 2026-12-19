@@ -15,6 +15,9 @@ const api = vi.hoisted(() => ({
 vi.mock("@/api/client", () => ({ apiClient: { get: vi.fn(async () => ({ data: { business_name: "Lagos Fruit" } })) } }));
 vi.mock("@/api/merchant-verification", () => ({ getMerchantVerification: api.level }));
 vi.mock("@/api/analytics", () => ({ getStorefrontInsights: api.insights }));
+vi.mock("@/api/storefront-requests", async original => ({
+  ...await original<typeof import("@/api/storefront-requests")>(), getRequests: async () => ({ items: [], total: 0 }),
+}));
 vi.mock("@/api/bank-details", () => ({ getBankDetails: api.bank }));
 vi.mock("@/api/payments-storefront", async original => ({
   ...await original<typeof import("@/api/payments-storefront")>(), getStorefront: api.store,

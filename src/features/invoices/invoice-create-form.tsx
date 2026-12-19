@@ -22,6 +22,7 @@ import { InvoiceLineItems, type LineDraft } from "./invoice-line-items";
 import { InternationalCalculator } from "./international-pricing";
 import { InvoiceFormMessages } from "./invoice-form-messages";
 import type { AssistantInvoiceDraft } from "@/api/web-assistant";
+import type { StorefrontRequest } from "@/api/storefront-requests";
 import type { Invoice } from "./use-invoices";
 
 const makeId = () => {
@@ -41,8 +42,9 @@ const emptyLine = (): LineDraft => ({
 const naira = new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN" });
 
 export function InvoiceCreateForm({
-  initialDraft, embedded = false,
-}: { initialDraft?: AssistantInvoiceDraft; embedded?: boolean }) {
+  initialDraft: draft, storefrontRequest, embedded = false,
+}: { initialDraft?: AssistantInvoiceDraft; storefrontRequest?: StorefrontRequest; embedded?: boolean }) {
+  const initialDraft = storefrontRequest ? { ...storefrontRequest, currency: "NGN" as const } : draft;
   // Customer Fields
   const [customerName, setCustomerName] = useState(initialDraft?.customer_name ?? "");
   const [customerPhone, setCustomerPhone] = useState(initialDraft?.customer_phone ?? "");
@@ -133,6 +135,7 @@ export function InvoiceCreateForm({
     return sum + price * item.quantity;
   }, 0);
   const online = quota?.online_invoice_billing === true;
+  const conversionBlocked = storefrontRequest && online;
   const paid = quota?.paid_this_month;
   const fee = Number.isSafeInteger(previewKobo) && previewKobo >= MIN_SALE_NAIRA * 100
     ? (online ? onlineInvoiceFeeKobo(previewKobo, paid) / 100 : manualInvoiceFee(previewKobo / 100, paid)) : null;
@@ -141,7 +144,7 @@ export function InvoiceCreateForm({
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submittingRef.current || needsTopUp || quotaLoading) return;
+    if (submittingRef.current || needsTopUp || quotaLoading || conversionBlocked || (storefrontRequest && lastInvoice)) return;
     setQuotaError(null);
     setError(null);
     setShowBankDetailsError(false);
@@ -195,6 +198,7 @@ export function InvoiceCreateForm({
 
     try {
       const payload: InvoiceCreatePayload = {
+        ...(storefrontRequest && { storefront_request_id: storefrontRequest.id }),
         invoice_type: "revenue",
         amount: parsedAmount,
         currency,
@@ -273,6 +277,12 @@ export function InvoiceCreateForm({
     }
   }
 
+  if (storefrontRequest && lastInvoice) {
+    return <InvoiceFormMessages invoiceType="revenue" error={null} quotaErrorMessage={null}
+      lastPdfUrl={lastPdfUrl} lastInvoice={lastInvoice} upgradeUrl={null} />;
+  }
+  if (conversionBlocked) return <p role="alert">Online payments are enabled. Ask the buyer to check out online instead.</p>;
+
   return (
     <form className="flex min-w-0 flex-col gap-5" onSubmit={handleSubmit} aria-busy={mutation.isPending}>
       <fieldset disabled={mutation.isPending} className="flex min-w-0 flex-col gap-5">
@@ -296,7 +306,8 @@ export function InvoiceCreateForm({
       {!embedded && !reviewingDraft && <WhatsAppTip />}
 
       <p className="text-sm text-brand-textMuted">
-        Enter prices in naira (₦). Customers choose an available payment method at checkout.
+        {storefrontRequest ? "Confirm stock and prices. Add any agreed delivery charge as a separate item before sending this manual invoice."
+          : "Enter prices in naira (₦). Customers choose an available payment method at checkout."}
       </p>
       {reviewingDraft && initialDraft?.currency === "USD" && (
         <p role="alert">Dollar prices were not converted. Enter the items and their naira prices below.</p>

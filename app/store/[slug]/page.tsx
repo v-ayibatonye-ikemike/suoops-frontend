@@ -89,7 +89,9 @@ export async function generateMetadata({ params }: RouteProps): Promise<Metadata
     if (store.offline) return { title: `${name} — currently offline · Suoops` };
     const base =
       store.description || `Browse ${name}'s products and order online.`;
-    const description = `${base} Eligible orders include SuoOps payment protection through delivery.`;
+    const description = store.online_payments_enabled
+      ? `${base} Eligible orders include SuoOps payment protection through delivery.`
+      : `${base} Choose your items and request an invoice from the seller.`;
     return {
       title: `${name} — Shop safely on Suoops`,
       description,
@@ -236,11 +238,13 @@ export default async function StorePage({ params }: RouteProps) {
       </header>
 
       <main className="mx-auto max-w-5xl px-4 py-6">
+        {store.online_payments_enabled && <>
         <FeaturePreview feature="Storefront, online payments and delivery" />
         <details className="mb-4 rounded-xl bg-white px-4">
           <summary className="cursor-pointer py-3 text-sm font-semibold text-brand-evergreen">Buyer protection · How online payments are held</summary>
           <BuyerProtectionNotice className="mb-4" />
         </details>
+        </>}
         {store.announcement && (
           <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900">
             {store.announcement}
@@ -266,11 +270,15 @@ export default async function StorePage({ params }: RouteProps) {
             cryptoAssets={store.crypto_assets}
           />
         )}
-        <ConfirmReceipt slug={store.slug} />
-        <ReportMerchant slug={store.slug} />
-        <div className="mt-2">
+        {store.online_payments_enabled ? <>
+          <ConfirmReceipt slug={store.slug} />
+          <div className="mt-2"><BuyerMessages slug={store.slug} /></div>
+        </> : <details className="mt-4">
+          <summary className="cursor-pointer text-sm font-semibold">Help with a previous online order</summary>
+          <ConfirmReceipt slug={store.slug} />
           <BuyerMessages slug={store.slug} />
-        </div>
+        </details>}
+        <ReportMerchant slug={store.slug} />
         <StoreReviews slug={store.slug} summary={store.reviews} />
       </main>
     </div>

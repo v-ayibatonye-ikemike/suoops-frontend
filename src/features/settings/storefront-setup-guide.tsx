@@ -46,8 +46,8 @@ export const STOREFRONT_SETUP_STEPS = [
   },
   {
     id: "payments",
-    title: "Turn on online payments",
-    description: "Customers can pay during checkout and their orders are confirmed automatically.",
+    title: "Turn on online payments (optional)",
+    description: "Leave checkout off to receive invoice requests. Turn it on for customers to pay online instead.",
   },
 ] as const;
 
@@ -83,8 +83,9 @@ export function StorefrontSetupGuide({
     hasBankDetails,
     paymentsEnabled,
   });
-  const completedCount = completion.filter(Boolean).length;
-  const nextIndex = completion.findIndex((done) => !done);
+  const required = completion.slice(0, -1);
+  const completedCount = required.filter(Boolean).length;
+  const nextIndex = required.findIndex((done) => !done);
   const ready = nextIndex === -1;
 
   const actionFor = (index: number) => {
@@ -169,14 +170,14 @@ export function StorefrontSetupGuide({
           </p>
         </div>
         <span className="shrink-0 text-xs font-semibold text-brand-jadeText">
-          {completedCount}/{STOREFRONT_SETUP_STEPS.length} complete
+          {completedCount}/{required.length} complete
         </span>
       </div>
 
       <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100">
         <div
           className="h-full rounded-full bg-brand-jade transition-all"
-          style={{ width: `${(completedCount / STOREFRONT_SETUP_STEPS.length) * 100}%` }}
+          style={{ width: `${(completedCount / required.length) * 100}%` }}
         />
       </div>
 

@@ -49,7 +49,7 @@ export default function TermsPage() {
             </p>
             <ul className="mt-4 list-disc space-y-2 pl-6">
               <li>Create and send invoices and receipts from the web dashboard, WhatsApp or email, with custom branding, PDF and QR verification</li>
-              <li>Run a buyer-protected online storefront where customers browse, order and pay online</li>
+              <li>Share your storefront by link or QR code. With online checkout off, buyers can request an invoice using their phone number or email.</li>
               <li>Accept online payments and settle proceeds to your bank</li>
               <li>Arrange courier delivery for storefront orders (buyer-paid at checkout)</li>
               <li>Manage inventory, expenses, customers and team members</li>
@@ -80,6 +80,7 @@ export default function TermsPage() {
               <li><strong>Manual invoices and Quick Sale:</strong> the fee is charged from your prepaid wallet when the invoice or sale is created.</li>
               <li><strong>Online invoices:</strong> new naira invoices created with online payments enabled cost ₦0 upfront. We deduct the fee from merchant proceeds only on successful payment by bank transfer, card or supported crypto.</li>
               <li>Online invoices cannot be marked paid manually. Unpaid cancellation is permanent and free. Unresolved checkouts must be cleared first. Paid invoices require a refund.</li>
+              <li>Storefront invoice requests are free and do not reserve stock. The manual fee applies when the seller issues an invoice. Direct transfers are not covered by online buyer protection.</li>
               <li><strong>Storefront orders — 3%</strong> (minimum ₦50), charged to the customer on payment. The cap is ₦2,000 below ₦1 million and ₦4,000 at exactly ₦1 million. Add ₦2,000 for each additional ₦500,000 or part thereof, so the cap is ₦6,000 from ₦1,000,000.01 through ₦1,500,000.</li>
               <li><strong>Wallet top-ups:</strong> you fund your prepaid wallet (e.g. ₦1,250 / ₦5,000 / ₦20,000) to cover invoice fees. Top-ups are not a subscription and do not auto-renew.</li>
             </ul>

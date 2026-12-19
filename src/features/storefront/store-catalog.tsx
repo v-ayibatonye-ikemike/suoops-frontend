@@ -69,6 +69,8 @@ export function StoreCatalog({
   const checkoutId = useId();
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
+  const [customerEmail, setCustomerEmail] = useState("");
+  const [requestSent, setRequestSent] = useState(false);
   const [location, setLocation] = useState<CapturedLocation | null>(null);
   const [deliveryNote, setDeliveryNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -169,10 +171,9 @@ export function StoreCatalog({
       return Object.values(next).filter((q) => q > 0).length <= MAX_CART_PRODUCTS ? next : current;
     });
 
-  // Deep link from a product's scan-to-pay QR: /store/{slug}?p={id}. Pre-add
-  // that product and open checkout so a customer who scanned just pays.
+  // A product QR preselects the item for either checkout or an invoice request.
   useEffect(() => {
-    if (typeof window === "undefined" || !onlinePaymentsEnabled) return;
+    if (typeof window === "undefined") return;
     const pid = Number(new URLSearchParams(window.location.search).get("p"));
     if (!pid) return;
     const product = productById.get(pid);
@@ -180,7 +181,7 @@ export function StoreCatalog({
       setCart((c) => (c[pid] ? c : { ...c, [pid]: 1 }));
       setCheckoutOpen(true);
     }
-  }, [productById, onlinePaymentsEnabled]);
+  }, [productById]);
 
   // Deep link from a category QR: /store/{slug}?category_id={id} (rename-proof)
   // — resolve the category's CURRENT name from its id. Falls back to a legacy
@@ -225,6 +226,7 @@ export function StoreCatalog({
   // courier integration is off (or no options), delivery is simply skipped.
   useEffect(() => {
     if (
+      !onlinePaymentsEnabled ||
       !checkoutOpen ||
       noDelivery ||
       customerPhone.trim().length < 6 ||
@@ -297,9 +299,9 @@ export function StoreCatalog({
       ctrl.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [checkoutOpen, customerPhone, location, cartSig, slug, apiBaseUrl, noDelivery, deliveryRetry]);
+  }, [onlinePaymentsEnabled, checkoutOpen, customerPhone, location, cartSig, slug, apiBaseUrl, noDelivery, deliveryRetry]);
 
-  const deliveryFee = selectedCourier?.amount ?? 0;
+  const deliveryFee = onlinePaymentsEnabled ? selectedCourier?.amount ?? 0 : 0;
   // Automatic packaging: ONE flat pack per order — the highest pack price among
   // items in the cart whose category carries a pack fee. Mirrors the backend.
   const packFee = (() => {
@@ -310,24 +312,24 @@ export function StoreCatalog({
   })();
   // The buyer pays a small service fee on top of the goods so the seller keeps
   // the full listed price. Mirrors the backend charge (3%, min ₦20, capped).
-  const serviceFee = storefrontFee(total + packFee);
+  const serviceFee = onlinePaymentsEnabled ? storefrontFee(total + packFee) : 0;
   const grandTotal = total + packFee + serviceFee + deliveryFee;
   const totalKobo = Math.round(grandTotal * 100);
-  const choices = totalKobo >= 50_000 && totalKobo <= 1_000_000_000 && totalKobo % 100 === 0
+  const choices = onlinePaymentsEnabled && totalKobo >= 50_000 && totalKobo <= 1_000_000_000 && totalKobo % 100 === 0
     ? (cryptoAssets ?? (usdtCheckoutAvailable ? ["USDT"] : [])).filter(isCoin) : [];
   const coin = isCoin(selectedCoin) && choices.includes(selectedCoin) ? selectedCoin : "";
-  const unavailableCoin = Boolean(selectedCoin && !coin);
+  const unavailableCoin = onlinePaymentsEnabled && Boolean(selectedCoin && !coin);
   const cheapestAmount = deliveryOptions.length
     ? Math.min(...deliveryOptions.map((o) => o.amount))
     : 0;
 
-  const canSubmit =
-    onlinePaymentsEnabled &&
-    customerName.trim().length > 0 &&
-    customerPhone.trim().length >= 6 &&
-    count > 0 &&
-    total > 0 &&
-    !submitting &&
+  const phone = customerPhone.trim();
+  const email = customerEmail.trim();
+  const contactHint = !phone && !email ? "Enter a phone number or email for your invoice."
+    : phone && !/^\+?\d{6,15}$/.test(phone.replace(/[\s()-]/g, "")) ? "Check your phone number."
+    : email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? "Check your email address." : null;
+  const readyForPayment =
+    phone.length >= 6 &&
     // Service/digital orders need no delivery details; physical orders do.
     (noDelivery ||
       (location != null &&
@@ -343,11 +345,14 @@ export function StoreCatalog({
               deliveryOptions.length === 0 ||
               selectedCourier != null)))));
 
+  const canSubmit = count > 0 && total > 0 && !submitting && Boolean(customerName.trim())
+    && (onlinePaymentsEnabled ? readyForPayment : !contactHint);
   const checkoutHint = !count
     ? "Add a product to continue."
     : !customerName.trim()
       ? "Enter your name to continue."
-      : customerPhone.trim().length < 6
+      : !onlinePaymentsEnabled ? contactHint
+      : phone.length < 6
         ? "Enter your phone number to continue."
         : !noDelivery && !location
           ? "Share your location to continue."
@@ -369,19 +374,22 @@ export function StoreCatalog({
     setSubmitting(true);
     setError(null);
     try {
-      const res = await fetch(`${apiBaseUrl}/public/store/${slug}/order`, {
+      const action = onlinePaymentsEnabled ? "order" : "requests";
+      const res = await fetch(`${apiBaseUrl}/public/store/${slug}/${action}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         cache: "no-store",
         body: JSON.stringify({
           customer_name: customerName.trim(),
-          customer_phone: customerPhone.trim(),
-          customer_lat: location?.lat,
-          customer_lng: location?.lng,
-          delivery_note: deliveryNote.trim(),
-          ...(coin === "USDT" ? { usdt_checkout: true } : coin ? { crypto_asset: coin } : {}),
-          delivery_courier_id: selectedCourier?.courier_id,
-          delivery_service_code: selectedCourier?.service_code,
+          customer_phone: phone || null,
+          ...(onlinePaymentsEnabled ? {
+            customer_lat: location?.lat,
+            customer_lng: location?.lng,
+            delivery_note: deliveryNote.trim(),
+            ...(coin === "USDT" ? { usdt_checkout: true } : coin ? { crypto_asset: coin } : {}),
+            delivery_courier_id: selectedCourier?.courier_id,
+            delivery_service_code: selectedCourier?.service_code,
+          } : { customer_email: email || null }),
           expected_total_kobo: totalKobo,
           items: cartEntries.map(([id, q]) => ({
             product_id: Number(id),
@@ -400,13 +408,26 @@ export function StoreCatalog({
                   : [],
               ).join(". ")
             : null;
-        throw new Error(detail || "Could not place your order. Please try again.");
+        throw new Error(detail || (onlinePaymentsEnabled ? "Could not place your order. Please try again." : "Could not send your request. Please try again."));
       }
       const data = (await res.json()) as {
+        received?: boolean;
         authorization_url?: string;
         delivery_code?: string;
         invoice_id?: string;
       };
+      if (!onlinePaymentsEnabled) {
+        if (data.received !== true) throw new Error("Could not confirm your request.");
+        setCart({});
+        setCustomerName("");
+        setCustomerEmail("");
+        setCustomerPhone("");
+        setRequestSent(true);
+        setSubmitting(false);
+        submittingRef.current = false;
+        setCheckoutOpen(true);
+        return;
+      }
       if (data.authorization_url) {
         // Held order → stash the buyer-only RELEASE code in sessionStorage so we
         // can reveal it AFTER payment (on the /pay return page). sessionStorage
@@ -440,8 +461,7 @@ export function StoreCatalog({
     <>
       {!onlinePaymentsEnabled && (
         <div className="mb-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-center text-sm text-slate-600">
-          🔒 This store isn&apos;t taking online orders yet. Check back soon — ordering opens once
-          the seller turns on secure online payments.
+          Add products to request an invoice. The seller will review your request and confirm delivery costs. No payment is taken here.
         </div>
       )}
       {merchantVerified && (
@@ -450,7 +470,7 @@ export function StoreCatalog({
           slug={slug}
           products={products}
           cartProductIds={cartEntries.map(([id]) => Number(id))}
-          canAddToCart={onlinePaymentsEnabled}
+          canAddToCart
           onAdd={add}
         />
       )}
@@ -501,7 +521,6 @@ export function StoreCatalog({
                 <p className="text-sm font-semibold text-slate-900">{bundleLabel}</p>
                 <p className="text-xs text-slate-500">{items.map((item) => item.name).join(" + ")}</p>
               </div>
-              {onlinePaymentsEnabled && (
                 <button
                   type="button"
                   onClick={() => addBundle(items)}
@@ -514,7 +533,6 @@ export function StoreCatalog({
                 >
                   Add all
                 </button>
-              )}
             </div>
           ))}
         </div>
@@ -542,7 +560,7 @@ export function StoreCatalog({
 
       {count > 0 && (
         <p className="mb-3 text-xs text-slate-500">
-          Up to {MAX_CART_PRODUCTS} different products and {MAX_PRODUCT_QUANTITY} of each per order. Review quantities at checkout.
+          Up to {MAX_CART_PRODUCTS} different products and {MAX_PRODUCT_QUANTITY} of each per order. Review quantities in your cart.
         </p>
       )}
       <div className="grid grid-cols-2 gap-3 pb-5 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
@@ -603,7 +621,7 @@ export function StoreCatalog({
                   )}
                 </div>
 
-                {p.in_stock && onlinePaymentsEnabled ? (
+                {p.in_stock ? (
                   qty > 0 ? (
                     <div className="mt-2 flex items-center justify-between rounded-lg bg-brand-jade/10 py-1 [&_button]:h-11 [&_button]:w-11">
                       <button
@@ -636,7 +654,7 @@ export function StoreCatalog({
                       Add
                     </button>
                   )
-                ) : !p.in_stock ? (
+                ) : (
                   <button
                     type="button"
                     onClick={() => setNotifyFor(p)}
@@ -644,7 +662,7 @@ export function StoreCatalog({
                   >
                     Notify me
                   </button>
-                ) : null}
+                )}
               </div>
             </div>
           );
@@ -664,31 +682,35 @@ export function StoreCatalog({
           </p>}
           <p>{detail.in_stock ? "In stock" : "Sold out"}{detail.category && ` · ${detail.category}`}</p>
           {detail.description && <p className="whitespace-pre-wrap">{detail.description}</p>}
-          {detail.in_stock && onlinePaymentsEnabled && <button type="button" disabled={!canAdd(detail.id)}
+          {detail.in_stock && <button type="button" disabled={!canAdd(detail.id)}
             className="min-h-12 w-full rounded-xl bg-brand-evergreen font-semibold text-white disabled:opacity-50"
             onClick={() => { add(detail.id); setDetailId(null); }}>Add to cart</button>}
           {!detail.in_stock && <button type="button" className="min-h-12 w-full rounded-xl border font-semibold"
             onClick={() => { setDetailId(null); setNotifyFor(detail); }}>Notify me when available</button>}
         </div>}
       </Drawer>
-      {onlinePaymentsEnabled && count > 0 && (
+      {count > 0 && (
         <div hidden={checkoutOpen || !!detail || !!notifyFor} className="sticky bottom-0 z-40 border-t border-slate-200 bg-white p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
           <button
             type="button"
-            onClick={() => setCheckoutOpen(true)}
+            onClick={() => { setRequestSent(false); setCheckoutOpen(true); }}
             className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-2 rounded-xl bg-brand-evergreen px-4 py-3 text-sm font-semibold text-white shadow-lg transition hover:bg-brand-jadeHover"
           >
             <span>
               {count} item{count > 1 ? "s" : ""} · {formatCurrency(total)} subtotal
             </span>
-            <span>Checkout →</span>
+            <span>{onlinePaymentsEnabled ? "Checkout" : "Review request"} →</span>
           </button>
-          <p className="mt-1 text-center text-xs text-slate-600">Review fees{!noDelivery && " and delivery options"} before paying.</p>
+          {onlinePaymentsEnabled && <p className="mt-1 text-center text-xs text-slate-600">Review fees{!noDelivery && " and delivery options"} before paying.</p>}
         </div>
       )}
 
       {/* Checkout modal */}
-      <Drawer open={checkoutOpen} onClose={closeCheckout} title="Your order" size="max-w-md">
+      <Drawer open={checkoutOpen} onClose={closeCheckout} title={onlinePaymentsEnabled ? "Your order" : "Invoice request"} size="max-w-md">
+          {requestSent ? <div>
+            <p role="status">Request sent. The seller can now review it and send your invoice. No payment was taken.</p>
+            <button type="button" onClick={closeCheckout} className="mt-3 min-h-11 font-semibold underline">Continue shopping</button>
+          </div> :
           <fieldset disabled={submitting}>
             {count === 0 && (
               <div className="mb-4 rounded-xl bg-slate-50 p-5 text-center">
@@ -737,7 +759,7 @@ export function StoreCatalog({
                   <span className="text-slate-900">{formatCurrency(serviceFee)}</span>
                 </div>
               )}
-              {selectedCourier && (
+              {onlinePaymentsEnabled && selectedCourier && (
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-slate-600">
                     Delivery ({selectedCourier.name})
@@ -747,12 +769,12 @@ export function StoreCatalog({
                   </span>
                 </div>
               )}
-              {!noDelivery && !selectedCourier && <p className="text-sm text-slate-600">
+              {onlinePaymentsEnabled && !noDelivery && !selectedCourier && <p className="text-sm text-slate-600">
                 {declinedDelivery ? "Self-pickup · No courier fee" : !location || deliveryLoading || deliveryError || customerPhone.trim().length < 6
                   ? "Delivery is not included yet. Check delivery options below." : deliveryOptions.length ? "Select delivery or pickup for the final total." : "No courier fee included. Arrange collection with the store."}
               </p>}
               <div className="flex items-center justify-between pt-1 text-sm font-bold">
-                <span>{!noDelivery && !selectedCourier && !declinedDelivery && !canSubmit ? "Before delivery" : "Total"}</span>
+                <span>{!onlinePaymentsEnabled ? "Requested total" : !noDelivery && !selectedCourier && !declinedDelivery && !canSubmit ? "Before delivery" : "Total"}</span>
                 <span>{formatCurrency(grandTotal)}</span>
               </div>
             </div>
@@ -786,7 +808,15 @@ export function StoreCatalog({
               />
               <p className="mt-1 text-[11px] text-slate-500">Use a number you can receive order updates on.</p>
               </div>
-              {noDelivery ? (
+              {!onlinePaymentsEnabled ? (
+                <div>
+                  <label htmlFor={`${checkoutId}-email`} className="mb-1 block text-xs font-medium text-slate-700">Email address</label>
+                  <input id={`${checkoutId}-email`} type="email" autoComplete="email" maxLength={254}
+                    value={customerEmail} onChange={event => setCustomerEmail(event.target.value)}
+                    className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm" />
+                  <p className="mt-2 text-sm text-slate-600">Provide a phone number or email. The seller reviews your request before sending an invoice. Delivery is not included. No payment is taken now.</p>
+                </div>
+              ) : noDelivery ? (
                 <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-[11px] text-emerald-700">
                   ✓ No delivery needed — this is a service/digital order. Your
                   Report any problem promptly. Only
@@ -961,7 +991,7 @@ export function StoreCatalog({
               {selectedCoin} is unavailable for this total. Adjust the order or{" "}
               <button type="button" className="underline" onClick={() => setCoin("")}>switch to naira</button>.
             </div>}
-            {!selectedCoin && (
+            {onlinePaymentsEnabled && !selectedCoin && (
               <p className="mt-3 text-sm text-slate-700">
                 Paystack adds its processing fee to the order total at checkout. Review the final amount before confirming.
               </p>
@@ -973,7 +1003,7 @@ export function StoreCatalog({
               aria-describedby={checkoutHint ? `${checkoutId}-hint` : undefined}
               className="mt-4 w-full rounded-xl bg-brand-jade py-3 text-sm font-semibold text-white transition hover:bg-brand-jadeHover disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {submitting ? "Starting secure checkout…" : selectedCoin
+              {!onlinePaymentsEnabled ? (submitting ? "Sending request…" : "Send invoice request") : submitting ? "Starting secure checkout…" : selectedCoin
                 ? `Continue with ${selectedCoin}` : `Pay ${formatCurrency(grandTotal)} + fee`}
             </button>
             {choices.length > 0 && <label className="mt-3 block text-sm">
@@ -985,17 +1015,17 @@ export function StoreCatalog({
               </select>
               {coin && <span>Continuing reserves this order for {coin} only.</span>}
             </label>}
-            {!selectedCoin && internationalCardsAvailable && (
+            {onlinePaymentsEnabled && !selectedCoin && internationalCardsAvailable && (
               <p className="mt-2 text-center text-xs text-brand-textMuted">
                 Pay in naira by bank transfer or an accepted foreign card. Your bank
                 sets the exchange rate and may charge a conversion fee.
                 The business is paid in naira after settlement and buyer-protection checks.
               </p>
             )}
-            <p className="mt-2 text-center text-[11px] text-slate-400">
+            {onlinePaymentsEnabled && <p className="mt-2 text-center text-[11px] text-slate-400">
               Secure payment · you&apos;ll get a receipt on confirmation
-            </p>
-          </fieldset>
+            </p>}
+          </fieldset>}
       </Drawer>
       {/* Notify-me when back in stock */}
       {notifyFor && (

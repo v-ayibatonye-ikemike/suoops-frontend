@@ -1,0 +1,69 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import { apiClient } from "@/api/client";
+import { RequestInbox, RequestNotification } from "../request-inbox";
+
+vi.mock("@/api/client", () => ({ apiClient: { get: vi.fn(), delete: vi.fn(), post: vi.fn() } }));
+vi.mock("@/features/dashboard/bank-details-required-gate", () => ({
+  BankDetailsRequiredGate: ({ children }: { children: React.ReactNode }) => children,
+}));
+vi.mock("@/features/inventory", () => ({ useProducts: () => ({ data: { products: [] } }) }));
+vi.mock("@/features/invoices/use-invoice-quota", () => ({
+  useInvoiceQuota: () => ({ data: { can_create: true, online_invoice_billing: false } }),
+}));
+vi.mock("@/lib/gtag-events", () => ({ trackInvoiceCreated: vi.fn() }));
+
+const request = {
+  id: 32, customer_name: "Buyer", customer_email: "buyer@example.com", customer_phone: null,
+  amount: "2050.00", created_at: "2026-08-25T12:00:00Z",
+  lines: [
+    { description: "Soap", quantity: 2, unit_price: 1000, product_id: 1 },
+    { description: "Packaging", quantity: 1, unit_price: 50, product_id: null },
+  ],
+};
+
+function setup(enabled: boolean) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  vi.mocked(apiClient.get).mockImplementation(async path => {
+    if (path === "/inventory/storefront/requests") {
+      const items = vi.mocked(apiClient.post).mock.calls.length || vi.mocked(apiClient.delete).mock.calls.length ? [] : [request];
+      return { data: { items, total: items.length } };
+    }
+    if (path === "/invoices/online-payments-status") return { data: { enabled } };
+    return { data: {} };
+  });
+  render(<QueryClientProvider client={client}><RequestNotification /><RequestInbox /></QueryClientProvider>);
+}
+
+afterEach(() => { vi.restoreAllMocks(); vi.clearAllMocks(); });
+
+it("reviews, edits and sends a linked manual invoice, retaining delivery status after refresh", async () => {
+  vi.mocked(apiClient.post).mockResolvedValue({ data: { invoice_id: "INV-123", delivery_status: { email: "accepted" } } });
+  setup(false);
+  fireEvent.click(await screen.findByRole("button", { name: /Review & create/ }));
+  expect(screen.getByDisplayValue("buyer@example.com")).toBeVisible();
+  expect(apiClient.post).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Add line" }));
+  fireEvent.change(screen.getAllByPlaceholderText("What are you charging for?")[2], { target: { value: "Delivery" } });
+  fireEvent.change(screen.getAllByPlaceholderText("0.00")[2], { target: { value: "500" } });
+  fireEvent.click(screen.getByRole("button", { name: "Create invoice & send for payment" }));
+  expect(await screen.findByText(/Invoice saved: INV-123/)).toBeVisible();
+  expect(apiClient.post).toHaveBeenCalledWith("/invoices/", expect.objectContaining({
+    storefront_request_id: 32, amount: 2550, customer_email: request.customer_email,
+    lines: [...request.lines, { description: "Delivery", quantity: 1, unit_price: 500, product_id: null }],
+  }), undefined);
+  await screen.findByText("0 pending invoice requests");
+  expect(screen.getByText(/Email: accepted for sending/)).toBeVisible();
+  expect(screen.queryByRole("button", { name: /Create invoice/ })).toBeNull();
+});
+
+it("blocks conversion when payments are enabled but permits dismissal", async () => {
+  vi.spyOn(window, "confirm").mockReturnValue(true);
+  setup(true);
+  await screen.findByText(/Ask buyers to check out online/);
+  expect(screen.queryByRole("button", { name: /Review & create/ })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+  await waitFor(() => expect(apiClient.delete).toHaveBeenCalledWith("/inventory/storefront/requests/32"));
+  expect(await screen.findByText("0 pending invoice requests")).toBeVisible();
+});

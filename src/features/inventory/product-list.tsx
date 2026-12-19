@@ -185,7 +185,7 @@ export function ProductList({ onSelectProduct, onCreateProduct, onEditProduct, i
                     <button
                       onClick={() => setQrProduct(product)}
                       className="rounded-lg p-2 text-gray-400 hover:bg-brand-jade/10 hover:text-brand-jade"
-                      title="Scan to pay"
+                      title="Product QR code"
                     >
                       <QrCode className="h-4 w-4" />
                     </button>
@@ -293,7 +293,7 @@ export function ProductList({ onSelectProduct, onCreateProduct, onEditProduct, i
                           <button
                             onClick={() => setQrProduct(product)}
                             className="p-1.5 rounded-lg text-gray-400 hover:text-brand-jade hover:bg-brand-jade/10 transition-colors"
-                            title="Scan to pay"
+                            title="Product QR code"
                           >
                             <QrCode className="h-4 w-4" />
                           </button>

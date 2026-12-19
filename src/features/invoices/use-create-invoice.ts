@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { parseFeatureGateError, type FeatureGateParsed } from "@/lib/feature-gate";
 
 import { apiClient } from "@/api/client";
+import { requestKey } from "@/api/storefront-requests";
 import type { components } from "@/api/types";
 import { trackInvoiceCreated } from "@/lib/gtag-events";
 import { invalidateSalesQueries } from "./invalidate-sales-queries";
@@ -13,6 +14,7 @@ import { type Invoice } from "./use-invoices";
 export type InvoiceLineInput = components["schemas"]["InvoiceLineIn"];
 export type InvoiceCreatePayload = components["schemas"]["InvoiceCreate"] & {
   invoice_type: "revenue" | "expense";
+  storefront_request_id?: number;
   vendor_name?: string;
   category?: string;
   notes?: string;
@@ -49,7 +51,10 @@ export function useCreateInvoice() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: createInvoice,
-    onSuccess: () => {
+    onSuccess: (_, payload) => {
+      if (payload.storefront_request_id != null) {
+        void queryClient.invalidateQueries({ queryKey: requestKey });
+      }
       trackInvoiceCreated();
       invalidateSalesQueries(queryClient);
     },

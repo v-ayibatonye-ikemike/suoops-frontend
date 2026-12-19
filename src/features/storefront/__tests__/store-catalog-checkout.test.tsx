@@ -253,17 +253,52 @@ describe("StoreCatalog checkout quotes", () => {
     expect(screen.getByText("Order unavailable")).toBeVisible();
   });
 
-  it("does not open checkout from a QR link when online payments are disabled", () => {
+  it("opens a request from a product QR and includes only goods and packaging", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ received: true }, { status: 201 }));
+    vi.stubGlobal("fetch", fetchMock);
     window.history.replaceState({}, "", "/store/test-store?p=1");
     render(
       <StoreCatalog
         slug="test-store"
         storeName="Test store"
-        products={[product]}
+        products={[{ ...product, pack_price: 75 }]}
+        internationalCardsAvailable
+        usdtCheckoutAvailable
         onlinePaymentsEnabled={false}
       />,
     );
-    expect(screen.queryByText("Your order")).not.toBeInTheDocument();
+    const dialog = within(screen.getByRole("dialog", { name: "Invoice request" }));
+    expect(dialog.getByText("Packaging")).toBeVisible();
+    expect(dialog.queryByText(/Service fee|Paystack|Payment method|Capture location/)).toBeNull();
+    fireEvent.click(dialog.getByRole("button", { name: "Add one Soap" }));
+    fireEvent.change(dialog.getByLabelText("Your name"), { target: { value: " Buyer " } });
+    const send = dialog.getByRole("button", { name: "Send invoice request" });
+    expect(send).toBeDisabled();
+    fireEvent.change(dialog.getByLabelText("Email address"), { target: { value: "buyer@example.com" } });
+    await act(async () => { send.click(); send.click(); });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][0]).toMatch(/\/public\/store\/test-store\/requests$/);
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
+      customer_name: "Buyer", customer_email: "buyer@example.com", customer_phone: null,
+      expected_total_kobo: 207500, items: [{ product_id: 1, quantity: 2 }],
+    });
+    expect(screen.getByText(/Request sent/)).toBeVisible();
+    expect(screen.queryByRole("button", { name: /Review request/ })).toBeNull();
+  });
+
+  it("keeps a phone-only request editable on failure", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ detail: "Prices changed" }, { status: 409 }));
+    vi.stubGlobal("fetch", fetchMock);
+    render(<StoreCatalog slug="demo" storeName="Demo" products={[product]} onlinePaymentsEnabled={false} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    fireEvent.click(screen.getByRole("button", { name: /Review request/ }));
+    fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Buyer" } });
+    fireEvent.change(screen.getByLabelText("Phone number"), { target: { value: "08012345678" } });
+    const send = screen.getByRole("button", { name: "Send invoice request" });
+    await act(async () => { send.click(); });
+    expect(screen.getByRole("alert")).toHaveTextContent("Prices changed");
+    expect(send).toBeEnabled();
+    expect(screen.getByLabelText("Phone number")).toHaveValue("08012345678");
   });
 
   it("keeps keyboard focus inside checkout and restores it on Escape", () => {

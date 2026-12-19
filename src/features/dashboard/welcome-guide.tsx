@@ -156,7 +156,7 @@ export function WelcomeGuide() {
     {
       id: "storefront",
       label: "Set up your storefront",
-      description: "A shareable page of your products",
+      description: "Share your link or QR to receive invoice requests without online payments.",
       done: hasStorefront,
       href: "/dashboard/storefront",
       workflow: "storefront",
@@ -292,7 +292,7 @@ export function WelcomeGuide() {
             <div className="flex items-center gap-2 mb-3">
               <span className="text-2xl">🛍️</span>
               <div>
-                <h3 className="text-base font-bold text-brand-text">Storefront orders</h3>
+                <h3 className="text-base font-bold text-brand-text">Online storefront orders</h3>
                 <p className="text-xs text-brand-textMuted">3% at payment</p>
               </div>
             </div>
@@ -339,7 +339,7 @@ export function WelcomeGuide() {
         </div>
 
         <p className="text-center text-xs text-brand-textMuted">
-          All features included: WhatsApp invoicing, PDF, QR, storefront, inventory &amp; tax reports.
+          Share your storefront link or QR even with online payments off. Review buyer requests and send manual invoices from Customer orders.
         </p>
       </div>
     );

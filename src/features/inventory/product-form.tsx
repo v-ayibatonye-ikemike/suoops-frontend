@@ -395,11 +395,10 @@ export function ProductForm({
             <span>
               <span className="flex items-center gap-1.5 text-sm font-medium text-gray-900 dark:text-white">
                 <QrCode className="h-4 w-4 text-brand-jade" />
-                Add a scan-to-pay code
+                Add a product QR code
               </span>
               <span className="mt-0.5 block text-xs text-gray-500">
-                Customers scan a QR to order this and pay online. Print it or put
-                it on your shelf. (Needs your storefront turned on.)
+                Customers scan to request an invoice or pay online if enabled. Requires a live storefront.
               </span>
             </span>
           </label>
