@@ -12,21 +12,7 @@ import { StatCard } from "@/components/ui/stat-card";
 import { useCurrency } from "@/hooks/use-currency";
 import { MessageCircle, Plus, Trash2 } from "lucide-react";
 import { invalidateSalesQueries } from "@/features/invoices/invalidate-sales-queries";
-
-// Types
-interface Expense {
-  id: number;
-  amount: number;
-  expense_date: string;
-  category: string;
-  description: string | null;
-  merchant: string | null;
-  verified: boolean;
-  channel: string | null;
-  receipt_url: string | null;
-  record_status: "self_reported" | "documented" | "flagged";
-  possible_duplicate: boolean;
-}
+import { CATEGORIES, ExpenseVerification, type Expense } from "./expense-verification";
 
 interface ExpenseStats {
   total_expenses: number;
@@ -35,20 +21,6 @@ interface ExpenseStats {
   expense_to_revenue_ratio: number;
 }
 
-const CATEGORIES = [
-  { value: "rent", label: "Rent" },
-  { value: "utilities", label: "Utilities" },
-  { value: "data_internet", label: "Data/Internet" },
-  { value: "transport", label: "Transport" },
-  { value: "supplies", label: "Supplies" },
-  { value: "equipment", label: "Equipment" },
-  { value: "marketing", label: "Marketing" },
-  { value: "professional_fees", label: "Professional Fees" },
-  { value: "staff_wages", label: "Staff Wages" },
-  { value: "maintenance", label: "Maintenance" },
-  { value: "other", label: "Other" },
-];
-
 export default function ExpensesPage() {
   const searchParams = useSearchParams();
   const requestedExpenseId = Number(searchParams.get("expense_id"));
@@ -56,7 +28,7 @@ export default function ExpensesPage() {
   const queryClient = useQueryClient();
   const { complete } = useBusinessWorkflow();
   const now = new Date();
-  const [showForm, setShowForm] = useState(true);
+  const [showForm, setShowForm] = useState(expenseId === null);
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth() + 1);
   
@@ -97,7 +69,7 @@ export default function ExpensesPage() {
 
   const createExpense = useMutation({
     mutationFn: async (data: typeof form) => {
-      return (await apiClient.post("/expenses/", {
+      return (await apiClient.post<Expense>("/expenses/", {
         amount: parseFloat(data.amount),
         expense_date: data.expense_date,
         category: data.category,
@@ -105,22 +77,26 @@ export default function ExpensesPage() {
         description: data.description,
       })).data;
     },
-    onSuccess: () => {
+    onSuccess: (saved) => {
       invalidateSalesQueries(queryClient);
-      complete("save-expense");
+      if (!saved.is_draft) complete("save-expense");
+      else setShowForm(false);
       setForm({ amount: "", expense_date: now.toISOString().split("T")[0], category: "other", description: "", merchant: "" });
     },
   });
 
   const deleteExpense = useMutation({
     mutationFn: async (expenseId: number) => (await apiClient.delete(`/expenses/${expenseId}`)).data,
-    onSuccess: () => {
+    onSuccess: (_, id) => {
+      if (createExpense.data?.id === id) createExpense.reset();
       invalidateSalesQueries(queryClient);
     },
   });
 
   const { formatWhole, symbol } = useCurrency();
   const catLabel = (c: string) => CATEGORIES.find(x => x.value === c)?.label || c;
+  const created = createExpense.data;
+  const visibleCreated = expenses?.find(row => row.id === created?.id);
 
   return (
     <div className="mx-auto max-w-7xl space-y-4 px-4 py-6 sm:space-y-6 sm:px-6 lg:px-8">
@@ -189,7 +165,7 @@ export default function ExpensesPage() {
         <Card>
           <CardHeader className="px-4 sm:px-6">
             <h3 className="text-lg font-semibold sm:text-xl">Quick add expense</h3>
-            <p className="mt-1 text-sm text-gray-600">Record what you spent to see your real profit and keep tax records complete.</p>
+            <p className="mt-1 text-sm text-gray-600">Expenses of ₦500,000 or more and suspected split purchases start as drafts. They won’t count in totals until confirmed.</p>
           </CardHeader>
           <CardContent className="px-4 sm:px-6">
             <form onSubmit={(e) => { e.preventDefault(); createExpense.mutate(form); }} className="space-y-4">
@@ -237,12 +213,21 @@ export default function ExpensesPage() {
                 <Button type="button" onClick={() => setShowForm(false)}>Cancel</Button>
                 <Button type="submit" disabled={createExpense.isPending} className="gap-2">
                   <Plus className="h-4 w-4" />
-                  {createExpense.isPending ? "Saving..." : "Save expense"}
+                  {createExpense.isPending ? "Saving..." : Number(form.amount) >= 500_000 ? "Save draft" : "Save expense"}
                 </Button>
               </div>
             </form>
           </CardContent>
         </Card>
+      )}
+
+      {created?.is_draft && (!visibleCreated || (visibleCreated.is_draft && visibleCreated.verification_status !== "evidence_submitted")) && (
+        <p role="status" className="rounded bg-amber-50 p-3 text-sm">
+          Saved as a draft, not included in totals.{" "}
+          <Link className="font-semibold underline" href={visibleCreated ? `#expense-${created.id}` : `/dashboard/expenses?expense_id=${created.id}`}>
+            Add evidence for expense #{created.id}
+          </Link>
+        </p>
       )}
 
       {/* Expense List */}
@@ -260,15 +245,15 @@ export default function ExpensesPage() {
           ) : expenses && expenses.length > 0 ? (
             <div className="space-y-2">
               {expenses.map((exp) => (
-                <div key={exp.id} className="flex justify-between items-start p-3 border rounded hover:bg-gray-50">
-                  <div className="flex-1">
+                <div key={exp.id} id={`expense-${exp.id}`} className="grid scroll-mt-24 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-1 p-3 border rounded hover:bg-gray-50">
+                  <div className="break-words">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-xs text-gray-500">Expense #{exp.id}</span>
-                      <span className="font-medium">{formatWhole(exp.amount)}</span>
-                      <span className="text-xs bg-gray-200 px-2 py-1 rounded">{catLabel(exp.category)}</span>
-                      {exp.record_status === "flagged" ? (
+                      <span className="font-medium">{formatWhole(Number(exp.amount))}</span>
+                      {exp.category && <span className="text-xs bg-gray-200 px-2 py-1 rounded">{catLabel(exp.category)}</span>}
+                      {exp.possible_duplicate || (exp.record_status === "flagged" && !exp.verification_status) ? (
                         <span className="rounded bg-red-100 px-2 py-1 text-xs text-red-800">Possible duplicate</span>
-                      ) : exp.record_status === "documented" ? (
+                      ) : exp.verification_status || exp.is_draft ? null : exp.record_status === "documented" ? (
                         <span className="rounded bg-emerald-100 px-2 py-1 text-xs text-emerald-800">Receipt attached</span>
                       ) : (
                         <span className="rounded bg-amber-100 px-2 py-1 text-xs text-amber-800">Self-reported</span>
@@ -277,12 +262,15 @@ export default function ExpensesPage() {
                     {exp.description && <p className="text-sm text-gray-600 mt-1">{exp.description}</p>}
                     {exp.merchant && <p className="text-xs text-gray-500">@ {exp.merchant}</p>}
                     <p className="text-xs text-gray-500 mt-1">
-                      {new Date(exp.expense_date).toLocaleDateString()} {exp.channel && `• via ${exp.channel}`}
+                      {exp.expense_date && new Date(`${exp.expense_date}T00:00:00`).toLocaleDateString()} {exp.channel && `• via ${exp.channel}`}
                     </p>
                   </div>
                   <Button aria-label="Delete expense" title="Delete expense" onClick={() => confirm("Delete this expense?") && deleteExpense.mutate(exp.id)} disabled={deleteExpense.isPending}>
                     <Trash2 className="h-4 w-4" />
                   </Button>
+                  <div className="col-span-2 break-words">
+                    <ExpenseVerification expense={exp} />
+                  </div>
                 </div>
               ))}
             </div>

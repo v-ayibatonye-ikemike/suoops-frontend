@@ -99,7 +99,7 @@ describe("Tax overview", () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
     vi.spyOn(window, "open").mockReturnValue(null);
     const user = setup(<TaxPage />);
-    await screen.findByText(/Select the annual report/);
+    await screen.findByRole("button", { name: "View annual estimate" });
     await user.click(screen.getByText("Download report"));
     await screen.findByText(/Open PDF/);
     await user.click(screen.getByText("Edit income tax profile"));
@@ -126,6 +126,7 @@ describe("Tax overview", () => {
     const year = new Date().getFullYear() - 1;
     await user.selectOptions(screen.getByLabelText("Income tax year"), String(year));
     expect(await screen.findByText("Check your annual total")).toBeVisible();
+    await user.click(screen.getByText("Annual figures and business size"));
     expect(screen.getByText("₦1,000")).toBeVisible();
     expect(screen.getByText("₦2,000")).toBeVisible();
     await user.click(screen.getByText("Edit income tax profile"));
@@ -151,12 +152,12 @@ describe("Tax overview", () => {
     vi.mocked(apiClient.post).mockResolvedValue({ data: { ...report, regime: "CIT", cit_mode, is_cit_eligible: true } });
     setup(<TaxPage />);
     await screen.findByText(/not a tax bill/);
-    expect(screen.getAllByText(/₦567/)).toHaveLength(2);
+    expect(screen.getByText("₦567")).toBeVisible();
     expect(screen.queryByText(/PIT|Legacy band|₦120/)).toBeNull();
     if (cit_mode === "scenarios") {
-      expect(screen.getAllByText("0% scenario")).toHaveLength(2);
-      expect(screen.getAllByText("30% scenario")).toHaveLength(2);
-      expect(screen.getAllByText(/Review required/)).toHaveLength(2);
+      expect(screen.getByText("0% scenario")).toBeVisible();
+      expect(screen.getByText("30% scenario")).toBeVisible();
+      expect(screen.getByText(/These scenarios do not confirm an exemption/)).toBeVisible();
     } else expect(screen.queryByText("0% scenario")).toBeNull();
   });
 
@@ -169,18 +170,38 @@ describe("Tax overview", () => {
   });
 
   it("distinguishes readiness from compliance and respects report eligibility and dates", async () => {
-    setup(<TaxPage />);
+    const user = setup(<TaxPage />);
     expect(await screen.findByText(/not a tax bill/)).toBeVisible();
+    expect(screen.getByText(/do not confirm tax compliance/)).not.toBeVisible();
+    await user.click(screen.getByText("Registration and VAT status"));
     expect(screen.getByText(/do not confirm tax compliance/)).toBeVisible();
     expect(screen.queryByText(/100%|₦567/)).toBeNull();
     expect(screen.queryByText("Legacy band")).toBeNull();
-    expect(screen.getByText(/Select the annual report/)).toBeVisible();
-    expect(screen.getByRole("link", { name: "Tax profile" })).toHaveAttribute("href", "/dashboard/tax/profile");
+    expect(screen.getByRole("link", { name: "Edit tax profile" })).toHaveAttribute("href", "/dashboard/tax/profile");
     expect(screen.getByRole("link", { name: "Manage expenses" })).toHaveAttribute("href", "/dashboard/expenses");
+    await user.click(screen.getByText("View individual expenses"));
     expect(await screen.findByText(/No expenses recorded/)).toBeVisible();
     expect(apiClient.get).toHaveBeenCalledWith("/expenses/", { params: {
-      start_date: report.start_date, end_date: report.end_date, limit: 200,
+      start_date: report.start_date, end_date: report.end_date, limit: 200, paid_only: true,
     } });
+  });
+
+  it("opens an annual personal tax estimate for the selected year and invoice basis", async () => {
+    vi.mocked(apiClient.post).mockImplementation(async (_url, _body, config) => {
+      const params = config?.params;
+      const annual = params != null && typeof params === "object" && "period_type" in params &&
+        params.period_type === "year";
+      return { data: annual ? { ...report, period_type: "year", pit_amount: 120 } : report };
+    });
+    const user = setup(<TaxPage />);
+    const year = Number((screen.getByLabelText("Tax report year") as HTMLSelectElement).value);
+    await user.click(screen.getByRole("button", { name: "All invoices" }));
+    await user.click(await screen.findByRole("button", { name: "View annual estimate" }));
+    expect(await screen.findByText("₦120")).toBeVisible();
+    expect(apiClient.post).toHaveBeenLastCalledWith("/tax/reports/generate", null, {
+      params: { basis: "all", period_type: "year", force: true, year },
+    });
+    expect(screen.queryByRole("button", { name: "View annual estimate" })).not.toBeInTheDocument();
   });
 
   it("regenerates prior months while retaining basis and dropping weekly parameters", async () => {

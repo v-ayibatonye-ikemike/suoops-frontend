@@ -67,13 +67,17 @@ export function Periods({ value, onChange }: { value: Period; onChange: (period:
         {value.type === "day" && numberSelect("day", days(value))}
         {value.type === "week" && numberSelect("week", 53)}
       </div>
-      <div className="grid grid-cols-2 gap-2 p-4" role="group" aria-label="Invoice basis">
+      <div className="grid grid-cols-2 gap-2 p-4" role="group" aria-label="Invoice basis"
+        aria-describedby={value.basis === "all" ? "tax-basis-help" : undefined}>
         {(["paid", "all"] as const).map(basis => (
           <button key={basis} aria-pressed={value.basis === basis} onClick={() => change({ basis })}
             className="min-h-11 rounded-xl bg-brand-mint font-semibold aria-pressed:bg-brand-evergreen aria-pressed:text-white">
             {basis === "paid" ? "Paid invoices" : "All invoices"}
           </button>
         ))}
+        {value.basis === "all" && <p id="tax-basis-help" className="col-span-2 text-brand-textMuted">
+          Includes unpaid invoices. Excludes cancelled and refunded invoices.
+        </p>}
       </div>
       <details>
         <summary className="cursor-pointer p-4 font-semibold text-brand-teal">Report history</summary>

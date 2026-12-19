@@ -31,14 +31,14 @@ interface Income {
 export function incomeFor(report: Report, identity: TaxIdentity | undefined, money: Props["money"]): Income {
   const review = {
     label: "Income tax · Review required", estimates: {}, exportable: false,
-    notice: "Check the income tax profile and regenerate a matching report before downloading.",
+    notice: "Check your income tax profile before downloading.",
   };
   if (!identity || report.regime !== identity.regime) return review;
   if (report.regime === "PIT") {
     if (report.period_type !== "year") return {
       label: "Income and expenses",
       estimates: {},
-      notice: "Select the annual report for a personal income tax estimate. Shorter periods do not have separate tax allowances.",
+      notice: "Personal income tax is estimated yearly, not for shorter periods.",
       exportable: report.pit_amount == null,
     };
     return {
@@ -53,7 +53,7 @@ export function incomeFor(report: Report, identity: TaxIdentity | undefined, mon
   if (report.cit_mode === "scenarios") return {
     label: "Company income tax (CIT) scenarios",
     estimates: { "0% scenario": money(0), "30% scenario": estimate },
-    notice: "Review required. These are possible outcomes, not confirmation of an exemption.",
+    notice: "Review required. These scenarios do not confirm an exemption.",
     exportable: true,
   };
   if (report.cit_mode === "standard") return {
@@ -81,7 +81,7 @@ export function Breakdown({ report, money, income }: Props & { income: Income })
   const amount = (value: number) => value == null ? "Unavailable" : money(value);
   return (
     <section className={panel}>
-      <h2 className={heading}>Estimate breakdown · {report.period_label}</h2>
+      <h2 className={heading}>How this report was calculated</h2>
       {report.alerts?.map((alert, i) => (
         <p key={i} className="p-4" role={alert.severity === "error" ? "alert" : undefined}>
           <strong className="capitalize">{alert.severity}: </strong>{alert.message}
@@ -92,17 +92,16 @@ export function Breakdown({ report, money, income }: Props & { income: Income })
         Expenses: amount(report.total_expenses),
         "Cost of goods sold": amount(report.cogs_amount),
         "Assessable profit": amount(report.assessable_profit),
-        ...income.estimates,
         ...(income.band && { "Personal income tax band": income.band }),
-        "VAT collected": report.is_vat_eligible === false ? "Not included in plan" : amount(report.vat_collected),
+        "VAT collected": report.is_vat_eligible === false ? "Unavailable in this report" : amount(report.vat_collected),
         "Development levy": amount(report.levy_amount),
       }} />
-      {income.notice && report.regime !== "PIT" && <p className="p-4 text-brand-textMuted">{income.notice}</p>}
+      <p className="p-4 text-brand-textMuted">Outside sales entered in your profile help determine business size. They are not added to this report’s profit.</p>
       {info && <details>
         <summary className="cursor-pointer p-4 font-semibold">Invoice breakdown</summary>
         <Rows values={{
           "Total invoices": info.total_invoices_in_period, Paid: info.paid_invoices,
-          "Non-refunded": info.non_refunded_invoices, Counted: info.invoices_counted_for_basis,
+          "Not cancelled or refunded": info.non_refunded_invoices, "Used in this report": info.invoices_counted_for_basis,
           "Calculated revenue": amount(info.calculated_revenue),
         }} />
         {!!info.top_5_invoices?.length && <h3 className={heading}>Top invoices by amount</h3>}
@@ -132,20 +131,22 @@ export function Expenses({ report, money }: Props) {
     queryKey: ["taxExpenses", start_date, end_date],
     enabled: !!start_date && !!end_date,
     queryFn: async () => {
-      const { data } = await apiClient.get<Expense[]>("/expenses/", { params: { start_date, end_date, limit: 200 } });
+      const { data } = await apiClient.get<Expense[]>("/expenses/", { params: { start_date, end_date, limit: 200, paid_only: true } });
       if (!Array.isArray(data)) throw new Error("Expenses unavailable");
       return data;
     },
   });
   return (
     <section className={panel}>
-      <h2 className={heading}>Recorded expenses · {report.period_label}</h2>
+      <h2 className={heading}>Recorded expenses</h2>
       <Rows values={{
         Total: report.total_expenses == null ? "Unavailable" : money(report.total_expenses),
         "Receipt attached": report.documented_expenses == null ? "Unavailable" : money(report.documented_expenses),
         "Self-reported": report.self_reported_expenses == null ? "Unavailable" : money(report.self_reported_expenses),
-        Flagged: report.flagged_expenses == null ? "Unavailable" : money(report.flagged_expenses),
+        "Needs review": report.flagged_expenses == null ? "Unavailable" : money(report.flagged_expenses),
       }} />
+      <details>
+        <summary className={`${heading} cursor-pointer`}>View individual expenses</summary>
       {!start_date || !end_date ? <p className="p-4">Itemised expenses are unavailable without report dates.</p> :
         expenses.isError ? <Retry message="Could not load the expenses for this report." label="Retry report expenses"
           retry={expenses.refetch} busy={expenses.isFetching} /> :
@@ -159,7 +160,7 @@ export function Expenses({ report, money }: Props) {
               </div>
               <p className="mt-1 text-brand-textMuted">
                 {exp.expense_date || new Date(exp.created_at).toLocaleDateString()} ·{" "}
-                {exp.record_status === "flagged" ? "Possible duplicate" : exp.record_status === "documented" ? "Receipt attached" : "Self-reported"}
+                {exp.record_status === "flagged" ? "Needs review" : exp.record_status === "documented" ? "Receipt attached" : "Self-reported"}
               </p>
               {exp.receipt_url && <a href={exp.receipt_url} className={action} target="_blank" rel="noopener noreferrer">
                 View receipt<span className="sr-only"> for {exp.merchant || exp.id}</span>
@@ -167,6 +168,7 @@ export function Expenses({ report, money }: Props) {
             </li>
           ))}
         </ul>}
+      </details>
     </section>
   );
 }
