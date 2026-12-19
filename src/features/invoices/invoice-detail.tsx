@@ -14,6 +14,7 @@ import { formatUsdt } from "@/lib/invoice-usdt";
 import { getInvoiceStatusErrorMessage, useUpdateInvoiceStatus } from "./use-update-invoice-status";
 import { StorefrontOrderPanel } from "./storefront-order-panel";
 import { InvoiceWhatsAppDelivery } from "./invoice-whatsapp-delivery";
+import { CopyInvoicePdfLink } from "./copy-invoice-pdf-link";
 
 /** Format an amount using the invoice's own currency (no conversion). */
 function formatInvoiceAmount(amount: number, currency: string): string {
@@ -171,9 +172,10 @@ export function InvoiceDetailPanel({
               className="inline-flex items-center gap-1.5 rounded-lg border border-brand-jade bg-brand-jade px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-jadeHover whitespace-nowrap"
             >
               <FileText className="h-3.5 w-3.5" />
-              PDF
+              View PDF
             </a>
           )}
+          {invoice.pdf_share_available && <CopyInvoicePdfLink key={invoice.invoice_id} invoiceId={invoice.invoice_id} />}
           {invoice.receipt_pdf_url && invoice.status === "paid" && (
             <a
               href={invoice.receipt_pdf_url}

@@ -28,7 +28,10 @@ type FeatureGateError = Error & { featureGate?: FeatureGateParsed };
 
 async function createInvoice(payload: InvoiceCreatePayload): Promise<Invoice> {
   try {
-    const { data } = await apiClient.post<Invoice>("/invoices/", payload);
+    const needsPdfToShare = payload.invoice_type === "revenue" && !payload.customer_phone && !payload.customer_email;
+    const { data } = await apiClient.post<Invoice>("/invoices/", payload, needsPdfToShare
+      ? { params: { async_pdf: false } }
+      : undefined);
     return data;
   } catch (err) {
     const gate = parseFeatureGateError(err);

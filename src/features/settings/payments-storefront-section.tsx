@@ -340,13 +340,35 @@ export function PaymentsStorefrontSection({ mode = "storefront" }: { mode?: "pay
           </div>
         ) : (
           <div className="space-y-3 leading-relaxed">
-            <h4 className="font-semibold">Before you enable online payments</h4>
-            <p>If you enabled payments before this update, new checkouts are paused until you accept. Eligible unpaid links will work again. Payments already started, refunds and payouts continue through normal checks.</p>
-            <p><strong>Manual invoices and Quick Sale</strong> have no online collection limits. Normal wallet fees apply. New manual invoices can display your bank details.</p>
-            <p><strong>Online invoices</strong> hide your bank details. We deduct 1% when paid (₦50 minimum, capped at ₦1,000 below ₦1 million and ₦2,000 from ₦1 million). Storefront buyers pay a separate 3% service fee subject to minimums and caps. Processing fees may apply.</p>
+            <p>Accept online payments on invoices and at storefront checkout.</p>
+            <p><strong>Online invoice fee: 1% when paid.</strong> ₦50 minimum; ₦1,000 cap below ₦1 million, ₦2,000 from ₦1 million.</p>
             <InvoiceCapacity amount={0} />
-            <p>Basic: ₦200,000 per order and ₦500,000 outstanding. Identity verified: ₦400,000 per order and ₦1 million outstanding. These are not daily limits. Business limits depend on review.</p>
-            <p>Individuals can apply without CAC using a personal account in their own name. Verification, provider approval and buyer protection checks may delay payouts.</p>
+            <details className="rounded-lg border border-brand-border px-3">
+              <summary className="min-h-11 cursor-pointer py-3 font-semibold">Review limits, fees & payout terms</summary>
+              <dl className="space-y-3 pb-3 text-brand-textMuted">
+                <div>
+                  <dt className="font-semibold text-brand-text">Collection limits</dt>
+                  <dd>Basic: ₦200,000 per order · ₦500,000 outstanding.</dd>
+                  <dd>Identity verified: ₦400,000 per order · ₦1 million outstanding.</dd>
+                  <dd>These are not daily limits. Business limits depend on review.</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold text-brand-text">Manual vs. online invoices</dt>
+                  <dd>Manual invoices and Quick Sale use wallet fees and have no online collection limits. Manual invoices can show your bank details; online invoices hide them.</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold text-brand-text">Existing payment links</dt>
+                  <dd>If you previously enabled payments, accepting restores eligible unpaid links. Started payments, refunds and payouts still follow the usual checks.</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold text-brand-text">Payout eligibility</dt>
+                  <dd>Individuals can apply without CAC using a bank account in their own name. Verification, provider approval and buyer protection checks may delay payouts.</dd>
+                </div>
+              </dl>
+            </details>
+            {!hasBank && (
+              <a href="#bank" className="inline-flex min-h-11 items-center font-semibold text-brand-jadeText underline">Add your bank account first</a>
+            )}
             <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg bg-slate-50 p-3 font-medium">
               <input type="checkbox" checked={accepted} disabled={enablePayments.isPending || !hasBank}
                 onChange={(event) => setAccepted(event.target.checked)} className="mt-1 h-5 w-5 shrink-0 accent-emerald-700" />
@@ -360,19 +382,15 @@ export function PaymentsStorefrontSection({ mode = "storefront" }: { mode?: "pay
             >
               {enablePayments.isPending ? "Enabling…" : "Enable online payments"}
             </button>
-            {!hasBank && (
-              <a href="#bank" className="mt-2 flex min-h-11 items-center font-semibold text-brand-jadeText underline">Add your bank account first</a>
-            )}
           </div>
         )}
         <div>
           {hasBank && <a href="#bank" className="flex min-h-11 items-center font-semibold text-brand-jadeText underline">Manage bank account</a>}
           <a href="#verification" className="inline-flex min-h-11 items-center font-semibold text-brand-jadeText underline">Business & identity verification</a>
-          <p className="text-brand-textMuted">Check your verification status and eligibility for online payments.</p>
         </div>
         <details>
-          <summary className="cursor-pointer font-semibold">Fees, currency & payouts</summary>
-          <p className="mt-3 text-brand-textMuted">Domestic manual invoices use your invoice wallet, with no second SuoOps checkout fee. Storefront orders use a checkout fee instead.</p>
+          <summary className="cursor-pointer font-semibold">Storefront & international fees</summary>
+          <p className="mt-3 text-brand-textMuted">Storefront buyers pay a separate 3% service fee, subject to minimums and caps. Processing fees may apply. Domestic manual invoices have no second SuoOps checkout fee.</p>
           <p className="mt-2 text-brand-textMuted">International cards incur processor and platform fees. We credit wallet or storefront fees already covered against those charges. Use the NGN calculator when creating an invoice to estimate what you’ll keep.</p>
           <p className="mt-2 text-brand-textMuted">Invoices are priced in naira. Payouts follow settlement and buyer protection checks.</p>
         </details>

@@ -164,10 +164,9 @@ export function MerchantVerificationSection() {
           : !unfinished && <div className="grid gap-3 border-t pt-4">
             <h3 className="text-lg font-semibold">Business registration</h3>
             <p>{data.profile_business || "Add your business name first."} <a href="#business-profile" className="font-medium underline">Edit business name</a></p>
-            {data.tier === "basic" && <div className="space-y-2 rounded-xl bg-slate-50 p-4">
-              <h3 className="font-semibold">Selling as an individual?</h3>
-              <p>You can skip the CAC field and use a personal bank account in your own name. Payouts depend on identity checks, account matching, review and provider approval.</p>
-              <p>Registered businesses need CAC and payout account approval.</p>
+            {data.tier === "basic" &&             <div className="space-y-1 rounded-xl bg-slate-50 p-3">
+              <p><strong>Selling as an individual?</strong> Skip CAC and verify your identity below. Use a bank account in your name.</p>
+              <p className="text-brand-textMuted">Payouts require account and provider approval. Registered businesses also need CAC verification.</p>
             </div>}
             <label className="text-sm">CAC registration number
               <input aria-label="CAC registration number" value={rc} maxLength={20}
@@ -182,8 +181,11 @@ export function MerchantVerificationSection() {
         {data.tier === "basic" && !unfinished && data.available && <>
           <h3 className="border-t pt-4 text-lg font-semibold">Verify your identity</h3>
           <p>Enter your first name and surname as shown on your ID. Your <a className="underline" href="#profile">profile</a> shows: {data.profile_name || "Name not set"}.</p>
-          <p>For a personal payout account, one additional middle name between your first name and surname is OK. Leave it out of both fields. Companies need a matching company account.</p>
           {!data.business_verified && <p>Use a <a className="underline" href="#bank">bank account</a> in your own name for personal verification.</p>}
+          <details>
+            <summary className="cursor-pointer font-medium">How names must match</summary>
+            <p className="mt-1 text-brand-textMuted">Your personal payout account can include one middle name. Leave it out of both fields. Companies need a matching company account.</p>
+          </details>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="text-sm">Legal first name
               <input aria-label="Legal first name" value={first} maxLength={100} autoComplete="given-name"
