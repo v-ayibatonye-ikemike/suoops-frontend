@@ -275,11 +275,24 @@ describe("StoreCatalog checkout quotes", () => {
     const send = dialog.getByRole("button", { name: "Send invoice request" });
     expect(send).toBeDisabled();
     fireEvent.change(dialog.getByLabelText("Email address"), { target: { value: "buyer@example.com" } });
+    fireEvent.change(dialog.getByLabelText(/Delivery address/), { target: { value: " 12 Test Street, Ikeja " } });
+    vi.stubGlobal("createImageBitmap", vi.fn().mockResolvedValue({ width: 900, height: 600, close: vi.fn() }));
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext");
+    vi.mocked(HTMLCanvasElement.prototype.getContext, { partial: true })
+      .mockReturnValue({ fillRect: vi.fn(), drawImage: vi.fn() });
+    vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue("data:image/jpeg;base64,YWJj");
+    await act(async () => { fireEvent.change(dialog.getByLabelText(/Reference photo/), {
+      target: { files: [new File(["abc"], "sample.jpg", { type: "image/jpeg" })] },
+    }); });
+    expect(dialog.getByAltText("Reference photo preview")).toBeVisible();
+    vi.restoreAllMocks();
     await act(async () => { send.click(); send.click(); });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock.mock.calls[0][0]).toMatch(/\/public\/store\/test-store\/requests$/);
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
       customer_name: "Buyer", customer_email: "buyer@example.com", customer_phone: null,
+      delivery_address: "12 Test Street, Ikeja",
+      reference_photo: "YWJj",
       expected_total_kobo: 207500, items: [{ product_id: 1, quantity: 2 }],
     });
     expect(screen.getByText(/Request sent/)).toBeVisible();
@@ -299,6 +312,13 @@ describe("StoreCatalog checkout quotes", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Prices changed");
     expect(send).toBeEnabled();
     expect(screen.getByLabelText("Phone number")).toHaveValue("08012345678");
+    await act(async () => { fireEvent.change(screen.getByLabelText(/Reference photo/), {
+      target: { files: [new File(["abc"], "sample.pdf", { type: "application/pdf" })] },
+    }); });
+    expect(screen.getByText(/Choose a JPEG/)).toBeVisible();
+    expect(send).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Remove photo" }));
+    expect(send).toBeEnabled();
   });
 
   it("keeps keyboard focus inside checkout and restores it on Escape", () => {

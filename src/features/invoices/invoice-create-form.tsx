@@ -23,6 +23,7 @@ import { InternationalCalculator } from "./international-pricing";
 import { InvoiceFormMessages } from "./invoice-form-messages";
 import type { AssistantInvoiceDraft } from "@/api/web-assistant";
 import type { StorefrontRequest } from "@/api/storefront-requests";
+import { RequestPhoto } from "@/features/storefront/reference-photo";
 import type { Invoice } from "./use-invoices";
 
 const makeId = () => {
@@ -304,6 +305,10 @@ export function InvoiceCreateForm({
 
       {/* WhatsApp Tip */}
       {!embedded && !reviewingDraft && <WhatsAppTip />}
+      {storefrontRequest?.has_photo && <RequestPhoto id={storefrontRequest.id} />}
+      {storefrontRequest?.delivery_address && (
+        <p className="whitespace-pre-line break-words text-sm">Delivery address: {storefrontRequest.delivery_address}</p>
+      )}
 
       <p className="text-sm text-brand-textMuted">
         {storefrontRequest ? "Confirm stock and prices. Add any agreed delivery charge as a separate item before sending this manual invoice."
