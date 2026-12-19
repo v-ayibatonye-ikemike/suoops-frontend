@@ -275,11 +275,13 @@ describe("StoreCatalog checkout quotes", () => {
     const send = dialog.getByRole("button", { name: "Send invoice request" });
     expect(send).toBeDisabled();
     fireEvent.change(dialog.getByLabelText("Email address"), { target: { value: "buyer@example.com" } });
+    fireEvent.change(dialog.getByLabelText(/Delivery address/), { target: { value: " 12 Test Street, Ikeja " } });
     await act(async () => { send.click(); send.click(); });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock.mock.calls[0][0]).toMatch(/\/public\/store\/test-store\/requests$/);
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
       customer_name: "Buyer", customer_email: "buyer@example.com", customer_phone: null,
+      delivery_address: "12 Test Street, Ikeja",
       expected_total_kobo: 207500, items: [{ product_id: 1, quantity: 2 }],
     });
     expect(screen.getByText(/Request sent/)).toBeVisible();

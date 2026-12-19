@@ -57,6 +57,7 @@ export function RequestInbox() {
     {requests.data?.items.map(request => <article key={request.id} className="space-y-2 break-words border-t pt-3">
       <h3 className="font-semibold">{request.customer_name} · ₦{Number(request.amount).toLocaleString("en-NG")}</h3>
       <p>{[request.customer_phone, request.customer_email].filter(Boolean).join(" · ")}</p>
+      {request.delivery_address && <p className="whitespace-pre-line">Delivery address: {request.delivery_address}</p>}
       <time className="text-xs text-slate-600" dateTime={request.created_at}>{new Date(request.created_at).toLocaleString("en-NG")}</time>
       <ul>{request.lines.map((line, index) => <li key={index}>{line.quantity} × {line.description} · ₦{line.unit_price.toLocaleString("en-NG")} each</li>)}</ul>
       <div className="flex flex-wrap gap-3">

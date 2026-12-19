@@ -5,6 +5,7 @@ export interface StorefrontRequest {
   customer_name: string;
   customer_phone: string | null;
   customer_email: string | null;
+  delivery_address?: string | null;
   amount: string;
   created_at: string;
   lines: Array<{ description: string; product_id: number | null; quantity: number; unit_price: number }>;

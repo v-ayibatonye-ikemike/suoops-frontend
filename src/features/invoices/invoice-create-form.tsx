@@ -304,6 +304,9 @@ export function InvoiceCreateForm({
 
       {/* WhatsApp Tip */}
       {!embedded && !reviewingDraft && <WhatsAppTip />}
+      {storefrontRequest?.delivery_address && (
+        <p className="whitespace-pre-line break-words text-sm">Delivery address: {storefrontRequest.delivery_address}</p>
+      )}
 
       <p className="text-sm text-brand-textMuted">
         {storefrontRequest ? "Confirm stock and prices. Add any agreed delivery charge as a separate item before sending this manual invoice."

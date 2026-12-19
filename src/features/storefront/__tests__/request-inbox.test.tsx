@@ -16,6 +16,7 @@ vi.mock("@/lib/gtag-events", () => ({ trackInvoiceCreated: vi.fn() }));
 
 const request = {
   id: 32, customer_name: "Buyer", customer_email: "buyer@example.com", customer_phone: null,
+  delivery_address: "12 Test Street, Ikeja",
   amount: "2050.00", created_at: "2026-08-25T12:00:00Z",
   lines: [
     { description: "Soap", quantity: 2, unit_price: 1000, product_id: 1 },
@@ -41,6 +42,7 @@ afterEach(() => { vi.restoreAllMocks(); vi.clearAllMocks(); });
 it("reviews, edits and sends a linked manual invoice, retaining delivery status after refresh", async () => {
   vi.mocked(apiClient.post).mockResolvedValue({ data: { invoice_id: "INV-123", delivery_status: { email: "accepted" } } });
   setup(false);
+  expect(await screen.findByText(/12 Test Street, Ikeja/)).toBeVisible();
   fireEvent.click(await screen.findByRole("button", { name: /Review & create/ }));
   expect(screen.getByDisplayValue("buyer@example.com")).toBeVisible();
   expect(apiClient.post).not.toHaveBeenCalled();

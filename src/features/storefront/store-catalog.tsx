@@ -389,7 +389,10 @@ export function StoreCatalog({
             ...(coin === "USDT" ? { usdt_checkout: true } : coin ? { crypto_asset: coin } : {}),
             delivery_courier_id: selectedCourier?.courier_id,
             delivery_service_code: selectedCourier?.service_code,
-          } : { customer_email: email || null }),
+          } : {
+            customer_email: email || null,
+            ...(!noDelivery && deliveryNote.trim() && { delivery_address: deliveryNote.trim() }),
+          }),
           expected_total_kobo: totalKobo,
           items: cartEntries.map(([id, q]) => ({
             product_id: Number(id),
@@ -421,6 +424,7 @@ export function StoreCatalog({
         setCart({});
         setCustomerName("");
         setCustomerEmail("");
+        setDeliveryNote("");
         setCustomerPhone("");
         setRequestSent(true);
         setSubmitting(false);
@@ -814,7 +818,15 @@ export function StoreCatalog({
                   <input id={`${checkoutId}-email`} type="email" autoComplete="email" maxLength={254}
                     value={customerEmail} onChange={event => setCustomerEmail(event.target.value)}
                     className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm" />
-                  <p className="mt-2 text-sm text-slate-600">Provide a phone number or email. The seller reviews your request before sending an invoice. Delivery is not included. No payment is taken now.</p>
+                  <p className="mt-2 text-sm text-slate-600">Enter a phone number or email to receive your invoice. No payment is taken now.</p>
+                  {!noDelivery && <>
+                    <label htmlFor={`${checkoutId}-request-address`} className="mb-1 mt-4 block text-xs font-medium text-slate-700">Delivery address (optional)</label>
+                    <textarea id={`${checkoutId}-request-address`} autoComplete="street-address" rows={2} maxLength={200}
+                      placeholder="Street, area, city and nearest landmark"
+                      className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm"
+                      value={deliveryNote} onChange={event => setDeliveryNote(event.target.value)} />
+                    <p className="mt-1 text-sm text-slate-600">Leave blank for pickup. The seller will confirm any delivery fee before invoicing.</p>
+                  </>}
                 </div>
               ) : noDelivery ? (
                 <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-[11px] text-emerald-700">

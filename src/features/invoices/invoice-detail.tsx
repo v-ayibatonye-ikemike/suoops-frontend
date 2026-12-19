@@ -273,6 +273,12 @@ export function InvoiceDetailPanel({
           </>
         )}
 
+        {invoice.storefront_delivery_address && (
+          <div className="rounded-lg border border-brand-border bg-brand-background p-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-brand-textMuted">Delivery address</p>
+            <p className="mt-2 whitespace-pre-line break-words text-sm">{invoice.storefront_delivery_address}</p>
+          </div>
+        )}
         {/* Notes / delivery details — shown for every invoice type
             (storefront orders keep the delivery location + landmark here). */}
         {invoice.notes && (

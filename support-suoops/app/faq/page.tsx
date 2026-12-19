@@ -104,7 +104,7 @@ const faqCategories: FAQCategory[] = [
     faqs: [
       {
         question: "How does my online storefront work?",
-        answer: "Turn on your storefront and share your shop link or QR on WhatsApp, Instagram or your profile. Customers can request an invoice when online payments are off. With online checkout enabled, customers pay online. Eligible online orders include payment protection through delivery, then cleared funds settle to your bank."
+        answer: "Turn on your storefront and share your shop link or QR on WhatsApp, Instagram or your profile. When online payments are off, buyers can request an invoice with a phone number or email and an optional delivery address for physical items. Confirm delivery costs before invoicing. With online checkout enabled, customers pay online. Eligible online orders include payment protection through delivery, then cleared funds settle to your bank."
       },
       {
         question: "How do I take requests without online payments?",
