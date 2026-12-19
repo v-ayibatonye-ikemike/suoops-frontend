@@ -203,7 +203,7 @@ function MerchantWorkflow({ userId, children }: { userId: number; children: Reac
           {current ? "Exit walkthrough" : "Done"}
         </button>
       </div>
-      {awaitingWhatsApp && whatsappError && <p role="alert" className="text-sm text-rose-700">Couldn't check for an invoice. Try again.</p>}
+      {awaitingWhatsApp && whatsappError && <p role="alert" className="text-sm text-rose-700">Could not check for an invoice. Try again.</p>}
     </aside>
   );
 
