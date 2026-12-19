@@ -30,7 +30,7 @@ export default function PlansArticle() {
             Pricing & Your Invoice Wallet
           </h1>
           <p className="mt-3 text-lg text-slate-600">
-            Every feature is <strong>free</strong>. Fees as low as <strong>0.3% per manual invoice</strong> —
+            Every feature is <strong>free</strong>. Fees as low as <strong>0.2% per manual invoice</strong> —
             no plans, no monthly fees.
           </p>
         </div>
@@ -50,7 +50,7 @@ export default function PlansArticle() {
               <h3 className="font-bold text-slate-900">Manual invoices</h3>
             </div>
             <div className="mb-4">
-              <span className="text-3xl font-bold text-slate-900">0.3%</span>
+              <span className="text-3xl font-bold text-slate-900">0.2%</span>
               <span className="text-slate-500 ml-2">per invoice</span>
             </div>
             <ul className="space-y-2 text-sm">
@@ -112,7 +112,7 @@ export default function PlansArticle() {
         <article className="prose prose-slate prose-emerald max-w-none">
           <h2>Your invoice wallet</h2>
           <p>
-            Manual invoices and Quick Sale cost 0.3%, with a ₦50 minimum and a ₦200 maximum.
+            Manual invoices and Quick Sale cost 0.2%, with a ₦50 minimum and a ₦200 maximum.
             The fee is deducted from your prepaid wallet when you create the invoice or sale. New
             accounts start with a small wallet credit.
           </p>
@@ -134,7 +134,7 @@ export default function PlansArticle() {
 
           <h3>When am I charged?</h3>
           <p>
-            For manual invoices, the 0.3% fee is taken from your wallet the moment you create the
+            For manual invoices, the 0.2% fee is taken from your wallet the moment you create the
             invoice. For online invoices we deduct 1% from your proceeds on payment. For storefront orders the customer pays the 3% service fee.
           </p>
 
