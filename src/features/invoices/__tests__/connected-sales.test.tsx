@@ -42,6 +42,10 @@ it.each(["invoice", "sale"] as const)("refreshes connected views only after a co
     else result.current.invoice.mutate({ invoice_type: "revenue", amount: 2500, customer_name: "Ada", lines: [] });
   });
   await waitFor(() => expect(apiClient.post).toHaveBeenCalledOnce());
+  if (kind === "invoice") {
+    expect(apiClient.post).toHaveBeenCalledWith("/invoices/",
+      expect.objectContaining({ invoice_type: "revenue" }), { params: { async_pdf: false } });
+  }
   expect(client.getQueryState(["cash-position"])?.isInvalidated).toBe(false);
   await act(async () => resolve({ data: { invoice_id: "INV-TEST" } }));
   await waitFor(() => expect(result.current[kind].isSuccess).toBe(true));

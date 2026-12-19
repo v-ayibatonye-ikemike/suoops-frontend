@@ -23,7 +23,9 @@ export function middleware(request: NextRequest) {
   headers.set("X-Content-Type-Options", "nosniff");
 
   // -- Referrer policy --
-  headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  headers.set("Referrer-Policy", request.nextUrl.pathname.startsWith("/pdf/")
+    ? "no-referrer"
+    : "strict-origin-when-cross-origin");
 
   // -- Restrict browser features --
   // geolocation is allowed for our own pages (self) — the storefront checkout uses

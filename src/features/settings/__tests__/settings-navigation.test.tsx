@@ -110,7 +110,10 @@ it("requires an explicit review even with complete bank details", async () => {
   const enable = await screen.findByRole("button", { name: "Enable online payments" });
   expect(screen.getByRole("link", { name: "Manage bank account" })).toHaveAttribute("href", "#bank");
   expect(enable).toBeDisabled();
-  expect(screen.getByText(/₦400,000 per order/)).toBeVisible();
+  const terms = screen.getByText("Review limits, fees & payout terms").closest("details");
+  expect(terms).not.toHaveAttribute("open");
+  expect(terms).toHaveTextContent("₦400,000 per order");
+  expect(screen.getByText(/Online invoice fee: 1% when paid/)).toBeVisible();
   const accept = screen.getByRole("checkbox", { name: /I accept the online collection limits/ });
   fireEvent.click(accept);
   expect(enable).toBeEnabled();

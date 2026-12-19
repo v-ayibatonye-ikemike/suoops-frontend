@@ -1,5 +1,6 @@
 import type { Invoice } from "./use-invoices";
 import { InvoiceWhatsAppDelivery } from "./invoice-whatsapp-delivery";
+import { CopyInvoicePdfLink } from "./copy-invoice-pdf-link";
 
 interface InvoiceFormMessagesProps {
   invoiceType: "revenue" | "expense";
@@ -18,6 +19,11 @@ export function InvoiceFormMessages({
   lastInvoice,
   upgradeUrl,
 }: InvoiceFormMessagesProps) {
+  const noContact = invoiceType === "revenue" && lastInvoice?.delivery_status?.whatsapp === "not_requested" &&
+    lastInvoice.delivery_status.email === "not_requested";
+  const sharePdf = noContact &&
+    (lastInvoice.status === "pending" || lastInvoice.status === "awaiting_confirmation") && lastPdfUrl;
+
   return (
     <>
       {invoiceType === "expense" && (
@@ -59,7 +65,11 @@ export function InvoiceFormMessages({
       {lastInvoice?.invoice_id && (
         <div role="status" className="space-y-2 rounded-lg border border-brand-border bg-brand-background p-3 text-sm text-brand-text">
           <p className="font-semibold">Invoice saved: {lastInvoice.invoice_id}</p>
-          {(["whatsapp", "email"] as const).map((channel) => {
+          {noContact && <p>{sharePdf
+            ? "No phone or email was added. Copy the PDF link to send it yourself."
+            : "No phone or email was added. Open the saved invoice to share its PDF when ready."}</p>}
+          {sharePdf && <CopyInvoicePdfLink key={lastInvoice.invoice_id} invoiceId={lastInvoice.invoice_id} />}
+          {!noContact && (["whatsapp", "email"] as const).map((channel) => {
             const delivery = lastInvoice.delivery_status?.[channel];
             const name = channel === "whatsapp" ? "WhatsApp" : "Email";
             if (channel === "whatsapp" && delivery === "queued") {
@@ -75,7 +85,7 @@ export function InvoiceFormMessages({
               </p>
             );
           })}
-          <a href={`/dashboard/invoices/${encodeURIComponent(lastInvoice.invoice_id)}`} className="inline-block font-semibold underline">Open saved invoice and share payment link</a>
+          <a href={`/dashboard/invoices/${encodeURIComponent(lastInvoice.invoice_id)}`} className="inline-block font-semibold underline">Open saved invoice</a>
           {lastInvoice.online_fee_kobo == null && lastInvoice.currency !== "USDT" && (
             <p>Once a direct transfer clears in your bank, mark the invoice as paid to record the sale and share the receipt.</p>
           )}

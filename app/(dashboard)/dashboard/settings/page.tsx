@@ -50,7 +50,7 @@ export default function SettingsPage() {
         return <MerchantVerificationSection />;
       case "online-payments":
         return <>
-          <FeaturePreview feature="Online payments, international cards and crypto" />
+          <FeaturePreview feature="Online payments" />
           <PaymentsStorefrontSection mode="payments" />
         </>;
       case "team":

@@ -79,6 +79,7 @@ export interface components {
       customer_name?: string | null;
     };
     InvoiceOutDetailed: {
+      pdf_share_available?: boolean;
       online_fee_kobo?: number | null;
       invoice_id: string;
       display_number?: string | null;
