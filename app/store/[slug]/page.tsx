@@ -87,25 +87,26 @@ export async function generateMetadata({ params }: RouteProps): Promise<Metadata
     if (!store) return { title: "Store Not Found — Suoops" };
     const name = store.business_name || "Store";
     if (store.offline) return { title: `${name} — currently offline · Suoops` };
-    const base =
-      store.description || `Browse ${name}'s products and order online.`;
+    const base = store.description || `Browse ${name}'s products and services.`;
+    const title = store.online_payments_enabled ? `${name} — Shop safely on Suoops` : name;
     const description = store.online_payments_enabled
       ? `${base} Eligible orders include SuoOps payment protection through delivery.`
-      : `${base} Choose your items and request an invoice from the seller.`;
+      : store.products.length ? `${base} Choose your items and request an invoice.` : store.description || name;
     return {
-      title: `${name} — Shop safely on Suoops`,
+      title: { absolute: title },
+      ...(store.logo_url && { icons: { icon: store.logo_url, apple: store.logo_url } }),
       description,
       manifest: `/store/${slug}/manifest.webmanifest`,
       openGraph: {
-        title: `${name} — Shop safely on Suoops`,
+        title,
         description,
-        siteName: "Suoops",
+        siteName: store.online_payments_enabled ? "Suoops" : name,
         type: "website",
         url: `https://suoops.com/store/${slug}`,
       },
       twitter: {
         card: "summary_large_image",
-        title: `${name} — Shop safely on Suoops`,
+        title,
         description,
       },
     };
@@ -159,10 +160,14 @@ export default async function StorePage({ params }: RouteProps) {
 
   const name = store.business_name || "Store";
   const initial = name[0]?.toUpperCase() ?? "S";
+  const online = store.online_payments_enabled;
+  const cover = store.storefront_cover_url;
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-50 to-slate-100">
-      <header className="relative flex min-h-[220px] flex-col justify-end overflow-hidden bg-brand-evergreen px-4 pb-5 pt-14 sm:min-h-[280px]">
+    <div className={online ? "min-h-screen bg-gradient-to-b from-slate-50 to-slate-100" : "min-h-screen bg-white [--color-brand-evergreen:#171717] [--color-brand-jade:#334155]"}>
+      <header className={`relative flex flex-col justify-end overflow-hidden px-4 pb-5 ${
+        online || cover ? "min-h-[220px] bg-brand-evergreen pt-14 text-white sm:min-h-[280px]" : "border-b border-slate-100 pt-7 text-slate-950"
+      }`}>
         {store.storefront_cover_url && (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -186,12 +191,12 @@ export default async function StorePage({ params }: RouteProps) {
             </div>
           )}
           <div className="min-w-0 break-words">
-            <h1 className="text-2xl font-bold text-white sm:text-3xl">{name}</h1>
-            <MerchantBadge tier={store.merchant_tier} legacyBusiness={store.merchant_verified} />
+            <h1 className="text-2xl font-bold sm:text-3xl">{name}</h1>
+            {online && <MerchantBadge tier={store.merchant_tier} legacyBusiness={store.merchant_verified} />}
             {store.description && (
-              <p className="mt-0.5 text-sm text-emerald-100">{store.description}</p>
+              <p className="mt-1 text-sm opacity-90">{store.description}</p>
             )}
-            <div className="mt-1 flex flex-wrap items-center gap-2">
+            {online && <div className="mt-1 flex flex-wrap items-center gap-2">
               {store.hours && (
                 <span
                   className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
@@ -213,11 +218,11 @@ export default async function StorePage({ params }: RouteProps) {
                   ★ {store.reviews.average} ({store.reviews.count})
                 </span>
               )}
-            </div>
-            <p className="mt-2 text-xs text-emerald-100">Powered by SuoOps</p>
+            </div>}
+            {online && <p className="mt-2 text-xs text-emerald-100">Powered by SuoOps</p>}
           </div>
         </div>
-        <div className="relative mx-auto mt-3 flex w-full max-w-5xl flex-wrap items-center justify-between gap-x-4 text-white">
+        {online && <div className="relative mx-auto mt-3 flex w-full max-w-5xl flex-wrap items-center justify-between gap-x-4 text-white">
           <ShareStore title={name} url={`https://suoops.com/store/${encodeURIComponent(store.slug)}`} />
         {store.location.address && store.location.maps_url && (
             <a
@@ -234,7 +239,7 @@ export default async function StorePage({ params }: RouteProps) {
             </a>
         )}
           {store.location.address && !store.location.maps_url && <span className="break-words text-sm">{store.location.address}</span>}
-        </div>
+        </div>}
       </header>
 
       <main className="mx-auto max-w-5xl px-4 py-6">
@@ -250,7 +255,13 @@ export default async function StorePage({ params }: RouteProps) {
             {store.announcement}
           </div>
         )}
-        {store.products.length === 0 ? (
+        {!online && !store.products.length ? (
+          <div className="mx-auto max-w-md px-4 py-10 text-center">
+            <h2 className="text-lg font-semibold">No items available yet</h2>
+            <p className="mt-2 text-sm text-slate-600">Check back soon for products and services from {name}.</p>
+            {store.whatsapp_url && <a href={store.whatsapp_url} className="mt-5 inline-flex min-h-11 items-center rounded-full bg-slate-900 px-5 text-sm font-semibold text-white">Contact {name} on WhatsApp</a>}
+          </div>
+        ) : store.products.length === 0 ? (
           <div className="rounded-2xl bg-white px-6 py-12 text-center shadow-sm">
             <h2 className="mb-2 text-lg font-semibold">No products listed yet</h2>
             <p className="text-sm text-slate-500">
@@ -270,16 +281,15 @@ export default async function StorePage({ params }: RouteProps) {
             cryptoAssets={store.crypto_assets}
           />
         )}
-        {store.online_payments_enabled ? <>
+        {online ? <>
           <ConfirmReceipt slug={store.slug} />
           <div className="mt-2"><BuyerMessages slug={store.slug} /></div>
-        </> : <details className="mt-4">
-          <summary className="cursor-pointer text-sm font-semibold">Help with a previous online order</summary>
-          <ConfirmReceipt slug={store.slug} />
-          <BuyerMessages slug={store.slug} />
+          <ReportMerchant slug={store.slug} />
+          <StoreReviews slug={store.slug} summary={store.reviews} />
+        </> : <details className="mt-6 text-center text-xs text-slate-500">
+          <summary className="cursor-pointer py-3">Store support</summary>
+          <ReportMerchant slug={store.slug} />
         </details>}
-        <ReportMerchant slug={store.slug} />
-        <StoreReviews slug={store.slug} summary={store.reviews} />
       </main>
     </div>
   );

@@ -54,13 +54,20 @@ it("falls back to clipboard without native sharing", async () => {
   expect(copyText).toHaveBeenCalledWith(url);
 });
 it("separates store status from reporting in Insights", async () => {
-  api.store.mockResolvedValueOnce({ enabled: true, link: url, listable_product_count: 0 });
+  api.store.mockResolvedValueOnce({ enabled: true, link_active: true, live_in_search: false, link: url, listable_product_count: 0 });
   api.bank.mockResolvedValueOnce({ online_payments_enabled: false });
   mount(<PaymentsStorefrontSection />);
   expect(await screen.findByRole("link", { name: /store performance in Insights/ })).toHaveAttribute("href", "/dashboard/analytics");
   expect(api.insights).not.toHaveBeenCalled();
-  expect(screen.getByText(/No listed products.*Online checkout off/)).toBeVisible();
-  expect(screen.getByText("Live")).toBeVisible();
+  expect(screen.getByText("No listed items")).toBeVisible();
+  expect(screen.getByRole("link", { name: "Manage inventory" })).toHaveAttribute("href", "/dashboard/inventory");
+  expect(screen.queryByRole("button", { name: /Share store|QR code/ })).toBeNull();
+});
+it.each([true, false])("uses marketplace eligibility, not an active link, for search status (%s)", async live => {
+  api.store.mockResolvedValueOnce({ enabled: true, link_active: true, live_in_search: live, link: url, listable_product_count: 1 });
+  mount(<PaymentsStorefrontSection />);
+  expect(await screen.findByText(live ? "Live in search" : "Link only")).toBeVisible();
+  expect(screen.getByRole("button", { name: "Share store" })).toBeVisible();
 });
 it("removes setup for a completed business but leaves management links", async () => {
   mount();
