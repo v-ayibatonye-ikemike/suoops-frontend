@@ -17,11 +17,9 @@ function Readiness() {
   const profile = useRegistration();
   const reg = profile.data;
   return (
-    <section className={panel}>
-      <div className="p-4">
-        <h2 className="text-base font-semibold">Tax readiness</h2>
-        <p className="mt-1 text-brand-textMuted">These records help you prepare. They do not confirm tax compliance, filing or payment.</p>
-      </div>
+    <details className={panel}>
+      <summary className={`${heading} cursor-pointer`}>Registration and VAT status</summary>
+      <p className="p-4 text-brand-textMuted">Saved details do not confirm tax compliance, filing or payment.</p>
       {profile.isPending ? <p role="status" className="p-4">Loading tax profile…</p> :
         profile.isError || !reg ? <Retry message="Could not load your tax profile." label="Retry tax profile"
           retry={profile.refetch} busy={profile.isFetching} /> : <>
@@ -29,10 +27,7 @@ function Readiness() {
           <div className="p-4">Tax ID · <strong>{reg.tin_verified ? "Previously verified" : reg.tin ? "Saved" : "Not added"}</strong></div>
           <div className="p-4">VAT · <strong>{reg.vat_registered ? "Registered" : "Not registered"}</strong></div>
         </>}
-      <Link className="flex items-center justify-between p-4 font-semibold text-brand-teal" href="/dashboard/tax/profile">
-        Tax profile <ChevronRight aria-hidden size={20} />
-      </Link>
-    </section>
+    </details>
   );
 }
 
@@ -47,7 +42,7 @@ function Actions({ report }: { report?: Report }) {
   });
   return (
     <section className={panel}>
-      <h2 className={heading}>Actions</h2>
+      <h2 className={heading}>Report PDF</h2>
       <div className="p-4">
         <button className={primary} disabled={!report?.id || download.isPending || activeStep === "review-tax-report"} onClick={async () => {
           if (report?.id && window.confirm("I confirm these records are accurate and supported where required. SuoOps organizes your records but does not certify expenses or provide tax advice.")) {
@@ -99,9 +94,9 @@ export default function TaxPage() {
   const income = report && incomeFor(report, identity.isSuccess && !identity.isFetching ? identity.data : undefined, formatWhole);
   return (
     <div className="mx-auto max-w-5xl space-y-4 px-4 py-6 text-sm text-brand-text [overflow-wrap:anywhere] sm:px-6">
-      <header>
+      <header className="flex flex-wrap items-center justify-between gap-x-4">
         <h1 className="text-2xl font-bold sm:text-3xl">Tax</h1>
-        <p className="mt-1 text-slate-600">Your tax profile determines which estimates you see. <a className="inline-flex min-h-11 items-center font-semibold text-emerald-800 underline" href="/dashboard/tax/profile">Check your tax profile</a></p>
+        <Link className={action} href="/dashboard/tax/profile">Edit tax profile</Link>
       </header>
       <section id="tax-report" className="rounded-2xl bg-brand-evergreen p-5 text-white sm:p-7" aria-live="polite">
         <h2 className="font-semibold text-brand-citrus">{identity.isFetching ? "Income tax" : income?.label ?? "Income tax"}</h2>
@@ -113,18 +108,18 @@ export default function TaxPage() {
               {value}
             </p>)}
             {income.notice && <p className="mt-3">{income.notice}</p>}
+            {report.regime === "PIT" && income.exportable && report.period_type !== "year" && (
+              <button type="button" className="min-h-11 font-semibold underline underline-offset-4"
+                onClick={() => setPeriod(previous => ({ ...previous, type: "year" }))}>View annual estimate</button>
+            )}
             {!income.exportable && <button className="min-h-11 underline" onClick={() => { identity.refetch(); query.refetch(); }}>Regenerate report</button>}
             <p className="mt-2 font-medium">{report.period_label} · {period.basis === "paid" ? "Paid invoices" : "All invoices"}</p>
-            <p className="mt-3 text-brand-mint">Based on recorded income and expenses. Outside sales entered for business size are not added to profit. This is an estimate, not a tax bill or a filed return.</p>
+            <p className="mt-3 text-brand-mint">An estimate from your SuoOps records, not a tax bill or a filed return.</p>
           </>}
       </section>
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Periods value={period} onChange={setPeriod} />
         <Actions key={JSON.stringify([params, query.dataUpdatedAt, income?.exportable])} report={income?.exportable ? report : undefined} />
-        <div className="space-y-4 lg:col-start-2 lg:row-start-2">
-          <IdentityPanel query={identity} year={period.year} />
-          <Readiness />
-        </div>
         {report && income && <div className="min-w-0 space-y-4 lg:col-start-1 lg:row-start-2">
           <Breakdown report={report} money={formatWhole} income={income} />
           <Expenses report={report} money={formatWhole} />
@@ -132,6 +127,10 @@ export default function TaxPage() {
             <button type="button" className={primary} onClick={() => complete("review-tax-report")}>I reviewed this period</button>
           )}
         </div>}
+        <div className="space-y-4 lg:col-start-2 lg:row-start-2">
+          <IdentityPanel query={identity} year={period.year} />
+          <Readiness />
+        </div>
       </div>
     </div>
   );

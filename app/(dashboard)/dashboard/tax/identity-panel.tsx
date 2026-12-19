@@ -14,7 +14,7 @@ export function IdentityPanel({ query, year }: { query: ReturnType<typeof useIde
       <h2 className={heading}>Income tax profile · {year}</h2>
       {query.isPending ? <p role="status" className="p-4">Loading annual figures…</p> :
         query.isError || query.data.year !== year ?
-          <Retry message={`Could not load the ${year} identity.`} label="Retry identity" busy={query.isFetching} retry={query.refetch} /> :
+          <Retry message={`Could not load the ${year} income tax profile.`} label="Retry income tax profile" busy={query.isFetching} retry={query.refetch} /> :
           <Identity key={year} data={query.data} />}
     </section>
   );
@@ -24,31 +24,42 @@ function Identity({ data }: { data: TaxIdentity }) {
   const [editing, setEditing] = useState(false);
   const save = useSaveIdentity(data.year);
   const verified = data.source === "verified";
-  const rows = {
+  const summary = {
     "Legal entity": `${entities[data.entity]} · ${data.source}`,
-    "Income tax": data.regime === "review" ? "Needs review" : data.regime,
+    "Income tax": data.regime === "review" ? "Needs review"
+      : data.regime === "PIT" ? "Personal income tax"
+      : data.cit_mode === "standard" ? "Company income tax" : "Company income tax · needs review",
+    "Annual turnover": ngn(data.turnover),
+  };
+  const details = {
     "Internal business size": data.size,
     "Recorded annual sales": ngn(data.recorded_turnover),
     "Sales outside SuoOps": ngn(data.external_turnover),
-    "Annual turnover": ngn(data.turnover),
     "Declared total for comparison": ngn(data.declared_turnover),
     "Fixed assets": ngn(data.fixed_assets),
     "Professional services": data.professional_services == null ? "Not provided" : data.professional_services ? "Yes" : "No",
   };
   return <>
     <dl className="space-y-2 p-4">
-      {Object.entries(rows).map(([name, value]) => <div key={name} className="flex flex-wrap justify-between gap-x-3">
+      {Object.entries(summary).map(([name, value]) => <div key={name} className="flex flex-wrap justify-between gap-x-3">
         <dt className="text-brand-textMuted">{name}</dt><dd className="font-semibold tabular-nums">{value}</dd>
       </div>)}
     </dl>
     <div className="space-y-2 p-4">
-      <p>Internal size does not determine your legal tax treatment.</p>
-      {data.regime === "CIT" && data.cit_mode !== "standard" &&
-        <p>Company tax needs review. No exemption is confirmed.</p>}
+      {data.regime === "CIT" && data.cit_mode !== "standard" && <p>No company tax exemption is confirmed.</p>}
       {data.alerts.map((message, i) => <p className="rounded-xl bg-amber-50 p-3 text-amber-950" key={i}>{message}</p>)}
       {save.isSuccess && <p role="status">Income tax profile saved.</p>}
       {!editing && <button className={action} onClick={() => { save.reset(); setEditing(true); }}>Edit income tax profile</button>}
     </div>
+    <details>
+      <summary className={`${heading} cursor-pointer`}>Annual figures and business size</summary>
+      <dl className="space-y-2 px-4 pb-3">
+        {Object.entries(details).map(([name, value]) => <div key={name} className="flex flex-wrap justify-between gap-x-3">
+          <dt className="text-brand-textMuted">{name}</dt><dd className="font-semibold tabular-nums">{value}</dd>
+        </div>)}
+      </dl>
+      <p className="px-4 pb-4 text-brand-textMuted">Internal size does not determine your legal tax treatment.</p>
+    </details>
     {editing && <form onSubmit={event => {
       event.preventDefault();
       const form = new FormData(event.currentTarget);

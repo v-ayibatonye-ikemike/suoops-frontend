@@ -19,7 +19,7 @@ export default function TaxProfileSettings() {
       <Link className={action} href="/dashboard/tax"><ArrowLeft size={18} aria-hidden />Back to Tax</Link>
       <header className="rounded-2xl bg-brand-evergreen p-6 text-white">
         <h1 className="text-2xl font-bold">Tax profile</h1>
-        <p className="mt-2 text-brand-mint">Review annual income tax details, registration and VAT rules.</p>
+        <p className="mt-2 text-brand-mint">Manage the details used in reports and VAT on invoices.</p>
       </header>
       <label className="block">Income tax year
         <select className={field} value={year} onChange={event => setYear(Number(event.target.value))}>
@@ -109,8 +109,9 @@ function ProfileForm({ registration }: { registration: Registration }) {
                 <option value="exempt">VAT exempt</option>
               </select>
             </label>
-            <p className="mt-2 text-brand-textMuted">{registered ? "7.5% VAT applies to taxable sales." :
-              "VAT is off. Exempt and unregistered businesses are both saved as not VAT registered."}</p>
+            <p className="mt-2 text-brand-textMuted">{registered ? "7.5% VAT applies to taxable sales."
+              : values.vat_status === "exempt" ? "VAT is off. This is saved as not registered."
+              : "VAT is off on your invoices."}</p>
           </div>
           {registered && <>
             <label className="block p-4">VAT registration number

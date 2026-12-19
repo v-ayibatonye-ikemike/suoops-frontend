@@ -72,6 +72,7 @@ interface BusinessListResponse {
 }
 
 interface InvoiceRow {
+  verification_reason?: string | null;
   id: number;
   invoice_id: string;
   amount: number;
@@ -86,7 +87,50 @@ interface InvoiceRow {
 }
 
 type SortKey = "health_score" | "total_revenue" | "invoices_total" | "created_at" | "last_login" | "name" | "collection_rate";
-type RiskFilter = "" | "at_risk" | "healthy" | "inactive" | "churned";
+type RiskFilter = "" | "at_risk" | "healthy" | "inactive" | "churned" | "expense_review";
+
+function ExpenseReview({ id, token }: { id: number; token: string }) {
+  const [offset, setOffset] = useState(0);
+  const [result, setResult] = useState<{ invoices: InvoiceRow[]; total: number }>();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    const api = process.env.NEXT_PUBLIC_API_URL || "https://api.suoops.com";
+    fetch(`${api}/admin/businesses/${id}/invoices?invoice_type=expense_review&limit=10&offset=${offset}`, {
+      headers: { Authorization: `Bearer ${token}` }, signal: controller.signal,
+    }).then(response => {
+      if (!response.ok) throw new Error("Could not load expenses");
+      return response.json();
+    }).then(data => {
+      if (!controller.signal.aborted) setResult(data);
+    }).catch(() => {
+      if (!controller.signal.aborted) setFailed(true);
+    });
+    return () => controller.abort();
+  }, [id, token, offset]);
+  function changePage(next: number) {
+    setResult(undefined);
+    setOffset(next);
+  }
+  return (
+    <section className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs">
+      <h3 className="font-semibold">Expenses needing review</h3>
+      {failed ? <p role="alert">Could not load expenses. Reopen the business to retry.</p> :
+        !result ? <p>Loading expenses…</p> : <>
+          {!result.total && <p>No outstanding reviews.</p>}
+          {result.invoices.map(row => (
+            <div key={row.id} className="mt-2 border-t border-amber-200 pt-2">
+              <strong>₦{row.amount.toLocaleString("en-NG")} · {row.customer_name || "No supplier"}</strong>
+              {" · "}{(row.due_date || row.created_at).slice(0, 10)} · {row.invoice_id}
+              <p>{row.status === "expense_draft" ? "Draft · Excluded from totals" : "Included in totals"} — {row.verification_reason}</p>
+            </div>
+          ))}
+          {offset > 0 && <button className="mr-4 underline" onClick={() => changePage(offset - 10)}>Newer expenses</button>}
+          {offset + 10 < result.total && <button className="underline" onClick={() => changePage(offset + 10)}>Older expenses</button>}
+        </>}
+    </section>
+  );
+}
 
 // ─── Helpers ─────────────────────────────────────────────────────
 
@@ -166,6 +210,7 @@ function paymentMethodBadge(method: string) {
 
 function riskFlagBadge(flag: string) {
   const map: Record<string, { label: string; color: string; icon: React.ElementType }> = {
+    expense_review: { label: "Expense review", color: "bg-amber-100 text-amber-900", icon: AlertTriangle },
     never_invoiced: { label: "Never Invoiced", color: "bg-slate-100 text-slate-600", icon: FileText },
     inactive_30d: { label: "Inactive 30d", color: "bg-amber-100 text-amber-700", icon: Clock },
     inactive_60d: { label: "Inactive 60d", color: "bg-red-100 text-red-700", icon: UserX },
@@ -410,6 +455,7 @@ export default function BusinessesPage() {
           <option value="">All Status</option>
           <option value="healthy">Healthy</option>
           <option value="at_risk">At Risk</option>
+          <option value="expense_review">Expenses needing review</option>
           <option value="inactive">Inactive</option>
           <option value="churned">Churned</option>
         </select>
@@ -639,6 +685,7 @@ export default function BusinessesPage() {
                               </div>
                             </div>
 
+                            {token && biz.risk_flags.includes("expense_review") && <ExpenseReview id={biz.id} token={token} />}
                             {/* Invoices drill-down (lazy-loaded on expand) */}
                             <div className="mt-4 border-t border-slate-200 pt-3">
                               <p className="mb-2 text-sm font-medium text-slate-700">Recent invoices</p>
