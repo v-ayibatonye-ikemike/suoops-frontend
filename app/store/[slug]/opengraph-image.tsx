@@ -2,11 +2,12 @@ import { ImageResponse } from "next/og";
 
 import { getConfig } from "@/lib/config";
 
-export const alt = "Shop safely on SuoOps — buyer protection included";
+export const alt = "Shop on SuoOps";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 type StoreOg = {
+  online_payments_enabled: boolean;
   business_name: string | null;
   logo_url: string | null;
   location: { city: string | null; state: string | null } | null;
@@ -118,10 +119,10 @@ export default async function StoreOgImage({
               color: "#BFF74A",
             }}
           >
-            🛡️ Buy safely — protected by SuoOps
+            {store?.online_payments_enabled ? "🛡️ Buy safely — protected by SuoOps" : "Browse the store"}
           </div>
           <div style={{ fontSize: "28px", color: "#E8F5EC", maxWidth: "980px" }}>
-            Payment protection through delivery on eligible orders.
+            {store?.online_payments_enabled ? "Payment protection through delivery on eligible orders." : "Choose your items and request an invoice."}
           </div>
         </div>
 

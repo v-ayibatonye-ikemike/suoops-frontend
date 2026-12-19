@@ -78,7 +78,7 @@ export function PaymentsStorefrontSection({ mode = "storefront" }: { mode?: "pay
 
   function refreshPayments() {
     setAccepted(false);
-    for (const key of ["bankDetails", "invoice-quota", "storefrontStatus", "merchantVerification"]) {
+    for (const key of ["bankDetails", "invoice-quota", "storefrontStatus", "merchantVerification", "onlinePaymentsStatus"]) {
       void queryClient.invalidateQueries({ queryKey: [key] });
     }
   }
@@ -342,6 +342,7 @@ export function PaymentsStorefrontSection({ mode = "storefront" }: { mode?: "pay
         ) : (
           <div className="space-y-3 leading-relaxed">
             <p>Accept online payments on invoices and at storefront checkout.</p>
+            <p>Optional for your storefront. With checkout off, buyers can request manual invoices. Review pending requests before enabling checkout; you can only dismiss them while it’s on.</p>
             <p><strong>Online invoice fee: 1% when paid at the starting rate.</strong> Drops with monthly paid volume to ₦50 flat.</p>
             <InvoiceCapacity amount={0} />
             <details className="rounded-lg border border-brand-border px-3">
@@ -392,7 +393,7 @@ export function PaymentsStorefrontSection({ mode = "storefront" }: { mode?: "pay
         </div>
         <details>
           <summary className="cursor-pointer font-semibold">Storefront & international fees</summary>
-          <p className="mt-3 text-brand-textMuted">Storefront buyers pay a separate 3% service fee, subject to minimums and caps. Processing fees may apply. Domestic manual invoices have no second SuoOps checkout fee.</p>
+          <p className="mt-3 text-brand-textMuted">At online storefront checkout buyers pay a separate 3% service fee, subject to minimums and caps. Processing fees may apply. Domestic manual invoices have no second SuoOps checkout fee.</p>
           <p className="mt-2 text-brand-textMuted">International cards incur processor and platform fees. We credit wallet or storefront fees already covered against those charges. Use the NGN calculator when creating an invoice to estimate what you’ll keep.</p>
           <p className="mt-2 text-brand-textMuted">Invoices are priced in naira. Payouts follow settlement and buyer protection checks.</p>
         </details>
@@ -433,7 +434,7 @@ export function PaymentsStorefrontSection({ mode = "storefront" }: { mode?: "pay
           {storeEnabled && link && <ShareStore url={link} title={bank?.business_name || "Visit my store"} />}
           {storeEnabled && link && <p className="text-sm text-brand-textMuted">
             {saved?.listable_product_count === 0 && "No listed products. "}
-            {payEnabled ? "Online checkout enabled" : "Browsing only · Online checkout off"}
+            {payEnabled ? "Online checkout enabled" : "Invoice requests · Online checkout off. Share your link or QR on social media. Buyers choose products and leave a phone number or email. Review requests in Customer orders and send manual invoices. Standard wallet fees apply when you create an invoice."}
           </p>}
         </div>}
         {panel === "delivery" && <p className="mt-3 text-sm text-brand-textMuted">Your pinned store location is used for courier quotes. Buyers see available delivery prices before paying. Manage dispatch and pickup in <a className="underline" href="/dashboard/storefront/orders">Customer orders</a>.</p>}

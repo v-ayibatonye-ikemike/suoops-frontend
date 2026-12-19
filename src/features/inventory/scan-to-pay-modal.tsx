@@ -20,7 +20,7 @@ interface ScanToPayModalProps {
 
 /**
  * Scan-to-pay QR for a product. Customers scan it to open the product on the
- * business's storefront and pay online. The barcode is auto-generated on the
+ * business's storefront. The barcode is auto-generated on the
  * server the first time this is opened.
  */
 export function ScanToPayModal({ productId, productName, onClose }: ScanToPayModalProps) {
@@ -53,7 +53,7 @@ export function ScanToPayModal({ productId, productName, onClose }: ScanToPayMod
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-gray-800 shadow-xl">
         <div className="flex items-center justify-between border-b border-gray-200 dark:border-gray-700 px-5 py-4">
-          <h2 className="text-base font-bold text-gray-900 dark:text-white">Scan to pay</h2>
+          <h2 className="text-base font-bold text-gray-900 dark:text-white">Product QR code</h2>
           <button
             onClick={onClose}
             className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
@@ -72,12 +72,12 @@ export function ScanToPayModal({ productId, productName, onClose }: ScanToPayMod
           ) : data ? (
             <>
               <p className="mb-3 text-sm text-gray-500">
-                Customers scan this to buy{" "}
+                Customers scan to select{" "}
                 <span className="font-semibold text-gray-900 dark:text-white">{productName}</span>{" "}
-                and pay online.
+                and request an invoice or pay online if enabled.
               </p>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={data.qr_png} alt="Scan to pay QR code" className="mx-auto h-52 w-52" />
+              <img src={data.qr_png} alt="Product QR code" className="mx-auto h-52 w-52" />
               <div className="mt-4 flex items-center justify-center gap-2">
                 <button
                   type="button"

@@ -40,7 +40,7 @@ const workflows = {
   ],
   storefront: [
     { id: "publish-shop", href: "/dashboard/storefront", title: "Publish your storefront", detail: "Complete the shop details, add a priced item with a description and photo, then publish. If it's already live, you can use the current shop." },
-    { id: "copy-shop", href: "/dashboard/storefront", title: "Copy your storefront link", detail: "Copy the live shop link so you can share it with customers." },
+    { id: "copy-shop", href: "/dashboard/storefront", title: "Copy your storefront link", detail: "Share your link or QR on social media. With online payments off, review invoice requests in Customer orders." },
   ],
   team: [
     { id: "invite-team", href: "/dashboard/settings#team", title: "Invite your team", detail: "Create a team if needed and send an invitation to a colleague who helps run the business." },
