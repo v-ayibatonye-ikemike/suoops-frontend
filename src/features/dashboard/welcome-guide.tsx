@@ -147,7 +147,7 @@ export function WelcomeGuide() {
     {
       id: "online_payments",
       label: "Get paid online",
-      description: "Online invoices: 1% when paid (minimum ₦50), capped at ₦1,000 below ₦1m and ₦2,000 from ₦1m. Shop orders: 3% (minimum ₦50).",
+      description: "Online invoice fees start at 1% when paid and drop with monthly paid volume. Shop orders: 3%. Both have a ₦50 minimum.",
       done: hasOnlinePayments,
       href: "/dashboard/settings#online-payments",
       workflow: "payments",
@@ -282,7 +282,7 @@ export function WelcomeGuide() {
             </h2>
           </div>
           <p className="text-sm text-brand-textMuted">
-            No subscription or feature tiers — pay {MANUAL_FEE_PERCENT}% when you invoice.
+            No subscription or feature tiers — fees drop as more invoices are paid each month.
           </p>
         </div>
 
@@ -309,7 +309,7 @@ export function WelcomeGuide() {
               <span className="text-2xl">🧾</span>
               <div>
                 <h3 className="text-base font-bold text-brand-text">Manual invoices</h3>
-                <p className="text-xs text-brand-jade font-semibold">{MANUAL_FEE_PERCENT}% from your wallet</p>
+                <p className="text-xs text-brand-jade font-semibold">Starts at {MANUAL_FEE_PERCENT}% from your wallet</p>
               </div>
             </div>
             <ul className="space-y-2 text-xs text-slate-600 mb-4">

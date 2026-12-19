@@ -10,7 +10,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => router }));
 const { logout, bank, store } = vi.hoisted(() => ({ logout: vi.fn(), bank: vi.fn(), store: vi.fn() }));
 vi.mock("@/features/auth/use-auth-session", () => ({ useLogout: () => logout }));
 vi.mock("@/api/client", () => ({ apiClient: { get: async () => ({ data: {
-  name: "Ada", phone_verified: true, email: "ada@example.org", wallet_balance_kobo: 150000,
+  name: "Ada", phone_verified: true, email: "ada@example.org", wallet_balance_kobo: 150000, paid_this_month: 45,
 } }) } }));
 vi.mock("@/api/bank-details", () => ({ getBankDetails: bank }));
 vi.mock("@/api/payments-storefront", async importOriginal => ({
@@ -90,6 +90,9 @@ it.each(["subscription", "billing", "wallet"])("redirects #%s to the sole wallet
 it("keeps history alongside the top-up form", async () => {
   render(<QueryClientProvider client={new QueryClient()}><WalletPage /></QueryClientProvider>);
   expect(await screen.findByText("Wallet balance")).toBeVisible();
+  expect(await screen.findByText("45 paid this month (Lagos time).")).toBeVisible();
+  expect(screen.getByText(/Online invoices: 0.45%/)).toBeVisible();
+  expect(screen.getByText(/would take ₦50/)).toBeVisible();
   expect(screen.getByRole("link", { name: "View payment history" })).toHaveAttribute("href", "/dashboard/subscription/history");
 });
 

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { InvoiceCapacity } from "./collection-capacity";
+import { InvoiceFeeSchedule } from "@/components/invoice-fee-schedule";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { Check, Copy, CreditCard, Download, ExternalLink, QrCode, Store } from "lucide-react";
@@ -341,10 +342,11 @@ export function PaymentsStorefrontSection({ mode = "storefront" }: { mode?: "pay
         ) : (
           <div className="space-y-3 leading-relaxed">
             <p>Accept online payments on invoices and at storefront checkout.</p>
-            <p><strong>Online invoice fee: 1% when paid.</strong> ₦50 minimum; ₦1,000 cap below ₦1 million, ₦2,000 from ₦1 million.</p>
+            <p><strong>Online invoice fee: 1% when paid at the starting rate.</strong> Drops with monthly paid volume to ₦50 flat.</p>
             <InvoiceCapacity amount={0} />
             <details className="rounded-lg border border-brand-border px-3">
               <summary className="min-h-11 cursor-pointer py-3 font-semibold">Review limits, fees & payout terms</summary>
+              <InvoiceFeeSchedule />
               <dl className="space-y-3 pb-3 text-brand-textMuted">
                 <div>
                   <dt className="font-semibold text-brand-text">Collection limits</dt>

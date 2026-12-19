@@ -259,7 +259,8 @@ export function QuickSaleForm() {
 
       {isValidMoney(saleAmount) && saleAmount >= MIN_SALE_NAIRA && (
         <p className="text-xs text-brand-textMuted">
-          Wallet fee: ₦{manualInvoiceFee(saleAmount).toLocaleString("en-NG", { minimumFractionDigits: 2 })}, charged once when this sale is saved.
+          Wallet fee: ₦{manualInvoiceFee(saleAmount, quota?.paid_this_month).toLocaleString("en-NG", { minimumFractionDigits: 2 })}, charged once when this sale is saved.
+          {quota?.paid_this_month != null && ` Based on ${quota.paid_this_month} already paid this month (Lagos time).`}
         </p>
       )}
       {quota && !quota.can_create && !operationRef.current && (

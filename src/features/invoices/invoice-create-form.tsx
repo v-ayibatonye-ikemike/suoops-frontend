@@ -11,7 +11,7 @@ import {
 } from "./use-create-invoice";
 import { useInvoiceQuota } from "./use-invoice-quota";
 import { parseFeatureGateError } from "@/lib/feature-gate";
-import { manualInvoiceFee, MIN_SALE_NAIRA, MIN_PLATFORM_FEE, ONLINE_CAP_DESCRIPTION, onlineInvoiceFeeKobo } from "@/constants/pricing";
+import { manualInvoiceFee, MIN_SALE_NAIRA, invoiceRateLabels, onlineInvoiceFeeKobo } from "@/constants/pricing";
 import { InvoiceDescriptionHelper } from "./invoice-description-helper";
 import type { InterpretedInvoice } from "./invoice-interpretation";
 
@@ -133,8 +133,9 @@ export function InvoiceCreateForm({
     return sum + price * item.quantity;
   }, 0);
   const online = quota?.online_invoice_billing === true;
+  const paid = quota?.paid_this_month;
   const fee = Number.isSafeInteger(previewKobo) && previewKobo >= MIN_SALE_NAIRA * 100
-    ? (online ? onlineInvoiceFeeKobo(previewKobo) / 100 : manualInvoiceFee(previewKobo / 100)) : null;
+    ? (online ? onlineInvoiceFeeKobo(previewKobo, paid) / 100 : manualInvoiceFee(previewKobo / 100, paid)) : null;
   const needsTopUp = !online && (quota?.can_create === false || (fee !== null && quota?.wallet_balance_kobo != null
     && quota.wallet_balance_kobo < Math.round(fee * 100)));
 
@@ -398,13 +399,14 @@ export function InvoiceCreateForm({
           {online ? <>
             <FeaturePreview feature="Online payments" />
             <p>Wallet charge: ₦0.00</p>
-            <p>SuoOps fee on payment: {naira.format(fee)} (1%, minimum ₦{MIN_PLATFORM_FEE}, capped at {ONLINE_CAP_DESCRIPTION}).</p>
-            <p>You receive {naira.format((previewKobo - onlineInvoiceFeeKobo(previewKobo)) / 100)} before any separate processing fees. Payment must go through checkout.</p>
+            <p>SuoOps fee on payment: {naira.format(fee)} ({invoiceRateLabels(paid).online}).</p>
+            <p>You receive {naira.format((previewKobo - Math.round(fee * 100)) / 100)} before any separate processing fees. Payment must go through checkout.</p>
             <InvoiceCapacity amount={previewKobo} />
           </> : <>
             <p>Wallet fee: ₦{fee.toLocaleString("en-NG", { minimumFractionDigits: 2 })}</p>
-            <p>Charged to your wallet when you create this invoice, even if you share it later.</p>
+            <p>Charged at creation ({invoiceRateLabels(paid).manual}), even if you share it later.</p>
           </>}
+          {paid != null && <p>Fee locks at creation. Already paid this month (Lagos time): {paid}.</p>}
         </div>}
       </section>
       <Button

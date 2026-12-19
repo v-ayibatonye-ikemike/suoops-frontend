@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/api/client";
 
 export interface InvoiceQuota {
+  paid_this_month?: number;
   online_invoice_billing?: boolean;
   wallet_balance_kobo?: number | null;
   invoice_balance: number;
