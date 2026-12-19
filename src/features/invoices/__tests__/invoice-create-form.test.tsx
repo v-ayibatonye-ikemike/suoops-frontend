@@ -23,10 +23,10 @@ vi.mock("@/api/client", () => ({ apiClient: { get: vi.fn() } }));
 vi.mock("../use-create-invoice", () => ({
   useCreateInvoice: () => ({ mutateAsync, isPending: false }),
 }));
-const wallet = vi.hoisted(() => ({ balance: undefined as number | undefined, online: false }));
+const wallet = vi.hoisted(() => ({ balance: undefined as number | undefined, online: false, paid: 0 }));
 vi.mock("../use-invoice-quota", () => ({
   useInvoiceQuota: () => ({
-    data: { can_create: !wallet.online, online_invoice_billing: wallet.online, invoice_balance: 46, current_plan: "FREE", wallet_balance_kobo: wallet.balance },
+    data: { can_create: !wallet.online, online_invoice_billing: wallet.online, paid_this_month: wallet.paid, invoice_balance: 46, current_plan: "FREE", wallet_balance_kobo: wallet.balance },
     isLoading: false,
   }),
 }));
@@ -84,6 +84,25 @@ async function prepareDescription() {
 }
 
 describe("Naira invoices", () => {
+  it("uses paid volume for wallet eligibility and online proceeds", () => {
+    wallet.paid = 15;
+    wallet.balance = 10_000;
+    try {
+      const { rerender } = render(<InvoiceCreateForm />);
+      line(0, "Service", "100000");
+      expect(screen.getByText("Wallet fee: ₦100.00")).toBeVisible();
+      expect(screen.queryByText("Top up to cover the invoice fee.")).toBeNull();
+      wallet.online = true;
+      rerender(<InvoiceCreateForm />);
+      expect(screen.getByText(/fee on payment: ₦750.00 \(0.75%/)).toBeVisible();
+      expect(screen.getByText(/You receive ₦99,250.00/)).toBeVisible();
+    } finally {
+      wallet.paid = 0;
+      wallet.online = false;
+      wallet.balance = undefined;
+    }
+  });
+
   it("discloses 1% only on success and permits an empty wallet", () => {
     wallet.online = true;
     wallet.balance = 0;

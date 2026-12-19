@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Wallet, FileText, ShoppingCart, X, MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { apiClient } from "@/api/client";
-import { MANUAL_FEE_PERCENT, MANUAL_INVOICE_MAX_FEE, MANUAL_INVOICE_MIN_FEE, walletNaira } from "@/constants/pricing";
+import { FEE_SUMMARY_SHORT, MANUAL_INVOICE_MAX_FEE, MANUAL_INVOICE_MIN_FEE, walletNaira } from "@/constants/pricing";
 
 const BOT_NUMBER = "2348106865807";
 const WHATSAPP_LINK = `https://wa.me/${BOT_NUMBER}?text=Hi`;
@@ -78,7 +78,7 @@ export function SalesFunnelBanner() {
             </h3>
             <p className="text-sm text-slate-600 mb-4">
               Send a professional invoice in seconds — via WhatsApp or right here.
-              Manual invoices cost {MANUAL_FEE_PERCENT}% at creation. Online invoices cost 1% when paid (minimum ₦50), capped at ₦1,000 below ₦1 million and ₦2,000 from ₦1 million.
+              {FEE_SUMMARY_SHORT}
             </p>
             <div className="flex flex-wrap gap-3">
               {hasPhone ? (
@@ -132,7 +132,7 @@ export function SalesFunnelBanner() {
               {isEmpty ? "Your invoice wallet is empty" : `Wallet low: ₦${wallet.toLocaleString()} left`}
             </h3>
             <p className="text-sm text-slate-600 mb-4">
-              Top up to keep creating manual invoices ({MANUAL_FEE_PERCENT}%, minimum ₦{MANUAL_INVOICE_MIN_FEE}, maximum ₦{MANUAL_INVOICE_MAX_FEE}) — or share
+              Top up to keep creating manual invoices (₦{MANUAL_INVOICE_MIN_FEE}–₦{MANUAL_INVOICE_MAX_FEE}) — or share
               your storefront so customers order and pay online, no wallet needed.
             </p>
             <div className="flex flex-wrap gap-3">

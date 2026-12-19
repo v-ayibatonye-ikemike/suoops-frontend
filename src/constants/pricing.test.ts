@@ -4,6 +4,29 @@ import { FEE_EXPLAINER, manualInvoiceFee, onlineInvoiceFeeKobo, storefrontFee } 
 
 describe("manual invoice fees", () => {
   it.each([
+    [14, 200, 1000, 2000],
+    [15, 100, 750, 1500],
+    [29, 100, 750, 1500],
+    [30, 50, 600, 1200],
+    [45, 50, 450, 900],
+    [60, 50, 300, 600],
+    [75, 50, 150, 300],
+    [89, 50, 150, 300],
+    [90, 50, 50, 50],
+  ])("prices new invoices after %i payments", (paid, manual, online, high) => {
+    expect(manualInvoiceFee(200_000, paid)).toBe(manual);
+    expect(onlineInvoiceFeeKobo(99_999_999, paid)).toBe(online * 100);
+    expect(onlineInvoiceFeeKobo(100_000_000, paid)).toBe(high * 100);
+    expect(onlineInvoiceFeeKobo(5_000_000, paid)).toBe(Math.max(5_000, online * 50));
+    expect(onlineInvoiceFeeKobo(10_000, paid)).toBe(5_000);
+  });
+
+  it("rounds discounted fees at a half kobo", () => {
+    expect(manualInvoiceFee(50_005, 15)).toBe(50.01);
+    expect(onlineInvoiceFeeKobo(1_000_200, 15)).toBe(7502);
+  });
+
+  it.each([
     [100, 50],
     [10_000, 50],
     [25_002.49, 50],

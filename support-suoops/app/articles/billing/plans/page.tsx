@@ -30,17 +30,38 @@ export default function PlansArticle() {
             Pricing & Your Invoice Wallet
           </h1>
           <p className="mt-3 text-lg text-slate-600">
-            Every feature is <strong>free</strong>. Fees as low as <strong>0.2% per manual invoice</strong> —
-            no plans, no monthly fees.
+            No subscription. As more invoices are paid each month, fees on new invoices fall to ₦50 flat.
           </p>
         </div>
+
+        <section className="mb-8 space-y-3 text-sm text-slate-700">
+          <h2 className="text-lg font-bold">How paid invoices lower your fees</h2>
+          <p>
+            We count your business’s revenue invoices already paid this calendar month (Lagos time)
+            across manual invoices, Quick Sale and online invoices. Storefront orders, refunds and
+            payments under review don’t count. Fees lock at creation, never retroactively.
+          </p>
+          <p>Minimum ₦50. Online caps are shown below ₦1 million / from ₦1 million. Storefront and gateway fees are unchanged.</p>
+          <table className="w-full text-left">
+            <thead><tr><th>Paid</th><th>Manual / Quick Sale</th><th>Online</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">0–14</th><td>0.2% (₦200 cap)</td><td>1% (₦1,000 / ₦2,000)</td></tr>
+              <tr><th scope="row">15–29</th><td>0.1% (₦100 cap)</td><td>0.75% (₦750 / ₦1,500)</td></tr>
+              <tr><th scope="row">30–44</th><td rowSpan={5}>₦50 flat</td><td>0.6% (₦600 / ₦1,200)</td></tr>
+              <tr><th scope="row">45–59</th><td>0.45% (₦450 / ₦900)</td></tr>
+              <tr><th scope="row">60–74</th><td>0.3% (₦300 / ₦600)</td></tr>
+              <tr><th scope="row">75–89</th><td>0.15% (₦150 / ₦300)</td></tr>
+              <tr><th scope="row">90+</th><td>₦50 flat</td></tr>
+            </tbody>
+          </table>
+        </section>
 
         {/* Pricing Grid */}
         <div className="mb-10 grid gap-6 lg:grid-cols-3">
           <div className="rounded-xl border-2 border-emerald-500 p-6">
             <h3 className="mb-3 font-bold text-slate-900">Online invoices</h3>
-            <p className="mb-4 text-3xl font-bold text-slate-900">1%</p>
-            <p>New naira invoices with online payments enabled cost ₦0 to create. We deduct 1% only when paid, with a ₦50 minimum. The cap is ₦1,000 below ₦1 million and ₦2,000 from ₦1 million. Bank, card and crypto use the same rate. Processor fees are separate.</p>
+            <p className="mb-4 text-2xl font-bold text-slate-900">Starts at 1%</p>
+            <p>New naira invoices with online payments enabled cost ₦0 to create. We deduct the fee only when paid. Bank, card and crypto use the same rate. Processor fees are separate.</p>
             <p className="mt-3">Cancel unpaid invoices for free before checkout starts. Cancellation is permanent. Contact support if a payment is unresolved. Quick Sale stays wallet-billed.</p>
           </div>
           {/* Manual invoices */}
@@ -50,8 +71,7 @@ export default function PlansArticle() {
               <h3 className="font-bold text-slate-900">Manual invoices</h3>
             </div>
             <div className="mb-4">
-              <span className="text-3xl font-bold text-slate-900">0.2%</span>
-              <span className="text-slate-500 ml-2">per invoice</span>
+              <span className="text-2xl font-bold text-slate-900">Starts at 0.2%</span>
             </div>
             <ul className="space-y-2 text-sm">
               <li className="flex items-center gap-2">
@@ -112,8 +132,7 @@ export default function PlansArticle() {
         <article className="prose prose-slate prose-emerald max-w-none">
           <h2>Your invoice wallet</h2>
           <p>
-            Manual invoices and Quick Sale cost 0.2%, with a ₦50 minimum and a ₦200 maximum.
-            The fee is deducted from your prepaid wallet when you create the invoice or sale. New
+            We deduct manual invoice and Quick Sale fees from your prepaid wallet at creation. New
             accounts start with a small wallet credit.
           </p>
           <ul>
@@ -134,13 +153,12 @@ export default function PlansArticle() {
 
           <h3>When am I charged?</h3>
           <p>
-            For manual invoices, the 0.2% fee is taken from your wallet the moment you create the
-            invoice. For online invoices we deduct 1% from your proceeds on payment. For storefront orders the customer pays the 3% service fee.
+            Manual invoices and Quick Sale use your wallet at creation. For online invoices we deduct the locked fee from your proceeds on payment. For storefront orders the customer pays the 3% service fee.
           </p>
 
           <h3>Are there any plans or monthly fees?</h3>
           <p>
-            No. There are no subscriptions, tiers or monthly fees. Every feature is included for
+            No. There are no subscriptions or monthly fees. Every feature is included for
             everyone. Fees depend on how you collect payment.
           </p>
 

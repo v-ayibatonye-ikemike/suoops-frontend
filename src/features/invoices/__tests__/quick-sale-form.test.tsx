@@ -4,7 +4,7 @@ import { QuickSaleForm } from "../quick-sale-form";
 
 const state = vi.hoisted(() => ({
   mutate: vi.fn(),
-  quota: { can_create: true, invoice_balance: 10 },
+  quota: { can_create: true, invoice_balance: 10 } as { can_create: boolean; invoice_balance: number; paid_this_month?: number },
   products: [{ id: 1, name: "Soap", sku: "SOAP", selling_price: 100, quantity_in_stock: 5, track_stock: true }],
   loading: false,
   productError: false,
@@ -44,6 +44,14 @@ function submit() {
   if (!form) throw new Error("Missing sale form");
   fireEvent.submit(form);
 }
+
+it("does not count the current Quick Sale toward its own fee", () => {
+  state.quota.paid_this_month = 29;
+  state.products[0].selling_price = 100_000;
+  render(<QuickSaleForm />);
+  chooseProduct();
+  expect(screen.getByText(/Wallet fee: ₦100.00/)).toBeVisible();
+});
 
 it("records linked items, exact totals and customer, then exposes the saved receipt", async () => {
   render(<QuickSaleForm />);

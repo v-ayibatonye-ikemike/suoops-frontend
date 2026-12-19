@@ -8,7 +8,9 @@ import { Button } from "@/components/ui/button";
 import { WalletBalanceCard } from "@/components/wallet-balance-card";
 import { initializeWalletTopup } from "@/api/subscription";
 import { apiClient } from "@/api/client";
-import { WALLET_TOPUP_TIERS, walletNaira, FEE_EXPLAINER, WALLET_FEE_FINEPRINT, FEE_HEADLINE, FEE_SUMMARY_SHORT } from "@/constants/pricing";
+import { WALLET_TOPUP_TIERS, walletNaira, FEE_EXPLAINER, manualInvoiceFee, FEE_HEADLINE, invoiceRateLabels } from "@/constants/pricing";
+import { InvoiceFeeSchedule } from "@/components/invoice-fee-schedule";
+import { useInvoiceQuota } from "@/features/invoices/use-invoice-quota";
 
 export default function TopUpWalletPage() {
   const router = useRouter();
@@ -25,6 +27,9 @@ export default function TopUpWalletPage() {
   });
 
   const walletBalance = walletNaira(user?.wallet_balance_kobo);
+  const { data: quota } = useInvoiceQuota();
+  const paid = quota?.paid_this_month;
+  const rates = invoiceRateLabels(paid);
 
   const handleTopUp = async () => {
     setIsLoading(true);
@@ -46,7 +51,10 @@ export default function TopUpWalletPage() {
           <h1 className="text-3xl font-bold text-brand-text">Invoice wallet</h1>
           <a className="inline-flex min-h-11 items-center font-semibold text-brand-jadeText underline" href="/dashboard/subscription/history">View payment history</a>
           <p className="mt-2 text-brand-textMuted">
-            {FEE_EXPLAINER}
+            {paid == null ? FEE_EXPLAINER : <>
+              <strong>{paid} paid this month (Lagos time).</strong>{" "}
+              Manual invoices and Quick Sale: {rates.manual} at creation. Online invoices: {rates.online} on payment.
+            </>}
           </p>
         </div>
 
@@ -64,7 +72,8 @@ export default function TopUpWalletPage() {
 
         <details className="mb-4 text-sm">
           <summary className="min-h-11 cursor-pointer py-3 font-semibold">{FEE_HEADLINE}</summary>
-          <p>{FEE_SUMMARY_SHORT}</p>
+          <InvoiceFeeSchedule />
+          <p>Shop customers pay 3% (minimum ₦50).</p>
         </details>
         <h2 className="mb-3 font-semibold">Top up your wallet</h2>
         <div className="mb-6 grid grid-cols-3 gap-3">
@@ -105,7 +114,8 @@ export default function TopUpWalletPage() {
               <span className="font-semibold text-brand-text">
                 Make as many invoices as you want — no monthly limit.
               </span>{" "}
-              {WALLET_FEE_FINEPRINT}
+              A ₦100,000 manual invoice would take ₦{manualInvoiceFee(100_000, paid)} from your wallet
+              at {paid == null ? "the starting rate" : "your current rate"}.
             </p>
           </div>
 

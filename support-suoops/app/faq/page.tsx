@@ -26,7 +26,7 @@ const faqCategories: FAQCategory[] = [
       },
       {
         question: "Is Suoops free to use?",
-        answer: "SuoOps has no subscriptions or feature tiers. Manual invoices and Quick Sale cost 0.2% (minimum ₦50, maximum ₦200). Online invoices cost 1% on payment and shop orders cost 3%, both with a ₦50 minimum. Their caps are ₦1,000 and ₦2,000 respectively below ₦1 million and increase at higher amounts."
+        answer: "No subscription. Manual invoices and Quick Sale start at 0.2%, online invoices at 1%. New invoice fees drop after 15 paid in a Lagos calendar month. Shop orders stay at 3%. Minimum ₦50; see Billing for caps."
       },
       {
         question: "How do I set up my business profile?",
@@ -74,15 +74,15 @@ const faqCategories: FAQCategory[] = [
     faqs: [
       {
         question: "How does pricing work?",
-        answer: "Manual invoices cost 0.2% at creation (minimum ₦50, maximum ₦200). Online invoices cost 1% on payment (minimum ₦50), capped at ₦1,000 below ₦1 million and ₦2,000 from ₦1 million. Storefront orders cost 3% (minimum ₦50), capped at ₦2,000 below ₦1 million, ₦4,000 at ₦1 million, then ₦2,000 more per additional ₦500,000 or part thereof. No monthly fees."
+        answer: "Fees lock at creation using your business’s manual, Quick Sale and online invoices already paid this month (Lagos time). Refunds, payments under review and shop orders don’t count. Fees drop every 15 paid, reaching ₦50 flat at 30 for manual and Quick Sale, 90 for online. Storefront and processing fees don’t change."
       },
       {
         question: "Do I need a subscription?",
-        answer: "No. Custom branding, tax reports, inventory, team access, governed AI and your storefront are included. You pay 0.2% for manual invoices, 1% on paid online invoices or 3% on paid shop orders, subject to minimums and caps."
+        answer: "No. Custom branding, tax reports, inventory, team access, governed AI and your storefront are included. Transaction fees apply, with monthly paid volume discounts on invoices."
       },
       {
         question: "What is the invoice wallet?",
-        answer: "The prepaid wallet funds manual invoicing and Quick Sale. Each costs 0.2% (minimum ₦50, maximum ₦200). Fees are deducted at creation. Top up anytime — ₦1,250, ₦5,000 or ₦20,000 — from your dashboard wallet."
+        answer: "The wallet funds manual invoices and Quick Sale at creation. With a ₦50 minimum, fees start at 0.2% (₦200 cap), drop to 0.1% (₦100 cap) after 15 paid this month and ₦50 flat after 30. Top up anytime — ₦1,250, ₦5,000 or ₦20,000 — from your dashboard wallet."
       },
       {
         question: "How do online payments work?",
@@ -90,11 +90,11 @@ const faqCategories: FAQCategory[] = [
       },
       {
         question: "What happens if my wallet runs out?",
-        answer: "You can still collect online invoices (1%) and shop orders (3%) if online payments are active. To keep creating manual invoices, open your dashboard wallet and top up. Your data and history are preserved."
+        answer: "You can still collect online invoices and shop orders if online payments are active. To keep creating manual invoices, open your dashboard wallet and top up. Your data and history are preserved."
       },
       {
         question: "Are there any other fees?",
-        answer: "Manual invoices cost 0.2% (minimum ₦50, maximum ₦200). Online invoices cost 1% and storefront orders cost 3%, both with a ₦50 minimum. Below ₦1 million their caps are ₦1,000 and ₦2,000 respectively. Higher caps start at ₦1 million. Delivery and payment processing are separate."
+        answer: "Manual and online invoice fees decrease with monthly paid volume. Storefront customers pay 3% (₦50 minimum), capped at ₦2,000 below ₦1 million, ₦4,000 at ₦1 million, then ₦2,000 more per additional ₦500,000 or part thereof. Delivery and processing are separate."
       }
     ]
   },
