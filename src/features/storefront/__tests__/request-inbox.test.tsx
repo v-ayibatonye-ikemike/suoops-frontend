@@ -17,6 +17,7 @@ vi.mock("@/lib/gtag-events", () => ({ trackInvoiceCreated: vi.fn() }));
 const request = {
   id: 32, customer_name: "Buyer", customer_email: "buyer@example.com", customer_phone: null,
   delivery_address: "12 Test Street, Ikeja",
+  has_photo: true,
   amount: "2050.00", created_at: "2026-08-25T12:00:00Z",
   lines: [
     { description: "Soap", quantity: 2, unit_price: 1000, product_id: 1 },
@@ -32,6 +33,7 @@ function setup(enabled: boolean) {
       return { data: { items, total: items.length } };
     }
     if (path === "/invoices/online-payments-status") return { data: { enabled } };
+    if (path === "/inventory/storefront/requests/32/photo") return { data: { reference_photo: "YWJj" } };
     return { data: {} };
   });
   render(<QueryClientProvider client={client}><RequestNotification /><RequestInbox /></QueryClientProvider>);
@@ -45,6 +47,7 @@ it("reviews, edits and sends a linked manual invoice, retaining delivery status 
   expect(await screen.findByText(/12 Test Street, Ikeja/)).toBeVisible();
   fireEvent.click(await screen.findByRole("button", { name: /Review & create/ }));
   expect(screen.getByDisplayValue("buyer@example.com")).toBeVisible();
+  expect(await screen.findByAltText("Buyer reference photo")).toHaveAttribute("src", "data:image/webp;base64,YWJj");
   expect(apiClient.post).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Add line" }));
   fireEvent.change(screen.getAllByPlaceholderText("What are you charging for?")[2], { target: { value: "Delivery" } });

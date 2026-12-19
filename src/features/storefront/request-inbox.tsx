@@ -8,6 +8,7 @@ import { dismissRequest, getRequests, requestKey, requestLimit, type StorefrontR
 import { Drawer } from "@/components/ui/drawer";
 import { BankDetailsRequiredGate } from "@/features/dashboard/bank-details-required-gate";
 import { InvoiceCreateForm } from "@/features/invoices/invoice-create-form";
+import { RequestPhoto } from "./reference-photo";
 
 function useRequests(offset: number) {
   return useQuery({
@@ -58,6 +59,7 @@ export function RequestInbox() {
       <h3 className="font-semibold">{request.customer_name} · ₦{Number(request.amount).toLocaleString("en-NG")}</h3>
       <p>{[request.customer_phone, request.customer_email].filter(Boolean).join(" · ")}</p>
       {request.delivery_address && <p className="whitespace-pre-line">Delivery address: {request.delivery_address}</p>}
+      {request.has_photo && <PhotoToggle id={request.id} />}
       <time className="text-xs text-slate-600" dateTime={request.created_at}>{new Date(request.created_at).toLocaleString("en-NG")}</time>
       <ul>{request.lines.map((line, index) => <li key={index}>{line.quantity} × {line.description} · ₦{line.unit_price.toLocaleString("en-NG")} each</li>)}</ul>
       <div className="flex flex-wrap gap-3">
@@ -75,4 +77,14 @@ export function RequestInbox() {
         : <p role="alert">Manual invoicing is unavailable. Check your online payment settings.</p>}
     </Drawer>}
   </section>;
+}
+
+function PhotoToggle({ id }: { id: number }) {
+  const [open, setOpen] = useState(false);
+  return <div>
+    <button type="button" className="min-h-11 underline" aria-expanded={open} onClick={() => setOpen(!open)}>
+      {open ? "Hide" : "View"} reference photo
+    </button>
+    {open && <RequestPhoto id={id} />}
+  </div>;
 }

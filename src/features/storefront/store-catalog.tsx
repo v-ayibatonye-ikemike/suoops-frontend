@@ -1,6 +1,7 @@
 "use client";
 
 import { coins, isCoin } from "@/lib/crypto-checkout";
+import Image from "next/image";
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
@@ -9,6 +10,29 @@ import { MIN_SALE_NAIRA, storefrontFee } from "@/constants/pricing";
 import { getConfig } from "@/lib/config";
 import { BuyerShoppingAssistant } from "./buyer-shopping-assistant";
 import { CurrentLocationCapture, type CapturedLocation } from "./current-location-capture";
+
+async function preparePhoto(file: File) {
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) {
+    throw new Error("Choose a JPEG, PNG or WebP up to 5 MB.");
+  }
+  const bitmap = await createImageBitmap(file);
+  try {
+    const scale = Math.min(1, 800 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Photo preview unavailable.");
+    context.fillStyle = "white";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const encoded = canvas.toDataURL("image/jpeg", 0.8).split(",")[1];
+    if (!encoded || encoded.length > 600000) throw new Error("Choose a smaller reference photo.");
+    return encoded;
+  } finally {
+    bitmap.close();
+  }
+}
 
 export type StoreProduct = {
   id: number;
@@ -70,6 +94,9 @@ export function StoreCatalog({
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [customerEmail, setCustomerEmail] = useState("");
+  const [photo, setPhoto] = useState("");
+  const [preparingPhoto, setPreparingPhoto] = useState(false);
+  const [photoError, setPhotoError] = useState("");
   const [requestSent, setRequestSent] = useState(false);
   const [location, setLocation] = useState<CapturedLocation | null>(null);
   const [deliveryNote, setDeliveryNote] = useState("");
@@ -346,7 +373,7 @@ export function StoreCatalog({
               selectedCourier != null)))));
 
   const canSubmit = count > 0 && total > 0 && !submitting && Boolean(customerName.trim())
-    && (onlinePaymentsEnabled ? readyForPayment : !contactHint);
+    && (onlinePaymentsEnabled ? readyForPayment : !contactHint && !preparingPhoto && !photoError);
   const checkoutHint = !count
     ? "Add a product to continue."
     : !customerName.trim()
@@ -391,6 +418,7 @@ export function StoreCatalog({
             delivery_service_code: selectedCourier?.service_code,
           } : {
             customer_email: email || null,
+            ...(photo && { reference_photo: photo }),
             ...(!noDelivery && deliveryNote.trim() && { delivery_address: deliveryNote.trim() }),
           }),
           expected_total_kobo: totalKobo,
@@ -424,6 +452,7 @@ export function StoreCatalog({
         setCart({});
         setCustomerName("");
         setCustomerEmail("");
+        setPhoto("");
         setDeliveryNote("");
         setCustomerPhone("");
         setRequestSent(true);
@@ -819,6 +848,30 @@ export function StoreCatalog({
                     value={customerEmail} onChange={event => setCustomerEmail(event.target.value)}
                     className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm" />
                   <p className="mt-2 text-sm text-slate-600">Enter a phone number or email to receive your invoice. No payment is taken now.</p>
+                  <label htmlFor={`${checkoutId}-photo`} className="mb-1 mt-4 block text-xs font-medium text-slate-700">Reference photo (optional)</label>
+                  <p className="mb-2 text-sm text-slate-600">Show the seller what you want. Your selected items determine the price. JPEG, PNG or WebP up to 5 MB.</p>
+                  <input id={`${checkoutId}-photo`} type="file" accept="image/jpeg,image/png,image/webp"
+                    className="w-full text-sm" disabled={preparingPhoto || submitting}
+                    onChange={async event => {
+                      const file = event.target.files?.[0];
+                      if (!file) return;
+                      event.target.value = "";
+                      setPreparingPhoto(true);
+                      setPhotoError("");
+                      setPhoto("");
+                      try {
+                        setPhoto(await preparePhoto(file));
+                      } catch (error) {
+                        setPhotoError(error instanceof Error && !(error instanceof DOMException) ? error.message : "Cannot read this photo. Choose another.");
+                      } finally {
+                        setPreparingPhoto(false);
+                      }
+                    }} />
+                  {preparingPhoto && <p role="status">Preparing photo…</p>}
+                  {photoError && <p role="alert">{photoError}</p>}
+                  {photo && <Image unoptimized src={`data:image/jpeg;base64,${photo}`} width={160} height={160} alt="Reference photo preview" className="mt-2 h-40 object-contain" />}
+                  {(photo || photoError) && <button type="button" className="min-h-11 underline" disabled={submitting}
+                    onClick={() => { setPhoto(""); setPhotoError(""); }}>Remove photo</button>}
                   {!noDelivery && <>
                     <label htmlFor={`${checkoutId}-request-address`} className="mb-1 mt-4 block text-xs font-medium text-slate-700">Delivery address (optional)</label>
                     <textarea id={`${checkoutId}-request-address`} autoComplete="street-address" rows={2} maxLength={200}
