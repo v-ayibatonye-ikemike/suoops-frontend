@@ -434,7 +434,7 @@ export function PaymentsStorefrontSection({ mode = "storefront" }: { mode?: "pay
           {storeEnabled && link && <ShareStore url={link} title={bank?.business_name || "Visit my store"} />}
           {storeEnabled && link && <p className="text-sm text-brand-textMuted">
             {saved?.listable_product_count === 0 && "No listed products. "}
-            {payEnabled ? "Online checkout enabled" : "Invoice requests · Online checkout off. Share your link or QR on social media. Buyers choose products and leave a phone number or email. Review requests in Customer orders and send manual invoices. Standard wallet fees apply when you create an invoice."}
+            {payEnabled ? "Online checkout enabled" : "Invoice requests · Online checkout off. Add your link to your social bio or share your QR code. Buyers choose items at your prices, leave a phone number or email and can add a photo and delivery address. Review requests for free in Customer orders. Standard wallet fees apply when you create an invoice."}
           </p>}
         </div>}
         {panel === "delivery" && <p className="mt-3 text-sm text-brand-textMuted">Your pinned store location is used for courier quotes. Buyers see available delivery prices before paying. Manage dispatch and pickup in <a className="underline" href="/dashboard/storefront/orders">Customer orders</a>.</p>}

@@ -494,7 +494,7 @@ export function StoreCatalog({
     <>
       {!onlinePaymentsEnabled && (
         <div className="mb-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-center text-sm text-slate-600">
-          Add products to request an invoice. The seller will review your request and confirm delivery costs. No payment is taken here.
+          Choose items to request an invoice. You can add a reference photo and, for physical items, a delivery address. No payment is taken here.
         </div>
       )}
       {merchantVerified && (

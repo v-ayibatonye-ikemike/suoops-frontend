@@ -60,6 +60,7 @@ export function Pricing() {
           <div className="rounded-2xl border border-brand-teal/20 bg-white p-6">
             <Store className="h-7 w-7 text-brand-teal" aria-hidden />
             <h3 className="mt-3 text-xl font-bold text-brand-evergreen">Online shop orders</h3>
+            <p className="mt-2 text-sm text-brand-charcoal/80">This fee only applies to online checkout. Manual storefront requests are free to receive. You pay the manual invoice fee when you issue the invoice.</p>
             <p className="mt-3 text-3xl font-bold text-brand-evergreen">{STOREFRONT_FEE_PERCENT}%</p>
             <p className="mt-2 text-sm text-brand-charcoal/80">The customer pays this service fee at checkout, only on paid orders. Minimum {formatPrice(STOREFRONT_MIN_FEE)}; capped at {formatPrice(STOREFRONT_MAX_FEE)} for orders below {formatPrice(HIGH_VALUE_NAIRA)}.</p>
             <p className="mt-4 rounded-lg bg-brand-mint p-3 text-sm font-semibold text-brand-evergreen">Example: a {formatPrice(exampleAmount)} order adds a {formatPrice(storefrontFee(exampleAmount))} service fee.</p>

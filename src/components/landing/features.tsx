@@ -4,6 +4,18 @@ export function Features() {
   return (
     <section id="features" className="scroll-mt-20 bg-brand-mint px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
       <div className="mx-auto max-w-7xl">
+        <section id="storefront" aria-labelledby="storefront-title" className="mb-12 grid scroll-mt-24 items-center gap-6 rounded-2xl bg-white p-6 sm:p-8 lg:grid-cols-2">
+          <div>
+            <p className="font-semibold text-brand-teal">Your SuoOps storefront</p>
+            <h2 id="storefront-title" className="mt-2 text-3xl font-bold text-brand-evergreen sm:text-4xl">Take orders without the back-and-forth</h2>
+            <p className="mt-3 text-brand-charcoal/80">Put your shop link in your Instagram bio, share it on WhatsApp or display your QR code. You can take requests even with online payments off.</p>
+          </div>
+          <ol className="space-y-3 rounded-xl bg-brand-mint p-5 text-brand-evergreen">
+            <li><strong>1. Buyers choose.</strong> They see your prices and pick products or services and quantities.</li>
+            <li><strong>2. They send the details.</strong> Buyers leave a phone number or email and can add a reference photo and a delivery address for physical items.</li>
+            <li><strong>3. You review and invoice.</strong> Open the request in Customer orders, confirm stock and delivery costs, then send the invoice with your bank details.</li>
+          </ol>
+        </section>
         <h2 className="text-center text-3xl font-bold text-brand-evergreen sm:text-4xl">
           Less admin. More time for your business.
         </h2>
@@ -54,6 +66,10 @@ export function FAQ() {
       <div className="mx-auto max-w-3xl">
         <h2 className="text-center text-3xl font-bold text-brand-evergreen">A few things to know</h2>
         <div className="mt-8 divide-y divide-brand-teal/15">
+          <details className="py-4">
+            <summary className="cursor-pointer py-2 font-semibold text-brand-evergreen">Can I take storefront orders without online payments?</summary>
+            <p className="mt-2 text-brand-charcoal/80">Yes. Enable your storefront, list your items and share your link or QR code. Receiving an invoice request is free. The manual invoice fee applies when you issue the invoice. Confirm the transfer in your bank account before handing over the order.</p>
+          </details>
           <details className="py-4">
             <summary className="cursor-pointer py-2 font-semibold text-brand-evergreen">What do I need to register?</summary>
             <p className="mt-2 text-brand-charcoal/80">Your name, business name, email, WhatsApp number and bank details. Verification codes usually arrive by email; the screen tells you where to look.</p>

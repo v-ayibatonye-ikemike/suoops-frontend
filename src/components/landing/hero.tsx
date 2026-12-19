@@ -38,6 +38,9 @@ export function Hero({ onWatchDemo }: HeroProps) {
             No monthly subscription.{" "}
             <a href="#pricing" className="underline underline-offset-4">Usage fees apply.</a>
           </p>
+          <a href="#storefront" className="mt-3 inline-flex min-h-11 items-center font-semibold text-brand-citrus underline underline-offset-4">
+            See how to take orders from your social bio
+          </a>
           <button
             type="button"
             onClick={onWatchDemo}
