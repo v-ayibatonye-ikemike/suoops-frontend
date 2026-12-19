@@ -7,7 +7,7 @@ vi.mock("next/navigation", () => ({
 
 import { Hero } from "../hero";
 import { Navigation, CTASection } from "../layout";
-import { FAQ, HowItWorks } from "../features";
+import { FAQ, Features, HowItWorks } from "../features";
 import { Pricing } from "../pricing";
 
 describe("merchant acquisition", () => {
@@ -76,7 +76,18 @@ describe("merchant acquisition", () => {
     expect(screen.getByText(/Add your business and bank details/)).toBeVisible();
     expect(screen.getByText(/do not need a CAC/)).toBeInTheDocument();
     expect(screen.getByText(/generate a receipt/)).toBeInTheDocument();
-    expect(screen.queryByText(/AI assistant|delivery|storefront/i)).toBeNull();
+    expect(screen.queryByText(/AI assistant/i)).toBeNull();
+    fireEvent.click(screen.getByText(/Can I take storefront orders/));
+    expect(screen.getByText(/Receiving an invoice request is free/)).toBeVisible();
+  });
+
+  it("links social sellers to the manual storefront workflow", () => {
+    render(<><Hero onWatchDemo={vi.fn()} /><Features /></>);
+    const link = screen.getByRole("link", { name: /take orders from your social bio/ });
+    const section = screen.getByRole("region", { name: /Take orders without/ });
+    expect(link).toHaveAttribute("href", `#${section.id}`);
+    expect(within(section).getByText(/reference photo and a delivery address/)).toBeVisible();
+    expect(within(section).getByText(/Customer orders/)).toBeVisible();
   });
 
   it("shows computed examples, charge timing, fee caps and additional charges", () => {

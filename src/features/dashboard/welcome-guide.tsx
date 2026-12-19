@@ -156,7 +156,7 @@ export function WelcomeGuide() {
     {
       id: "storefront",
       label: "Set up your storefront",
-      description: "Share your link or QR to receive invoice requests without online payments.",
+      description: "Take orders from your social bio or QR code. No online checkout needed.",
       done: hasStorefront,
       href: "/dashboard/storefront",
       workflow: "storefront",
@@ -339,7 +339,7 @@ export function WelcomeGuide() {
         </div>
 
         <p className="text-center text-xs text-brand-textMuted">
-          Share your storefront link or QR even with online payments off. Review buyer requests and send manual invoices from Customer orders.
+          With online payments off, buyers choose items at your listed prices and can add a reference photo and delivery address. Review requests and send manual invoices from Customer orders.
         </p>
       </div>
     );
