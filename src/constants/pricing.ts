@@ -3,8 +3,8 @@
  *
  * BILLING MODEL v2 (commission-based, no plans):
  * - One free tier. All features are free for everyone.
- * - Fees as low as 0.3%:
- *   • Manual invoices: 0.3%, with a ₦50 minimum and a flat ₦200 maximum.
+ * - Fees as low as 0.2%:
+ *   • Manual invoices: 0.2%, with a ₦50 minimum and a flat ₦200 maximum.
  *   • Storefront orders: 3% commission when the customer pays online,
  *     capped at ₦2,000 below ₦1 million, then ₦2,000 per ₦500,000 band.
  * - Wallet top-ups replace "packs": ₦1,250 / ₦5,000 / ₦20,000.
@@ -14,7 +14,7 @@
  */
 
 /** Manual-invoice (wallet) commission (percent). */
-export const MANUAL_FEE_PERCENT = 0.3;
+export const MANUAL_FEE_PERCENT = 0.2;
 export const MIN_SALE_NAIRA = 100;
 export const MIN_PLATFORM_FEE = 50;
 export const ONLINE_INVOICE_PERCENT = 1;
