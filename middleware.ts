@@ -23,7 +23,8 @@ export function middleware(request: NextRequest) {
   headers.set("X-Content-Type-Options", "nosniff");
 
   // -- Referrer policy --
-  headers.set("Referrer-Policy", request.nextUrl.pathname.startsWith("/pdf/")
+  // Private capability links (PDF shares, order tracking) never send their path.
+  headers.set("Referrer-Policy", /^\/(pdf|track)\//.test(request.nextUrl.pathname)
     ? "no-referrer"
     : "strict-origin-when-cross-origin");
 

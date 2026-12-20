@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { parseFeatureGateError, type FeatureGateParsed } from "@/lib/feature-gate";
 
 import { apiClient } from "@/api/client";
-import { requestKey } from "@/api/storefront-requests";
+import { activeOrdersKey, requestKey } from "@/api/storefront-requests";
 import type { components } from "@/api/types";
 import { trackInvoiceCreated } from "@/lib/gtag-events";
 import { invalidateSalesQueries } from "./invalidate-sales-queries";
@@ -15,6 +15,8 @@ export type InvoiceLineInput = components["schemas"]["InvoiceLineIn"];
 export type InvoiceCreatePayload = components["schemas"]["InvoiceCreate"] & {
   invoice_type: "revenue" | "expense";
   storefront_request_id?: number;
+  deposit_amount?: number;
+  request_balance?: boolean;
   vendor_name?: string;
   category?: string;
   notes?: string;
@@ -30,7 +32,9 @@ type FeatureGateError = Error & { featureGate?: FeatureGateParsed };
 
 async function createInvoice(payload: InvoiceCreatePayload): Promise<Invoice> {
   try {
-    const needsPdfToShare = payload.invoice_type === "revenue" && !payload.customer_phone && !payload.customer_email;
+    // Storefront request invoices always go to the buyer's contact, which the server fills in.
+    const needsPdfToShare = payload.invoice_type === "revenue" && payload.storefront_request_id == null
+      && !payload.customer_phone && !payload.customer_email;
     const { data } = await apiClient.post<Invoice>("/invoices/", payload, needsPdfToShare
       ? { params: { async_pdf: false } }
       : undefined);
@@ -54,6 +58,7 @@ export function useCreateInvoice() {
     onSuccess: (_, payload) => {
       if (payload.storefront_request_id != null) {
         void queryClient.invalidateQueries({ queryKey: requestKey });
+        void queryClient.invalidateQueries({ queryKey: activeOrdersKey });
       }
       trackInvoiceCreated();
       invalidateSalesQueries(queryClient);

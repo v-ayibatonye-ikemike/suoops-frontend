@@ -17,6 +17,7 @@ import {
   FileSearch,
 } from "lucide-react";
 import { useAdminAuth } from "../auth-context";
+import { FinancialIntegrity } from "./financial-integrity";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "https://api.suoops.com";
 
@@ -454,6 +455,8 @@ export default function FraudPage() {
         <h1 className="text-2xl font-bold text-slate-900">Trust &amp; Safety</h1>
         <p className="text-slate-500">Review flagged signups, risk signals &amp; duplicate-account clusters</p>
       </div>
+
+      <FinancialIntegrity />
 
       {/* Summary + view toggle */}
       <div className="grid gap-3 grid-cols-2 lg:grid-cols-3">

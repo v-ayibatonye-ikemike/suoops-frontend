@@ -15,8 +15,8 @@ vi.mock("@/features/invoices/use-invoice-quota", () => ({
 vi.mock("@/lib/gtag-events", () => ({ trackInvoiceCreated: vi.fn() }));
 
 const request = {
-  id: 32, customer_name: "Buyer", customer_email: "buyer@example.com", customer_phone: null,
-  delivery_address: "12 Test Street, Ikeja",
+  id: 32, customer_name: "Buyer", customer_email: null, customer_phone: null, has_email: true, has_phone: false,
+  delivery_address: null, delivery_area: "Ikeja", fulfilment_method: "delivery" as const,
   has_photo: true,
   amount: "2050.00", created_at: "2026-08-25T12:00:00Z",
   lines: [
@@ -44,9 +44,11 @@ afterEach(() => { vi.restoreAllMocks(); vi.clearAllMocks(); });
 it("reviews, edits and sends a linked manual invoice, retaining delivery status after refresh", async () => {
   vi.mocked(apiClient.post).mockResolvedValue({ data: { invoice_id: "INV-123", delivery_status: { email: "accepted" } } });
   setup(false);
-  expect(await screen.findByText(/12 Test Street, Ikeja/)).toBeVisible();
+  expect(await screen.findByText("Delivery area: Ikeja")).toBeVisible();
+  expect(screen.getByText(/email provided. Contact details appear after you send the invoice/)).toBeVisible();
   fireEvent.click(await screen.findByRole("button", { name: /Review & create/ }));
-  expect(screen.getByDisplayValue("buyer@example.com")).toBeVisible();
+  expect(screen.getByText(/SuoOps sends this invoice to the buyer's email/)).toBeVisible();
+  expect(screen.queryByLabelText("Customer email")).toBeNull();
   expect(await screen.findByAltText("Buyer reference photo")).toHaveAttribute("src", "data:image/webp;base64,YWJj");
   expect(apiClient.post).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Add line" }));
@@ -55,7 +57,7 @@ it("reviews, edits and sends a linked manual invoice, retaining delivery status 
   fireEvent.click(screen.getByRole("button", { name: "Create invoice & send for payment" }));
   expect(await screen.findByText(/Invoice saved: INV-123/)).toBeVisible();
   expect(apiClient.post).toHaveBeenCalledWith("/invoices/", expect.objectContaining({
-    storefront_request_id: 32, amount: 2550, customer_email: request.customer_email,
+    storefront_request_id: 32, amount: 2550,
     lines: [...request.lines, { description: "Delivery", quantity: 1, unit_price: 500, product_id: null }],
   }), undefined);
   await screen.findByText("0 pending invoice requests");
@@ -71,4 +73,33 @@ it("blocks conversion when payments are enabled but permits dismissal", async ()
   fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
   await waitFor(() => expect(apiClient.delete).toHaveBeenCalledWith("/inventory/storefront/requests/32"));
   expect(await screen.findByText("0 pending invoice requests")).toBeVisible();
+});
+
+it("asks for a valid deposit before sending the first invoice", async () => {
+  vi.mocked(apiClient.post).mockResolvedValue({ data: { invoice_id: "INV-9", delivery_status: { email: "accepted" } } });
+  setup(false);
+  fireEvent.click(await screen.findByRole("button", { name: /Review & create/ }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Ask for a deposit first" }));
+  const deposit = screen.getByLabelText("Deposit amount (₦)");
+  const send = screen.getByRole("button", { name: "Create invoice & send for payment" });
+  fireEvent.change(deposit, { target: { value: "2000" } });
+  fireEvent.click(send);
+  expect(await screen.findByText(/deposit and the balance must each be at least/)).toBeVisible();
+  expect(apiClient.post).not.toHaveBeenCalled();
+  fireEvent.change(deposit, { target: { value: "500" } });
+  fireEvent.click(send);
+  await waitFor(() => expect(apiClient.post).toHaveBeenCalledWith("/invoices/", expect.objectContaining({
+    storefront_request_id: 32, deposit_amount: 500, amount: 2050,
+  }), undefined));
+});
+
+it("never sends client-side contact details for a storefront request", async () => {
+  vi.mocked(apiClient.post).mockResolvedValue({ data: { invoice_id: "INV-5", delivery_status: { email: "accepted" } } });
+  setup(false);
+  fireEvent.click(await screen.findByRole("button", { name: /Review & create/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Create invoice & send for payment" }));
+  await waitFor(() => expect(apiClient.post).toHaveBeenCalled());
+  const body = vi.mocked(apiClient.post).mock.calls[0][1] as Record<string, unknown>;
+  expect(body).not.toHaveProperty("customer_email");
+  expect(body).not.toHaveProperty("customer_phone");
 });

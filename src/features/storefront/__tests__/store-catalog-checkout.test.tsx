@@ -254,7 +254,8 @@ describe("StoreCatalog checkout quotes", () => {
   });
 
   it("opens a request from a product QR and includes only goods and packaging", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(Response.json({ received: true }, { status: 201 }));
+    const tracking = "https://suoops.com/track/abc123abc123abc123abc123";
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ received: true, tracking_url: tracking }, { status: 201 }));
     vi.stubGlobal("fetch", fetchMock);
     window.history.replaceState({}, "", "/store/test-store?p=1");
     render(
@@ -275,7 +276,11 @@ describe("StoreCatalog checkout quotes", () => {
     const send = dialog.getByRole("button", { name: "Send invoice request" });
     expect(send).toBeDisabled();
     fireEvent.change(dialog.getByLabelText("Email address"), { target: { value: "buyer@example.com" } });
-    fireEvent.change(dialog.getByLabelText(/Delivery address/), { target: { value: " 12 Test Street, Ikeja " } });
+    fireEvent.click(dialog.getByRole("radio", { name: "Delivery" }));
+    expect(dialog.getByText("Add your delivery address.")).toBeVisible();
+    expect(send).toBeDisabled();
+    fireEvent.change(dialog.getByLabelText("Delivery address"), { target: { value: " 12 Test Street, Ikeja " } });
+    fireEvent.change(dialog.getByLabelText(/When do you need it/), { target: { value: "2030-06-15T14:30" } });
     vi.stubGlobal("createImageBitmap", vi.fn().mockResolvedValue({ width: 900, height: 600, close: vi.fn() }));
     vi.spyOn(HTMLCanvasElement.prototype, "getContext");
     vi.mocked(HTMLCanvasElement.prototype.getContext, { partial: true })
@@ -291,11 +296,16 @@ describe("StoreCatalog checkout quotes", () => {
     expect(fetchMock.mock.calls[0][0]).toMatch(/\/public\/store\/test-store\/requests$/);
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
       customer_name: "Buyer", customer_email: "buyer@example.com", customer_phone: null,
-      delivery_address: "12 Test Street, Ikeja",
+      fulfilment_method: "delivery", delivery_address: "12 Test Street, Ikeja",
+      needed_by: new Date("2030-06-15T14:30").toISOString(),
       reference_photo: "YWJj",
       expected_total_kobo: 207500, items: [{ product_id: 1, quantity: 2 }],
     });
     expect(screen.getByText(/Request sent/)).toBeVisible();
+    expect(screen.getByRole("link", { name: "Open tracking page" })).toHaveAttribute("href", tracking);
+    const updates = new URL(screen.getByRole("link", { name: "Get updates on WhatsApp" }).getAttribute("href")!);
+    expect(updates.pathname).toBe("/2348106865807");
+    expect(updates.searchParams.get("text")).toMatch(/from Test store\. TRK-abc123abc123abc123abc123$/);
     expect(screen.queryByRole("button", { name: /Review request/ })).toBeNull();
   });
 

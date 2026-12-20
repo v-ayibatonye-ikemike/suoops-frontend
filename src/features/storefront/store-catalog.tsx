@@ -8,6 +8,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { Drawer } from "@/components/ui/drawer";
 import { MIN_SALE_NAIRA, storefrontFee } from "@/constants/pricing";
 import { getConfig } from "@/lib/config";
+import { orderUpdatesLink } from "@/constants/whatsapp";
 import { BuyerShoppingAssistant } from "./buyer-shopping-assistant";
 import { CurrentLocationCapture, type CapturedLocation } from "./current-location-capture";
 
@@ -61,9 +62,11 @@ type Props = {
   internationalCardsAvailable?: boolean;
   usdtCheckoutAvailable?: boolean;
   cryptoAssets?: string[];
+  hours?: Record<string, { open: string; close: string }> | null;
 };
 
 const MAX_CART_PRODUCTS = 20;
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const MAX_PRODUCT_QUANTITY = 50;
 
 const formatCurrency = (value: number | null) => {
@@ -84,8 +87,10 @@ export function StoreCatalog({
   internationalCardsAvailable = false,
   usdtCheckoutAvailable = false,
   cryptoAssets,
+  hours,
 }: Props) {
   const { apiBaseUrl } = getConfig();
+  const [reorderNote, setReorderNote] = useState<string | null>(null);
 
   const [cart, setCart] = useState<Record<number, number>>({});
   const [checkoutOpen, setCheckoutOpen] = useState(false);
@@ -98,6 +103,10 @@ export function StoreCatalog({
   const [preparingPhoto, setPreparingPhoto] = useState(false);
   const [photoError, setPhotoError] = useState("");
   const [requestSent, setRequestSent] = useState(false);
+  const [trackingUrl, setTrackingUrl] = useState<string | null>(null);
+  const [trackingCopied, setTrackingCopied] = useState(false);
+  const [requestMethod, setRequestMethod] = useState<"pickup" | "delivery">("pickup");
+  const [neededBy, setNeededBy] = useState("");
   const [location, setLocation] = useState<CapturedLocation | null>(null);
   const [deliveryNote, setDeliveryNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -209,6 +218,41 @@ export function StoreCatalog({
       setCheckoutOpen(true);
     }
   }, [productById]);
+
+  // "Order again" link from a tracking page: /store/{slug}?reorder={token}.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const token = new URLSearchParams(window.location.search).get("reorder");
+    if (!token) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch(`${apiBaseUrl}/public/orders/${encodeURIComponent(token)}`, { cache: "no-store" });
+        if (!res.ok) return;
+        const order = (await res.json()) as {
+          store: { slug: string | null }; lines: { product_id?: number | null; quantity: number }[];
+        };
+        if (cancelled || order.store.slug !== slug) return;
+        const next: Record<number, number> = {};
+        for (const line of order.lines) {
+          const product = line.product_id ? productById.get(line.product_id) : undefined;
+          if (product?.in_stock && Object.keys(next).length < MAX_CART_PRODUCTS) {
+            next[product.id] = Math.min(MAX_PRODUCT_QUANTITY, (next[product.id] ?? 0) + line.quantity);
+          }
+        }
+        if (!Object.keys(next).length) {
+          setReorderNote("The items from your last order aren't available right now. Browse the store for similar items.");
+          return;
+        }
+        setCart(next);
+        setReorderNote("We added your last order. Check the items and quantities before you continue.");
+        setCheckoutOpen(true);
+      } catch {
+        /* the store still works without the shortcut */
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [apiBaseUrl, slug, productById]);
 
   // Deep link from a category QR: /store/{slug}?category_id={id} (rename-proof)
   // — resolve the category's CURRENT name from its id. Falls back to a legacy
@@ -355,6 +399,10 @@ export function StoreCatalog({
   const contactHint = !phone && !email ? "Enter a phone number or email for your invoice."
     : phone && !/^\+?\d{6,15}$/.test(phone.replace(/[\s()-]/g, "")) ? "Check your phone number."
     : email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? "Check your email address." : null;
+  const neededByTime = neededBy ? new Date(neededBy).getTime() : null;
+  const requestHint = contactHint
+    ?? (!noDelivery && requestMethod === "delivery" && deliveryNote.trim().length < 4 ? "Add your delivery address." : null)
+    ?? (neededByTime !== null && !(neededByTime > Date.now()) ? "Choose a future date and time." : null);
   const readyForPayment =
     phone.length >= 6 &&
     // Service/digital orders need no delivery details; physical orders do.
@@ -373,12 +421,12 @@ export function StoreCatalog({
               selectedCourier != null)))));
 
   const canSubmit = count > 0 && total > 0 && !submitting && Boolean(customerName.trim())
-    && (onlinePaymentsEnabled ? readyForPayment : !contactHint && !preparingPhoto && !photoError);
+    && (onlinePaymentsEnabled ? readyForPayment : !requestHint && !preparingPhoto && !photoError);
   const checkoutHint = !count
     ? "Add a product to continue."
     : !customerName.trim()
       ? "Enter your name to continue."
-      : !onlinePaymentsEnabled ? contactHint
+      : !onlinePaymentsEnabled ? requestHint
       : phone.length < 6
         ? "Enter your phone number to continue."
         : !noDelivery && !location
@@ -419,7 +467,9 @@ export function StoreCatalog({
           } : {
             customer_email: email || null,
             ...(photo && { reference_photo: photo }),
-            ...(!noDelivery && deliveryNote.trim() && { delivery_address: deliveryNote.trim() }),
+            ...(!noDelivery && { fulfilment_method: requestMethod }),
+            ...(!noDelivery && requestMethod === "delivery" && { delivery_address: deliveryNote.trim() }),
+            ...(neededBy && { needed_by: new Date(neededBy).toISOString() }),
           }),
           expected_total_kobo: totalKobo,
           items: cartEntries.map(([id, q]) => ({
@@ -446,9 +496,14 @@ export function StoreCatalog({
         authorization_url?: string;
         delivery_code?: string;
         invoice_id?: string;
+        tracking_url?: string | null;
       };
       if (!onlinePaymentsEnabled) {
         if (data.received !== true) throw new Error("Could not confirm your request.");
+        setTrackingUrl(data.tracking_url ?? null);
+        setTrackingCopied(false);
+        setRequestMethod("pickup");
+        setNeededBy("");
         setCart({});
         setCustomerName("");
         setCustomerEmail("");
@@ -742,9 +797,27 @@ export function StoreCatalog({
       <Drawer open={checkoutOpen} onClose={closeCheckout} title={onlinePaymentsEnabled ? "Your order" : "Invoice request"} size="max-w-md">
           {requestSent ? <div>
             <p role="status">Request sent. The seller can now review it and send your invoice. No payment was taken.</p>
+            {trackingUrl && <div className="mt-4 rounded-xl bg-slate-50 p-4 text-sm">
+              <p className="font-semibold text-slate-900">Track your order</p>
+              <p className="mt-1 text-slate-600">Save this link to see when your invoice is sent and your order is ready. For WhatsApp updates from SuoOps, send the prepared message.</p>
+              <div className="mt-3 flex flex-wrap gap-3">
+                <a href={trackingUrl} className="inline-flex min-h-11 items-center rounded-lg bg-slate-900 px-4 font-semibold text-white">Open tracking page</a>
+                <a href={orderUpdatesLink(trackingUrl, storeName)} target="_blank" rel="noopener noreferrer"
+                  className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-4 font-semibold">Get updates on WhatsApp</a>
+                <button type="button" className="min-h-11 font-semibold underline" onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(trackingUrl);
+                    setTrackingCopied(true);
+                  } catch {
+                    setTrackingCopied(false);
+                  }
+                }}>{trackingCopied ? "Link copied" : "Copy link"}</button>
+              </div>
+            </div>}
             <button type="button" onClick={closeCheckout} className="mt-3 min-h-11 font-semibold underline">Continue shopping</button>
           </div> :
           <fieldset disabled={submitting}>
+            {reorderNote && <p role="status" className="mb-3 rounded-lg bg-slate-50 p-3 text-sm text-slate-700">{reorderNote}</p>}
             {count === 0 && (
               <div className="mb-4 rounded-xl bg-slate-50 p-5 text-center">
                 <p className="font-semibold text-slate-900">Your cart is empty</p>
@@ -872,14 +945,36 @@ export function StoreCatalog({
                   {photo && <Image unoptimized src={`data:image/jpeg;base64,${photo}`} width={160} height={160} alt="Reference photo preview" className="mt-2 h-40 object-contain" />}
                   {(photo || photoError) && <button type="button" className="min-h-11 underline" disabled={submitting}
                     onClick={() => { setPhoto(""); setPhotoError(""); }}>Remove photo</button>}
-                  {!noDelivery && <>
-                    <label htmlFor={`${checkoutId}-request-address`} className="mb-1 mt-4 block text-xs font-medium text-slate-700">Delivery address (optional)</label>
-                    <textarea id={`${checkoutId}-request-address`} autoComplete="street-address" rows={2} maxLength={200}
-                      placeholder="Street, area, city and nearest landmark"
-                      className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm"
-                      value={deliveryNote} onChange={event => setDeliveryNote(event.target.value)} />
-                    <p className="mt-1 text-sm text-slate-600">Leave blank for pickup. The seller will confirm any delivery fee before invoicing.</p>
-                  </>}
+                  {!noDelivery && <fieldset className="mt-4">
+                    <legend className="mb-1 text-xs font-medium text-slate-700">How will you get your order?</legend>
+                    <div className="flex gap-4">
+                      {(["pickup", "delivery"] as const).map(method => (
+                        <label key={method} className="flex min-h-11 items-center gap-2 text-sm">
+                          <input type="radio" name={`${checkoutId}-method`} value={method}
+                            checked={requestMethod === method} onChange={() => setRequestMethod(method)} />
+                          {method === "pickup" ? "Pickup" : "Delivery"}
+                        </label>
+                      ))}
+                    </div>
+                    {requestMethod === "delivery" && <>
+                      <label htmlFor={`${checkoutId}-request-address`} className="mb-1 mt-2 block text-xs font-medium text-slate-700">Delivery address</label>
+                      <textarea id={`${checkoutId}-request-address`} autoComplete="street-address" rows={2} maxLength={200}
+                        placeholder="Street, area, city and nearest landmark"
+                        className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm"
+                        value={deliveryNote} onChange={event => setDeliveryNote(event.target.value)} />
+                      <p className="mt-1 text-sm text-slate-600">The seller will confirm any delivery fee before invoicing.</p>
+                    </>}
+                  </fieldset>}
+                  <label htmlFor={`${checkoutId}-needed-by`} className="mb-1 mt-4 block text-xs font-medium text-slate-700">
+                    {noDelivery ? "Preferred date and time (optional)" : "When do you need it? (optional)"}
+                  </label>
+                  {noDelivery && hours && Object.keys(hours).length > 0 && <p className="mb-1 text-xs text-slate-600">
+                    Open {Object.keys(hours).sort().map(day => `${DAYS[Number(day)]} ${hours[day].open}–${hours[day].close}`).join(", ")} (Lagos time). The seller confirms your booking by sending the invoice.
+                  </p>}
+                  <input id={`${checkoutId}-needed-by`} type="datetime-local" value={neededBy}
+                    min={new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)}
+                    onChange={event => setNeededBy(event.target.value)}
+                    className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm" />
                 </div>
               ) : noDelivery ? (
                 <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-[11px] text-emerald-700">

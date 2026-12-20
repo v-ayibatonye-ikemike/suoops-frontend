@@ -6,6 +6,19 @@ import { InvoiceClient } from "../invoice-client";
 const invoice = { invoice_id: "INV-1", status: "paid", amount: "1000", business_name: "Test store" };
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status });
 
+describe("Paid invoice provenance", () => {
+  it.each([
+    ["business", "Recorded by the business"],
+    ["suoops", "Confirmed by SuoOps"],
+  ] as const)("labels %s confirmations", (payment_confirmation, label) => {
+    window.history.replaceState({}, "", "/pay/INV-1");
+    vi.stubGlobal("fetch", vi.fn());
+    render(<InvoiceClient initialInvoice={{ ...invoice, paid_at: "2026-12-01T10:00:00Z", payment_confirmation }}
+      invoiceId="INV-1" apiBaseUrl="http://api.test" />);
+    expect(screen.getByText(label)).toBeVisible();
+  });
+});
+
 describe("Payment return recovery", () => {
   it.each([
     ["pending", null, 200, true],

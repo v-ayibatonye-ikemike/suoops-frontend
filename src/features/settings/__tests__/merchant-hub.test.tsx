@@ -17,6 +17,8 @@ vi.mock("@/api/merchant-verification", () => ({ getMerchantVerification: api.lev
 vi.mock("@/api/analytics", () => ({ getStorefrontInsights: api.insights }));
 vi.mock("@/api/storefront-requests", async original => ({
   ...await original<typeof import("@/api/storefront-requests")>(), getRequests: async () => ({ items: [], total: 0 }),
+  getActiveOrders: async () => ({ items: [], total: 0 }), getOrderSchedule: async () => [],
+  getTopCustomers: async () => ({ days: 90, store_link: null, customers: [] }),
 }));
 vi.mock("@/api/bank-details", () => ({ getBankDetails: api.bank }));
 vi.mock("@/api/payments-storefront", async original => ({

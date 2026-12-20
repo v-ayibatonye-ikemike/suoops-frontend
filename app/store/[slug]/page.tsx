@@ -279,6 +279,7 @@ export default async function StorePage({ params }: RouteProps) {
             internationalCardsAvailable={store.international_cards_available ?? false}
             usdtCheckoutAvailable={store.usdt_checkout_available === true}
             cryptoAssets={store.crypto_assets}
+            hours={store.hours}
           />
         )}
         {online ? <>

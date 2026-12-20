@@ -104,11 +104,19 @@ const faqCategories: FAQCategory[] = [
     faqs: [
       {
         question: "How does my online storefront work?",
-        answer: "Turn on your storefront and share your shop link or QR on WhatsApp, Instagram or your profile. When online payments are off, buyers choose your listed products or services and request an invoice with a phone number or email. They can attach one reference photo and, for physical items, a delivery address. Confirm delivery costs before invoicing. With online checkout enabled, customers pay online. Eligible online orders include payment protection through delivery, then cleared funds settle to your bank."
+        answer: "Turn on your storefront and share your shop link or QR on WhatsApp, Instagram or your profile. When online payments are off, buyers choose your listed products or services and request an invoice with a phone number or email. They can attach one reference photo, choose pickup or delivery for physical items and say when they need the order. Buyers get a private tracking link. Update each order in Customer orders as you prepare it, and check What to prepare for each day's items. Confirm delivery costs before invoicing. With online checkout enabled, customers pay online. Eligible online orders include payment protection through delivery, then cleared funds settle to your bank."
+      },
+      {
+        question: "Can customers book appointments or pay a deposit?",
+        answer: "Yes. For services, buyers pick a preferred date and time within your opening hours, and you confirm the booking by sending the invoice. When you review a request, tick Ask for a deposit first to invoice only the deposit. After you record that payment, send the balance invoice from Orders in progress; SuoOps works out the balance. Each invoice has the normal invoice fee. Stock for the order is reduced once, when the balance is paid. Under Measurements & notes you can save a buyer's measurements or preferences; they appear on that buyer's future orders and only your business can see them."
+      },
+      {
+        question: "How do I bring customers back?",
+        answer: "Buyers can tap Get updates on WhatsApp after ordering; that sends SuoOps their order code, and while the chat is active they receive updates there and can reply TRACK anytime. Otherwise updates go by email. Buyers get an Order again link when you complete their order, which refills their last cart in your store. SuoOps reminds email buyers the day before their order is due, follows up once on an invoice that is still unpaid after two days, and reminds you when requests wait more than 12 hours. Customer orders lists your top customers with New invoice and Send store link on WhatsApp. To promote an item, open Inventory → Share product and download or share a picture card with your price, logo and an order QR for WhatsApp Status, Instagram or TikTok."
       },
       {
         question: "How do I take requests without online payments?",
-        answer: "Buyers choose items and provide a name plus phone number or email. Packaging is included, but no payment, checkout fee, courier quote or payment protection applies. Open My Storefront → Customer orders to review requests. Confirm stock and delivery, edit the items or add delivery as a line, then create and send a manual invoice. The usual wallet fee applies at creation. Dismiss unwanted requests. If you enable online payments, ask pending buyers to check out online instead."
+        answer: "Buyers choose items and provide a name plus phone number or email. Packaging is included, but no payment, checkout fee, courier quote or payment protection applies. Open My Storefront → Customer orders to review requests. You see the items, any photo, timing and the delivery area. To protect buyers, their phone, email and full address appear after you send the invoice, which SuoOps delivers to them automatically. Confirm stock and delivery, edit the items or add delivery as a line, then create and send a manual invoice. The usual wallet fee applies at creation. Dismiss unwanted requests. If you enable online payments, ask pending buyers to check out online instead."
       },
       {
         question: "How does delivery work?",

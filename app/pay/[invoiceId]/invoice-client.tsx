@@ -12,7 +12,15 @@ import { UsdtCheckout } from "./usdt-checkout";
 import { CryptoCheckout } from "./crypto-checkout";
 import { formatUsdt, usdtDecimal } from "@/lib/invoice-usdt";
 
+const CONFIRMATION = {
+  suoops: "Confirmed by SuoOps",
+  business: "Recorded by the business",
+  under_review: "Recorded by the business · under review",
+} as const;
+
 type InvoicePublic = components["schemas"]["InvoicePublicOut"] & {
+  payment_confirmation?: "suoops" | "business" | "under_review" | null;
+  tracking_url?: string | null;
   cards_available?: boolean;
   display_number?: string | null;
   pdf_url?: string | null;
@@ -384,6 +392,8 @@ export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl, returning
                 {number && <span>Invoice {number}</span>}
                 {pending && invoice.due_date && <span>Due {formatDate(invoice.due_date)}</span>}
                 {isPaid && invoice.paid_at && <span>Paid {formatPaidAt(invoice.paid_at)}</span>}
+                {isPaid && invoice.payment_confirmation && <span>{CONFIRMATION[invoice.payment_confirmation]}</span>}
+                {invoice.tracking_url && <a className="font-semibold underline" href={invoice.tracking_url}>Track your order</a>}
               </div>
             </div>
             <details className="group border-y border-slate-200">
