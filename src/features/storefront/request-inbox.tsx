@@ -58,6 +58,10 @@ export function RequestInbox() {
     {requests.data?.items.map(request => <article key={request.id} className="space-y-2 break-words border-t pt-3">
       <h3 className="font-semibold">{request.customer_name} · ₦{Number(request.amount).toLocaleString("en-NG")}</h3>
       <p>{[request.customer_phone, request.customer_email].filter(Boolean).join(" · ")}</p>
+      {request.needed_by && <p className="font-medium">Needed by {new Date(request.needed_by).toLocaleString("en-NG", {
+        weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Africa/Lagos",
+      })}</p>}
+      {request.fulfilment_method === "pickup" && <p>Pickup</p>}
       {request.delivery_address && <p className="whitespace-pre-line">Delivery address: {request.delivery_address}</p>}
       {request.has_photo && <PhotoToggle id={request.id} />}
       <time className="text-xs text-slate-600" dateTime={request.created_at}>{new Date(request.created_at).toLocaleString("en-NG")}</time>

@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { parseFeatureGateError, type FeatureGateParsed } from "@/lib/feature-gate";
 
 import { apiClient } from "@/api/client";
-import { requestKey } from "@/api/storefront-requests";
+import { activeOrdersKey, requestKey } from "@/api/storefront-requests";
 import type { components } from "@/api/types";
 import { trackInvoiceCreated } from "@/lib/gtag-events";
 import { invalidateSalesQueries } from "./invalidate-sales-queries";
@@ -54,6 +54,7 @@ export function useCreateInvoice() {
     onSuccess: (_, payload) => {
       if (payload.storefront_request_id != null) {
         void queryClient.invalidateQueries({ queryKey: requestKey });
+        void queryClient.invalidateQueries({ queryKey: activeOrdersKey });
       }
       trackInvoiceCreated();
       invalidateSalesQueries(queryClient);

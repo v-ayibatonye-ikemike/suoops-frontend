@@ -14,6 +14,7 @@ export function Features() {
             <li><strong>1. Buyers choose.</strong> They see your prices and pick products or services and quantities.</li>
             <li><strong>2. They send the details.</strong> Buyers leave a phone number or email and can add a reference photo and a delivery address for physical items.</li>
             <li><strong>3. You review and invoice.</strong> Open the request in Customer orders, confirm stock and delivery costs, then send the invoice with your bank details.</li>
+            <li><strong>4. Buyers track their order.</strong> They get a private link showing when the invoice is sent, payment is received and the order is ready, so they don&apos;t need to message you.</li>
           </ol>
         </section>
         <h2 className="text-center text-3xl font-bold text-brand-evergreen sm:text-4xl">

@@ -306,6 +306,12 @@ export function InvoiceCreateForm({
       {/* WhatsApp Tip */}
       {!embedded && !reviewingDraft && <WhatsAppTip />}
       {storefrontRequest?.has_photo && <RequestPhoto id={storefrontRequest.id} />}
+      {storefrontRequest?.fulfilment_method === "pickup" && <p className="text-sm">Buyer will pick up this order.</p>}
+      {storefrontRequest?.needed_by && (
+        <p className="text-sm">Needed by {new Date(storefrontRequest.needed_by).toLocaleString("en-NG", {
+          weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Africa/Lagos",
+        })}</p>
+      )}
       {storefrontRequest?.delivery_address && (
         <p className="whitespace-pre-line break-words text-sm">Delivery address: {storefrontRequest.delivery_address}</p>
       )}

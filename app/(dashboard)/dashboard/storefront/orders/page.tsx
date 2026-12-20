@@ -4,6 +4,7 @@ import { FeaturePreview } from "@/components/feature-preview";
 import Link from "next/link";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { fetchInvoices } from "@/features/invoices/use-invoices";
+import { ActiveOrders, OrderSchedule } from "@/features/storefront/active-orders";
 import { RequestInbox } from "@/features/storefront/request-inbox";
 
 export default function StoreOrders() {
@@ -21,6 +22,8 @@ export default function StoreOrders() {
     <Link className="inline-flex min-h-11 items-center text-brand-jadeText" href="/dashboard/storefront">← My Storefront</Link>
     <h1 className="text-2xl font-bold">Customer orders</h1>
     <RequestInbox />
+    <OrderSchedule />
+    <ActiveOrders />
     <h2 className="text-lg font-bold">Online orders</h2>
     <FeaturePreview feature="Storefront and delivery" />
     <p className="text-sm">Open an order to manage delivery and buyer messages.</p>
