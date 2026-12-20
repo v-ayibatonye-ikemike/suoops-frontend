@@ -21,6 +21,7 @@ const CONFIRMATION = {
 type InvoicePublic = components["schemas"]["InvoicePublicOut"] & {
   payment_confirmation?: "suoops" | "business" | "under_review" | null;
   tracking_url?: string | null;
+  payment_reference?: string | null;
   cards_available?: boolean;
   display_number?: string | null;
   pdf_url?: string | null;
@@ -528,6 +529,18 @@ export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl, returning
                     </button>
                   </div>
                 ))}
+                {invoice.payment_reference && (
+                  <div className="flex items-center justify-between gap-3 rounded-lg bg-amber-50 p-3">
+                    <div>
+                      <p className="text-xs text-slate-600">Transfer description / reference</p>
+                      <strong className="font-mono">{invoice.payment_reference}</strong>
+                      <p className="mt-1 text-xs text-slate-600">Type this in your transfer description so the business can match your payment.</p>
+                    </div>
+                    <button aria-label="Copy reference" onClick={() => copyField("Reference", invoice.payment_reference!)} className="p-2 font-semibold text-emerald-800">
+                      {copiedField === "Reference" ? "Copied" : "Copy"}
+                    </button>
+                  </div>
+                )}
                 <p>Check the account name and send exactly {amount}. Notify the business below only after sending.</p>
               </div>
             )}

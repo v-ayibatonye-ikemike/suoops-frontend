@@ -191,7 +191,8 @@ export function InvoiceListWithDetail() {
         {/* Search */}
         <input
           type="text"
-          placeholder="Search by customer, ID or amount..."
+          placeholder="Search customer, amount, ID or paste a bank transfer description"
+          aria-label="Search invoices"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           className="mb-4 w-full rounded-lg border border-brand-border bg-white px-4 py-2.5 text-sm text-brand-text outline-none transition focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20"

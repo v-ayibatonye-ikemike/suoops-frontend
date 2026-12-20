@@ -49,7 +49,7 @@ import { useUpdateInvoiceStatus } from "../use-update-invoice-status";
 const mockUseInvoiceDetail = vi.mocked(useInvoiceDetail);
 const mockUseUpdateInvoiceStatus = vi.mocked(useUpdateInvoiceStatus);
 
-type InvoiceDetail = components["schemas"]["InvoiceOutDetailed"];
+type InvoiceDetail = components["schemas"]["InvoiceOutDetailed"] & { payment_reference?: string | null };
 
 describe("InvoiceDetailPanel", () => {
   beforeEach(() => {
@@ -81,6 +81,7 @@ describe("InvoiceDetailPanel", () => {
       invoice_id: "INV-100",
       amount: "5000",
       status: "awaiting_confirmation",
+      payment_reference: "SUO-0034",
       pdf_url: null,
       created_at: "2025-10-17T10:00:00Z",
       due_date: null,
@@ -113,6 +114,8 @@ describe("InvoiceDetailPanel", () => {
     expect(screen.getByText(/Invoice INV-100/)).toBeInTheDocument();
     expect(screen.getByTestId("whatsapp-delivery")).toHaveTextContent("INV-100");
     expect(screen.getByText(/Consulting/)).toBeInTheDocument();
+    expect(screen.getByText("SUO-0034")).toBeVisible();
+    expect(screen.getByText(/look for it in your bank transfer descriptions/)).toBeVisible();
 
     const markPaidButton = screen.getByRole("button", {
       name: /mark as paid/i,

@@ -154,6 +154,12 @@ export function InvoiceDetailPanel({
               Paid {formatPaidAt(invoice.paid_at)}
             </p>
           )}
+          {invoice.invoice_type !== "expense" && invoice.payment_reference && (
+            <p className="mt-1 text-xs text-brand-textMuted">
+              Transfer reference <span className="font-mono font-semibold text-brand-text">{invoice.payment_reference}</span>
+              {invoice.status !== "paid" && " · look for it in your bank transfer descriptions"}
+            </p>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <span
