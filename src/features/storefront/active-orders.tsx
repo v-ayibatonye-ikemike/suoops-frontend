@@ -3,8 +3,10 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  activeOrdersKey, getActiveOrders, getOrderSchedule, requestLimit, updateOrderProgress, type ActiveOrder,
+  activeOrdersKey, getActiveOrders, getOrderSchedule, requestLimit, sendBalanceInvoice, updateOrderProgress,
+  type ActiveOrder,
 } from "@/api/storefront-requests";
+import { Measurements } from "./measurements";
 
 const LAGOS = "Africa/Lagos";
 const ACTION: Record<string, string> = {
@@ -44,6 +46,10 @@ export function ActiveOrders() {
     mutationFn: ({ id, status }: { id: number; status: string }) => updateOrderProgress(id, status),
     onSettled: () => client.invalidateQueries({ queryKey: activeOrdersKey }),
   });
+  const balance = useMutation({
+    mutationFn: sendBalanceInvoice,
+    onSettled: () => client.invalidateQueries({ queryKey: activeOrdersKey }),
+  });
   const total = orders.data?.total ?? 0;
   const copy = async (order: ActiveOrder) => {
     if (!order.tracking_url) return;
@@ -60,6 +66,7 @@ export function ActiveOrders() {
     {orders.isLoading && <p role="status">Loading orders…</p>}
     {orders.isError && <p role="alert">Could not load orders. <button className="underline" onClick={() => void orders.refetch()}>Retry</button></p>}
     {progress.isError && <p role="alert">Could not update that order. Refresh and try again.</p>}
+    {balance.isError && <p role="alert">Could not send the balance invoice. Refresh and try again.</p>}
     {orders.data && total === 0 && <p>No orders in progress. Invoiced storefront requests appear here.</p>}
     {orders.data?.items.map(order => <article key={order.id} className="space-y-2 break-words border-t pt-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -73,6 +80,20 @@ export function ActiveOrders() {
       </p>
       <p className="text-slate-600">{[order.customer_phone, order.customer_email].filter(Boolean).join(" · ")}</p>
       <ul>{order.lines.map((line, index) => <li key={index}>{line.quantity} × {line.description}</li>)}</ul>
+      {order.deposit_amount && <p>
+        Deposit ₦{Number(order.deposit_amount).toLocaleString("en-NG")}
+        {order.balance_due && ` · balance due ₦${Number(order.balance_due).toLocaleString("en-NG")}`}
+      </p>}
+      {order.can_send_balance && <button type="button" disabled={balance.isPending}
+        onClick={() => {
+          if (window.confirm(`Send ${order.customer_name} the balance invoice for ₦${Number(order.balance_due).toLocaleString("en-NG")}? The normal invoice fee applies.`)) {
+            balance.mutate(order);
+          }
+        }}
+        className="min-h-11 rounded-xl bg-brand-evergreen px-4 font-semibold text-white disabled:opacity-50">
+        Send balance invoice
+      </button>}
+      <Measurements requestId={order.id} />
       <div className="flex flex-wrap items-center gap-3">
         {order.next_statuses.map(next => <button key={next.status} type="button" disabled={progress.isPending}
           onClick={() => {

@@ -61,9 +61,11 @@ type Props = {
   internationalCardsAvailable?: boolean;
   usdtCheckoutAvailable?: boolean;
   cryptoAssets?: string[];
+  hours?: Record<string, { open: string; close: string }> | null;
 };
 
 const MAX_CART_PRODUCTS = 20;
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const MAX_PRODUCT_QUANTITY = 50;
 
 const formatCurrency = (value: number | null) => {
@@ -84,8 +86,10 @@ export function StoreCatalog({
   internationalCardsAvailable = false,
   usdtCheckoutAvailable = false,
   cryptoAssets,
+  hours,
 }: Props) {
   const { apiBaseUrl } = getConfig();
+  const [reorderNote, setReorderNote] = useState<string | null>(null);
 
   const [cart, setCart] = useState<Record<number, number>>({});
   const [checkoutOpen, setCheckoutOpen] = useState(false);
@@ -213,6 +217,41 @@ export function StoreCatalog({
       setCheckoutOpen(true);
     }
   }, [productById]);
+
+  // "Order again" link from a tracking page: /store/{slug}?reorder={token}.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const token = new URLSearchParams(window.location.search).get("reorder");
+    if (!token) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch(`${apiBaseUrl}/public/orders/${encodeURIComponent(token)}`, { cache: "no-store" });
+        if (!res.ok) return;
+        const order = (await res.json()) as {
+          store: { slug: string | null }; lines: { product_id?: number | null; quantity: number }[];
+        };
+        if (cancelled || order.store.slug !== slug) return;
+        const next: Record<number, number> = {};
+        for (const line of order.lines) {
+          const product = line.product_id ? productById.get(line.product_id) : undefined;
+          if (product?.in_stock && Object.keys(next).length < MAX_CART_PRODUCTS) {
+            next[product.id] = Math.min(MAX_PRODUCT_QUANTITY, (next[product.id] ?? 0) + line.quantity);
+          }
+        }
+        if (!Object.keys(next).length) {
+          setReorderNote("The items from your last order aren't available right now. Browse the store for similar items.");
+          return;
+        }
+        setCart(next);
+        setReorderNote("We added your last order. Check the items and quantities before you continue.");
+        setCheckoutOpen(true);
+      } catch {
+        /* the store still works without the shortcut */
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [apiBaseUrl, slug, productById]);
 
   // Deep link from a category QR: /store/{slug}?category_id={id} (rename-proof)
   // — resolve the category's CURRENT name from its id. Falls back to a legacy
@@ -775,6 +814,7 @@ export function StoreCatalog({
             <button type="button" onClick={closeCheckout} className="mt-3 min-h-11 font-semibold underline">Continue shopping</button>
           </div> :
           <fieldset disabled={submitting}>
+            {reorderNote && <p role="status" className="mb-3 rounded-lg bg-slate-50 p-3 text-sm text-slate-700">{reorderNote}</p>}
             {count === 0 && (
               <div className="mb-4 rounded-xl bg-slate-50 p-5 text-center">
                 <p className="font-semibold text-slate-900">Your cart is empty</p>
@@ -922,7 +962,12 @@ export function StoreCatalog({
                       <p className="mt-1 text-sm text-slate-600">The seller will confirm any delivery fee before invoicing.</p>
                     </>}
                   </fieldset>}
-                  <label htmlFor={`${checkoutId}-needed-by`} className="mb-1 mt-4 block text-xs font-medium text-slate-700">When do you need it? (optional)</label>
+                  <label htmlFor={`${checkoutId}-needed-by`} className="mb-1 mt-4 block text-xs font-medium text-slate-700">
+                    {noDelivery ? "Preferred date and time (optional)" : "When do you need it? (optional)"}
+                  </label>
+                  {noDelivery && hours && Object.keys(hours).length > 0 && <p className="mb-1 text-xs text-slate-600">
+                    Open {Object.keys(hours).sort().map(day => `${DAYS[Number(day)]} ${hours[day].open}–${hours[day].close}`).join(", ")} (Lagos time). The seller confirms your booking by sending the invoice.
+                  </p>}
                   <input id={`${checkoutId}-needed-by`} type="datetime-local" value={neededBy}
                     min={new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)}
                     onChange={event => setNeededBy(event.target.value)}

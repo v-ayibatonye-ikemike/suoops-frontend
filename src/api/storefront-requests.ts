@@ -50,6 +50,36 @@ export interface ActiveOrder {
   lines: { description: string; quantity: number }[];
   tracking_url: string | null;
   next_statuses: { status: string; label: string }[];
+  deposit_amount?: string | null;
+  balance_due?: string | null;
+  balance_invoice_id?: string | null;
+  can_send_balance?: boolean;
+}
+
+export interface MeasurementEntry { name: string; value: string }
+
+export const measurementsKey = (requestId: number) => ["storefront-measurements", requestId] as const;
+
+export async function getMeasurements(requestId: number) {
+  const { data } = await apiClient.get<{ entries: MeasurementEntry[]; updated_at: string | null }>(
+    `${path}/${requestId}/measurements`,
+  );
+  return data;
+}
+
+export async function saveMeasurements(requestId: number, entries: MeasurementEntry[]) {
+  const { data } = await apiClient.put<{ entries: MeasurementEntry[] }>(`${path}/${requestId}/measurements`, { entries });
+  return data;
+}
+
+/** The server computes the balance; the amount here only satisfies the request shape. */
+export async function sendBalanceInvoice(order: ActiveOrder) {
+  const { data } = await apiClient.post<{ invoice_id: string }>("/invoices/", {
+    invoice_type: "revenue", currency: "NGN", storefront_request_id: order.id, request_balance: true,
+    amount: Number(order.balance_due ?? 0) || 1, customer_name: order.customer_name,
+    customer_phone: order.customer_phone || undefined, customer_email: order.customer_email || undefined,
+  });
+  return data;
 }
 
 export interface ScheduleDay {
@@ -75,5 +105,21 @@ export async function getOrderSchedule() {
 
 export async function updateOrderProgress(id: number, status: string) {
   const { data } = await apiClient.post<ActiveOrder>(`${path}/${id}/progress`, { status });
+  return data;
+}
+
+export interface TopCustomer {
+  name: string;
+  phone: string | null;
+  email: string | null;
+  orders: number;
+  total: string;
+  last_paid_at: string | null;
+}
+
+export async function getTopCustomers() {
+  const { data } = await apiClient.get<{ days: number; store_link: string | null; customers: TopCustomer[] }>(
+    "/inventory/storefront/top-customers",
+  );
   return data;
 }

@@ -56,6 +56,9 @@ jobs:
           app/verify/\[invoiceId\]/__tests__/page.test.tsx
           app/track/\[token\]/__tests__/page.test.tsx
           src/features/storefront/__tests__/active-orders.test.tsx
+          src/features/storefront/__tests__/store-reorder.test.tsx
+          src/features/storefront/__tests__/top-customers.test.tsx
+          src/features/inventory/__tests__/share-card.test.tsx
           support-suoops/app/admin/fraud/__tests__/financial-integrity.test.tsx
           src/features/support/__tests__/smart-support.test.tsx
           src/features/support/__tests__/support-navigation.test.tsx

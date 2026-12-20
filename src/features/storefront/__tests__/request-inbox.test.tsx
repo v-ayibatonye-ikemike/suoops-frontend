@@ -72,3 +72,21 @@ it("blocks conversion when payments are enabled but permits dismissal", async ()
   await waitFor(() => expect(apiClient.delete).toHaveBeenCalledWith("/inventory/storefront/requests/32"));
   expect(await screen.findByText("0 pending invoice requests")).toBeVisible();
 });
+
+it("asks for a valid deposit before sending the first invoice", async () => {
+  vi.mocked(apiClient.post).mockResolvedValue({ data: { invoice_id: "INV-9", delivery_status: { email: "accepted" } } });
+  setup(false);
+  fireEvent.click(await screen.findByRole("button", { name: /Review & create/ }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Ask for a deposit first" }));
+  const deposit = screen.getByLabelText("Deposit amount (₦)");
+  const send = screen.getByRole("button", { name: "Create invoice & send for payment" });
+  fireEvent.change(deposit, { target: { value: "2000" } });
+  fireEvent.click(send);
+  expect(await screen.findByText(/deposit and the balance must each be at least/)).toBeVisible();
+  expect(apiClient.post).not.toHaveBeenCalled();
+  fireEvent.change(deposit, { target: { value: "500" } });
+  fireEvent.click(send);
+  await waitFor(() => expect(apiClient.post).toHaveBeenCalledWith("/invoices/", expect.objectContaining({
+    storefront_request_id: 32, deposit_amount: 500, amount: 2050,
+  }), undefined));
+});

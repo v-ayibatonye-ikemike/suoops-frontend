@@ -6,6 +6,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { fetchInvoices } from "@/features/invoices/use-invoices";
 import { ActiveOrders, OrderSchedule } from "@/features/storefront/active-orders";
 import { RequestInbox } from "@/features/storefront/request-inbox";
+import { TopCustomers } from "@/features/storefront/top-customers";
 
 export default function StoreOrders() {
   const history = useInfiniteQuery({
@@ -24,6 +25,7 @@ export default function StoreOrders() {
     <RequestInbox />
     <OrderSchedule />
     <ActiveOrders />
+    <TopCustomers />
     <h2 className="text-lg font-bold">Online orders</h2>
     <FeaturePreview feature="Storefront and delivery" />
     <p className="text-sm">Open an order to manage delivery and buyer messages.</p>

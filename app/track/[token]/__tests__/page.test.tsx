@@ -33,6 +33,7 @@ it("shows the merchant's order progress, items and payment link", async () => {
   expect(screen.getByRole("list", { name: "Order progress" })).toHaveTextContent(/Payment received \(not yet\)/);
   expect(screen.getByText("Birthday cake")).toBeVisible();
   expect(screen.queryByText(/SuoOps/)).toBeNull();
+  expect(screen.queryByRole("link", { name: "Order again" })).toBeNull();
 });
 
 it("explains a declined request without progress steps", async () => {
@@ -45,4 +46,10 @@ it("explains a declined request without progress steps", async () => {
 it("tells the buyer when the link is wrong", async () => {
   await show(new Response(null, { status: 404 }));
   expect(screen.getByRole("heading", { name: "Order not found" })).toBeVisible();
+});
+
+it("offers Order again once an order is completed", async () => {
+  await show(Response.json({ ...order, stage: "completed", stage_label: "Completed", pay_url: null }));
+  expect(screen.getByRole("link", { name: "Order again" }))
+    .toHaveAttribute("href", "/store/ada-cakes?reorder=abc123abc123abc123abc123");
 });

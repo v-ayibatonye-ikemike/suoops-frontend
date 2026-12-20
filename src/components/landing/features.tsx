@@ -11,7 +11,7 @@ export function Features() {
             <p className="mt-3 text-brand-charcoal/80">Put your shop link in your Instagram bio, share it on WhatsApp or display your QR code. You can take requests even with online payments off.</p>
           </div>
           <ol className="space-y-3 rounded-xl bg-brand-mint p-5 text-brand-evergreen">
-            <li><strong>1. Buyers choose.</strong> They see your prices and pick products or services and quantities.</li>
+            <li><strong>1. Buyers choose.</strong> They see your prices and pick products or services and quantities, or book a time for a service.</li>
             <li><strong>2. They send the details.</strong> Buyers leave a phone number or email and can add a reference photo and a delivery address for physical items.</li>
             <li><strong>3. You review and invoice.</strong> Open the request in Customer orders, confirm stock and delivery costs, then send the invoice with your bank details.</li>
             <li><strong>4. Buyers track their order.</strong> They get a private link showing when the invoice is sent, payment is received and the order is ready, so they don&apos;t need to message you.</li>

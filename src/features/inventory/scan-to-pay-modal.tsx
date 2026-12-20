@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { X, Download, Copy, Check } from "lucide-react";
 import { apiClient } from "@/api/client";
+import { ShareCard } from "./share-card";
 import { copyText, downloadDataUrl } from "@/lib/download";
 
 interface ScanToPay {
@@ -51,9 +52,9 @@ export function ScanToPayModal({ productId, productName, onClose }: ScanToPayMod
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-gray-800 shadow-xl">
+      <div className="max-h-[90dvh] w-full max-w-sm overflow-y-auto rounded-2xl bg-white dark:bg-gray-800 shadow-xl">
         <div className="flex items-center justify-between border-b border-gray-200 dark:border-gray-700 px-5 py-4">
-          <h2 className="text-base font-bold text-gray-900 dark:text-white">Product QR code</h2>
+          <h2 className="text-base font-bold text-gray-900 dark:text-white">Share product</h2>
           <button
             onClick={onClose}
             className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
@@ -97,6 +98,7 @@ export function ScanToPayModal({ productId, productName, onClose }: ScanToPayMod
               <p className="mt-3 text-xs text-gray-400">
                 Print it, put it on your shelf or shop, or share the image.
               </p>
+              <ShareCard productId={productId} productName={productName} />
             </>
           ) : null}
         </div>

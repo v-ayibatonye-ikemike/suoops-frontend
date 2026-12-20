@@ -60,6 +60,8 @@ export function InvoiceCreateForm({
       : [emptyLine()],
   );
   const [reviewingDraft, setReviewingDraft] = useState(Boolean(initialDraft));
+  const [askDeposit, setAskDeposit] = useState(false);
+  const [deposit, setDeposit] = useState("");
   const [helperKey, setHelperKey] = useState(0);
 
   // UI State
@@ -196,10 +198,19 @@ export function InvoiceCreateForm({
       setError("Enter a positive total that can be represented in whole kobo.");
       return;
     }
+    const depositAmount = storefrontRequest && askDeposit ? Number(deposit) : null;
+    if (depositAmount !== null && (
+      !Number.isFinite(depositAmount) || Math.round(depositAmount * 100) / 100 !== depositAmount
+      || depositAmount < MIN_SALE_NAIRA || depositAmount > parsedAmount - MIN_SALE_NAIRA
+    )) {
+      setError(`The deposit and the balance must each be at least ₦${MIN_SALE_NAIRA}.`);
+      return;
+    }
 
     try {
       const payload: InvoiceCreatePayload = {
         ...(storefrontRequest && { storefront_request_id: storefrontRequest.id }),
+        ...(depositAmount !== null && { deposit_amount: depositAmount }),
         invoice_type: "revenue",
         amount: parsedAmount,
         currency,
@@ -320,6 +331,21 @@ export function InvoiceCreateForm({
         {storefrontRequest ? "Confirm stock and prices. Add any agreed delivery charge as a separate item before sending this manual invoice."
           : "Enter prices in naira (₦). Customers choose an available payment method at checkout."}
       </p>
+      {storefrontRequest && <fieldset className="space-y-2 rounded-lg border border-brand-border p-3 text-sm">
+        <label className="flex min-h-11 items-center gap-2 font-medium">
+          <input type="checkbox" checked={askDeposit} onChange={event => setAskDeposit(event.target.checked)} />
+          Ask for a deposit first
+        </label>
+        {askDeposit && <>
+          <label htmlFor="request-deposit" className="block text-xs font-medium">Deposit amount (₦)</label>
+          <input id="request-deposit" inputMode="decimal" value={deposit} onChange={event => setDeposit(event.target.value)}
+            className="min-h-11 w-full rounded-lg border border-brand-border px-3" />
+          <p className="text-brand-textMuted">
+            The buyer pays this deposit now. After you record it, send the balance invoice from Orders in progress.
+            Each invoice has the normal invoice fee.
+          </p>
+        </>}
+      </fieldset>}
       {reviewingDraft && initialDraft?.currency === "USD" && (
         <p role="alert">Dollar prices were not converted. Enter the items and their naira prices below.</p>
       )}

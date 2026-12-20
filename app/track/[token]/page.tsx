@@ -12,7 +12,8 @@ type Tracking = {
   created_at: string | null;
   updated_at: string | null;
   amount: string;
-  lines: { description: string; quantity: number }[];
+  lines: { description: string; quantity: number; product_id?: number | null }[];
+  deposit_amount?: string | null;
   pay_url: string | null;
   payment_confirmation: "suoops" | "business" | "under_review" | null;
 };
@@ -113,11 +114,16 @@ export default async function TrackOrderPage({ params }: RouteProps) {
           ))}
         </ul>
         <p className="mt-3 flex justify-between font-semibold"><span>Total</span><span>{naira(order.amount)}</span></p>
+        {order.deposit_amount && <p className="mt-1 flex justify-between text-slate-600"><span>Deposit</span><span>{naira(order.deposit_amount)}</span></p>}
         {order.updated_at && <p className="mt-3 text-xs text-slate-500">Last update {when(order.updated_at)}</p>}
       </section>
 
       <div className="mt-6 flex flex-wrap gap-4 text-sm">
         {order.store.whatsapp_url && <a className="inline-flex min-h-11 items-center font-semibold underline" href={order.store.whatsapp_url}>Message {name}</a>}
+        {order.store.slug && order.stage === "completed" && (
+          <a className="inline-flex min-h-11 items-center rounded-lg bg-slate-900 px-4 font-semibold text-white"
+            href={`/store/${encodeURIComponent(order.store.slug)}?reorder=${encodeURIComponent(token)}`}>Order again</a>
+        )}
         {order.store.slug && <a className="inline-flex min-h-11 items-center underline" href={`/store/${encodeURIComponent(order.store.slug)}`}>Visit store</a>}
       </div>
     </main>

@@ -15,6 +15,8 @@ export type InvoiceLineInput = components["schemas"]["InvoiceLineIn"];
 export type InvoiceCreatePayload = components["schemas"]["InvoiceCreate"] & {
   invoice_type: "revenue" | "expense";
   storefront_request_id?: number;
+  deposit_amount?: number;
+  request_balance?: boolean;
   vendor_name?: string;
   category?: string;
   notes?: string;
