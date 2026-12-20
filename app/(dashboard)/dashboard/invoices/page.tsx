@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Suspense } from "react";
 import { Plus } from "lucide-react";
 
@@ -36,7 +37,15 @@ export default function InvoicesPage() {
                   Check what is unpaid, share an invoice or open a receipt.
                 </p>
               </div>
-              <NewInvoiceButton />
+              <div className="flex gap-2">
+                <Link
+                  href="/dashboard/invoices/match"
+                  className="inline-flex items-center justify-center rounded-xl border border-brand-border px-4 py-2.5 text-sm font-semibold text-brand-text"
+                >
+                  Match transfers
+                </Link>
+                <NewInvoiceButton />
+              </div>
             </div>
 
             <Suspense

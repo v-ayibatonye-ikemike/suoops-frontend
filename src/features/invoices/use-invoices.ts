@@ -5,7 +5,11 @@ import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { apiClient } from "@/api/client";
 import type { components } from "@/api/types";
 
-export type Invoice = components["schemas"]["InvoiceOut"];
+export type Invoice = components["schemas"]["InvoiceOut"] & {
+  payment_reference?: string | null;
+  amount_paid?: string | null;
+  balance_due?: string | null;
+};
 
 export interface PaginatedResponse<T> {
   items: T[];
