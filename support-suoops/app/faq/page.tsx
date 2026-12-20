@@ -116,7 +116,7 @@ const faqCategories: FAQCategory[] = [
       },
       {
         question: "How do I take requests without online payments?",
-        answer: "Buyers choose items and provide a name plus phone number or email. Packaging is included, but no payment, checkout fee, courier quote or payment protection applies. Open My Storefront → Customer orders to review requests. Confirm stock and delivery, edit the items or add delivery as a line, then create and send a manual invoice. The usual wallet fee applies at creation. Dismiss unwanted requests. If you enable online payments, ask pending buyers to check out online instead."
+        answer: "Buyers choose items and provide a name plus phone number or email. Packaging is included, but no payment, checkout fee, courier quote or payment protection applies. Open My Storefront → Customer orders to review requests. You see the items, any photo, timing and the delivery area. To protect buyers, their phone, email and full address appear after you send the invoice, which SuoOps delivers to them automatically. Confirm stock and delivery, edit the items or add delivery as a line, then create and send a manual invoice. The usual wallet fee applies at creation. Dismiss unwanted requests. If you enable online payments, ask pending buyers to check out online instead."
       },
       {
         question: "How does delivery work?",

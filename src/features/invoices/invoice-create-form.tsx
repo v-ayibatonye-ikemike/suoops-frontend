@@ -60,6 +60,10 @@ export function InvoiceCreateForm({
       : [emptyLine()],
   );
   const [reviewingDraft, setReviewingDraft] = useState(Boolean(initialDraft));
+  const requestChannel = storefrontRequest
+    ? [storefrontRequest.has_phone && "WhatsApp", storefrontRequest.has_email && "email"].filter(Boolean).join(" and ")
+    : "";
+  const sendsInvoice = Boolean(storefrontRequest) || Boolean(customerPhone.trim() || customerEmail.trim());
   const [askDeposit, setAskDeposit] = useState(false);
   const [deposit, setDeposit] = useState("");
   const [helperKey, setHelperKey] = useState(0);
@@ -215,8 +219,10 @@ export function InvoiceCreateForm({
         amount: parsedAmount,
         currency,
         customer_name: customerName.trim(),
-        customer_phone: customerPhone.trim() || undefined,
-        customer_email: customerEmail.trim() || undefined,
+        ...(!storefrontRequest && {
+          customer_phone: customerPhone.trim() || undefined,
+          customer_email: customerEmail.trim() || undefined,
+        }),
         due_date: dueDate || undefined,
         lines: preparedLines,
       };
@@ -323,8 +329,10 @@ export function InvoiceCreateForm({
           weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Africa/Lagos",
         })}</p>
       )}
-      {storefrontRequest?.delivery_address && (
-        <p className="whitespace-pre-line break-words text-sm">Delivery address: {storefrontRequest.delivery_address}</p>
+      {storefrontRequest?.fulfilment_method === "delivery" && (
+        <p className="whitespace-pre-line break-words text-sm">
+          {storefrontRequest.delivery_area ? `Delivery area: ${storefrontRequest.delivery_area}` : "Delivery requested"}. The full address appears after you send the invoice.
+        </p>
       )}
 
       <p className="text-sm text-brand-textMuted">
@@ -360,6 +368,9 @@ export function InvoiceCreateForm({
         onCustomerNameChange={setCustomerName}
         onCustomerPhoneChange={setCustomerPhone}
         onCustomerEmailChange={setCustomerEmail}
+        contactNote={storefrontRequest
+          ? `SuoOps sends this invoice to the buyer's ${requestChannel || "contact"} from their request. You'll see their contact details after you send it.`
+          : undefined}
       />
       </section>
 
@@ -437,11 +448,12 @@ export function InvoiceCreateForm({
         </details>
       )}
       <section aria-label="Delivery summary" className="space-y-2 break-words rounded-xl border border-brand-border bg-brand-background p-4 text-sm text-brand-text">
-        <h3 className="font-semibold">{customerPhone.trim() || customerEmail.trim() ? "Check delivery details" : "Save without sending"}</h3>
+        <h3 className="font-semibold">{sendsInvoice ? "Check delivery details" : "Save without sending"}</h3>
         {customerName.trim() && <p>Customer: {customerName.trim()}</p>}
         {customerPhone.trim() && <p>WhatsApp: {customerPhone.trim()}</p>}
         {customerEmail.trim() && <p>Email: {customerEmail.trim()}</p>}
-        {!customerPhone.trim() && !customerEmail.trim() && <p>You can share the payment link after saving.</p>}
+        {storefrontRequest && <p>Sent to the buyer&apos;s {requestChannel || "contact"} from their request.</p>}
+        {!sendsInvoice && <p>You can share the payment link after saving.</p>}
         {fee !== null && <div className="space-y-1 border-t border-brand-border pt-2 tabular-nums">
           <p>Invoice total: ₦{(previewKobo / 100).toLocaleString("en-NG", { minimumFractionDigits: 2 })}</p>
           {online ? <>
@@ -470,7 +482,7 @@ export function InvoiceCreateForm({
           ? "Creating..."
           : needsTopUp
           ? "Insufficient wallet balance"
-          : customerPhone.trim() || customerEmail.trim()
+          : sendsInvoice
           ? "Create invoice & send for payment"
           : "Create invoice"}
       </Button>

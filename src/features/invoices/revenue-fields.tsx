@@ -5,6 +5,8 @@ interface RevenueFieldsProps {
   onCustomerNameChange: (value: string) => void;
   onCustomerPhoneChange: (value: string) => void;
   onCustomerEmailChange: (value: string) => void;
+  /** Explains where the invoice goes when the contact is filled in by SuoOps instead. */
+  contactNote?: string;
 }
 
 export function RevenueFields({
@@ -14,6 +16,7 @@ export function RevenueFields({
   onCustomerNameChange,
   onCustomerPhoneChange,
   onCustomerEmailChange,
+  contactNote,
 }: RevenueFieldsProps) {
   const id = useId();
   return (
@@ -28,6 +31,7 @@ export function RevenueFields({
           className="w-full rounded-lg border border-brand-border bg-white px-3 py-2 text-sm text-brand-text outline-none transition focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20"
         />
       </div>
+      {contactNote ? <p className="text-sm text-brand-textMuted sm:col-span-2">{contactNote}</p> : <>
       <div>
         <label htmlFor={`${id}-phone`} className="mb-1 block text-xs font-medium text-brand-textMuted">Customer phone</label>
         <input
@@ -53,6 +57,7 @@ export function RevenueFields({
         />
         <p className="mt-1 text-xs text-brand-textMuted">Optional. Leave both contacts blank to save only.</p>
       </div>
+      </>}
     </div>
   );
 }

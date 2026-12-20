@@ -32,7 +32,9 @@ type FeatureGateError = Error & { featureGate?: FeatureGateParsed };
 
 async function createInvoice(payload: InvoiceCreatePayload): Promise<Invoice> {
   try {
-    const needsPdfToShare = payload.invoice_type === "revenue" && !payload.customer_phone && !payload.customer_email;
+    // Storefront request invoices always go to the buyer's contact, which the server fills in.
+    const needsPdfToShare = payload.invoice_type === "revenue" && payload.storefront_request_id == null
+      && !payload.customer_phone && !payload.customer_email;
     const { data } = await apiClient.post<Invoice>("/invoices/", payload, needsPdfToShare
       ? { params: { async_pdf: false } }
       : undefined);

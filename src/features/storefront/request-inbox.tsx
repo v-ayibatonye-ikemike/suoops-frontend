@@ -58,16 +58,18 @@ export function RequestInbox() {
     {dismiss.isError && <p role="alert">Unable to dismiss this request. Please try again.</p>}
     {requests.data?.items.map(request => <article key={request.id} className="space-y-2 break-words border-t pt-3">
       <h3 className="font-semibold">{request.customer_name} · ₦{Number(request.amount).toLocaleString("en-NG")}</h3>
-      <p>{[request.customer_phone, request.customer_email].filter(Boolean).join(" · ")}</p>
+      <p className="text-slate-600">
+        {[request.has_phone && "WhatsApp", request.has_email && "email"].filter(Boolean).join(" and ") || "Contact"} provided. Contact details appear after you send the invoice.
+      </p>
       {request.needed_by && <p className="font-medium">Needed by {new Date(request.needed_by).toLocaleString("en-NG", {
         weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Africa/Lagos",
       })}</p>}
       {request.fulfilment_method === "pickup" && <p>Pickup</p>}
-      {request.delivery_address && <p className="whitespace-pre-line">Delivery address: {request.delivery_address}</p>}
+      {request.fulfilment_method === "delivery" && <p>{request.delivery_area ? `Delivery area: ${request.delivery_area}` : "Delivery requested"}</p>}
       {request.has_photo && <PhotoToggle id={request.id} />}
       <time className="text-xs text-slate-600" dateTime={request.created_at}>{new Date(request.created_at).toLocaleString("en-NG")}</time>
       <ul>{request.lines.map((line, index) => <li key={index}>{line.quantity} × {line.description} · ₦{line.unit_price.toLocaleString("en-NG")} each</li>)}</ul>
-      {(request.customer_phone || request.customer_email) && <Measurements requestId={request.id} />}
+      {(request.has_phone || request.has_email) && <Measurements requestId={request.id} />}
       <div className="flex flex-wrap gap-3">
         {manual && <button className="min-h-11 rounded-xl bg-brand-evergreen px-4 text-white" disabled={dismiss.isPending}
           onClick={() => setReview(request)}>Review & create invoice</button>}

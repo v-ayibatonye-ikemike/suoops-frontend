@@ -6,6 +6,10 @@ export interface StorefrontRequest {
   customer_phone: string | null;
   customer_email: string | null;
   delivery_address?: string | null;
+  /** Contact and full address stay hidden until the request is invoiced or declined. */
+  has_phone?: boolean;
+  has_email?: boolean;
+  delivery_area?: string | null;
   has_photo?: boolean;
   fulfilment_method?: "pickup" | "delivery" | null;
   needed_by?: string | null;
