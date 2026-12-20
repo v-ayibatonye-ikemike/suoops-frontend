@@ -52,6 +52,9 @@ jobs:
           src/features/storefront/__tests__/request-inbox.test.tsx
           src/features/storefront/__tests__/store-catalog-checkout.test.tsx
           src/features/settings/__tests__/merchant-hub.test.tsx
+          app/pay/\[invoiceId\]/__tests__/invoice-client.test.tsx
+          app/verify/\[invoiceId\]/__tests__/page.test.tsx
+          support-suoops/app/admin/fraud/__tests__/financial-integrity.test.tsx
           src/features/support/__tests__/smart-support.test.tsx
           src/features/support/__tests__/support-navigation.test.tsx
           src/features/dashboard/__tests__/dashboard-layout.test.tsx

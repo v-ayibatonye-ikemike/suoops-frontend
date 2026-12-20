@@ -15,6 +15,8 @@ type Verification = {
   created_at: string;
   verified_at: string;
   authentic: boolean;
+  payment_confirmation?: "suoops" | "business" | "under_review" | null;
+  payment_confirmation_label?: string | null;
 };
 
 type RouteProps = { params: Promise<{ invoiceId: string }> };
@@ -127,7 +129,7 @@ export default async function VerifyInvoicePage({ params }: RouteProps) {
           </div>
           <h1 className="mt-3 text-xl font-bold text-white">Verified invoice</h1>
           <p className="mt-1 text-xs text-brand-citrus">
-            This invoice is genuine and issued through SuoOps.
+            This document is genuine and issued through SuoOps.
           </p>
         </div>
 
@@ -173,6 +175,21 @@ export default async function VerifyInvoicePage({ params }: RouteProps) {
                 </span>
               </dd>
             </div>
+            {data.payment_confirmation && (
+              <div
+                role="note"
+                className={`rounded-lg px-3 py-2 text-xs ${
+                  data.payment_confirmation === "suoops"
+                    ? "bg-emerald-50 text-emerald-800"
+                    : "border border-amber-200 bg-amber-50 text-amber-900"
+                }`}
+              >
+                <p className="font-semibold">{data.payment_confirmation_label}</p>
+                {data.payment_confirmation !== "suoops" && (
+                  <p className="mt-1">Confirm the money in your own bank account before relying on this receipt.</p>
+                )}
+              </div>
+            )}
             <div className="flex items-center justify-between">
               <dt className="text-slate-500">Billed to</dt>
               <dd className="font-medium text-slate-800">{data.customer_name}</dd>
@@ -228,7 +245,7 @@ export default async function VerifyInvoicePage({ params }: RouteProps) {
         </div>
 
         <p className="mt-6 text-center text-[11px] text-brand-citrus/80">
-          🔐 Verified by SuoOps · {formatDateTime(data.verified_at)}
+          🔐 Document verified by SuoOps · {formatDateTime(data.verified_at)}
         </p>
       </div>
     </div>
