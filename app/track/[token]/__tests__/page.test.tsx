@@ -34,6 +34,8 @@ it("shows the merchant's order progress, items and payment link", async () => {
   expect(screen.getByText("Birthday cake")).toBeVisible();
   expect(screen.queryByText(/SuoOps/)).toBeNull();
   expect(screen.queryByRole("link", { name: "Order again" })).toBeNull();
+  const updates = new URL(screen.getByRole("link", { name: "Get updates on WhatsApp" }).getAttribute("href")!);
+  expect(updates.searchParams.get("text")).toContain("TRK-abc123abc123abc123abc123");
 });
 
 it("explains a declined request without progress steps", async () => {
@@ -41,6 +43,7 @@ it("explains a declined request without progress steps", async () => {
   expect(screen.getByText(/could not take this order request/)).toBeVisible();
   expect(screen.queryByRole("list", { name: "Order progress" })).toBeNull();
   expect(screen.queryByText(/Needed by/)).toBeNull();
+  expect(screen.queryByRole("link", { name: "Get updates on WhatsApp" })).toBeNull();
 });
 
 it("tells the buyer when the link is wrong", async () => {

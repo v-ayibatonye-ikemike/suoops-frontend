@@ -8,6 +8,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { Drawer } from "@/components/ui/drawer";
 import { MIN_SALE_NAIRA, storefrontFee } from "@/constants/pricing";
 import { getConfig } from "@/lib/config";
+import { orderUpdatesLink } from "@/constants/whatsapp";
 import { BuyerShoppingAssistant } from "./buyer-shopping-assistant";
 import { CurrentLocationCapture, type CapturedLocation } from "./current-location-capture";
 
@@ -798,9 +799,11 @@ export function StoreCatalog({
             <p role="status">Request sent. The seller can now review it and send your invoice. No payment was taken.</p>
             {trackingUrl && <div className="mt-4 rounded-xl bg-slate-50 p-4 text-sm">
               <p className="font-semibold text-slate-900">Track your order</p>
-              <p className="mt-1 text-slate-600">Save this link to see when your invoice is sent and your order is ready.</p>
+              <p className="mt-1 text-slate-600">Save this link to see when your invoice is sent and your order is ready. For WhatsApp updates from SuoOps, send the prepared message.</p>
               <div className="mt-3 flex flex-wrap gap-3">
                 <a href={trackingUrl} className="inline-flex min-h-11 items-center rounded-lg bg-slate-900 px-4 font-semibold text-white">Open tracking page</a>
+                <a href={orderUpdatesLink(trackingUrl, storeName)} target="_blank" rel="noopener noreferrer"
+                  className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-4 font-semibold">Get updates on WhatsApp</a>
                 <button type="button" className="min-h-11 font-semibold underline" onClick={async () => {
                   try {
                     await navigator.clipboard.writeText(trackingUrl);

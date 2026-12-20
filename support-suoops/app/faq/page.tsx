@@ -112,7 +112,7 @@ const faqCategories: FAQCategory[] = [
       },
       {
         question: "How do I bring customers back?",
-        answer: "Buyers get an Order again link when you complete their order, which refills their last cart in your store. SuoOps reminds email buyers the day before their order is due, follows up once on an invoice that is still unpaid after two days, and reminds you when requests wait more than 12 hours. Customer orders lists your top customers with New invoice and Send store link on WhatsApp. To promote an item, open Inventory → Share product and download or share a picture card with your price, logo and an order QR for WhatsApp Status, Instagram or TikTok."
+        answer: "Buyers can tap Get updates on WhatsApp after ordering; that sends SuoOps their order code, and while the chat is active they receive updates there and can reply TRACK anytime. Otherwise updates go by email. Buyers get an Order again link when you complete their order, which refills their last cart in your store. SuoOps reminds email buyers the day before their order is due, follows up once on an invoice that is still unpaid after two days, and reminds you when requests wait more than 12 hours. Customer orders lists your top customers with New invoice and Send store link on WhatsApp. To promote an item, open Inventory → Share product and download or share a picture card with your price, logo and an order QR for WhatsApp Status, Instagram or TikTok."
       },
       {
         question: "How do I take requests without online payments?",

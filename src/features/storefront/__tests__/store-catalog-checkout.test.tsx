@@ -303,6 +303,9 @@ describe("StoreCatalog checkout quotes", () => {
     });
     expect(screen.getByText(/Request sent/)).toBeVisible();
     expect(screen.getByRole("link", { name: "Open tracking page" })).toHaveAttribute("href", tracking);
+    const updates = new URL(screen.getByRole("link", { name: "Get updates on WhatsApp" }).getAttribute("href")!);
+    expect(updates.pathname).toBe("/2348106865807");
+    expect(updates.searchParams.get("text")).toMatch(/from Test store\. TRK-abc123abc123abc123abc123$/);
     expect(screen.queryByRole("button", { name: /Review request/ })).toBeNull();
   });
 

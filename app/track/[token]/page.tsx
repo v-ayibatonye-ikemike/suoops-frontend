@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { getConfig } from "@/lib/config";
+import { orderUpdatesLink } from "@/constants/whatsapp";
 
 type Tracking = {
   store: { name: string | null; slug: string | null; logo_url: string | null; whatsapp_url: string | null };
@@ -120,6 +121,10 @@ export default async function TrackOrderPage({ params }: RouteProps) {
 
       <div className="mt-6 flex flex-wrap gap-4 text-sm">
         {order.store.whatsapp_url && <a className="inline-flex min-h-11 items-center font-semibold underline" href={order.store.whatsapp_url}>Message {name}</a>}
+        {!closed && order.stage !== "completed" && (
+          <a className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-4 font-semibold"
+            href={orderUpdatesLink(token, name)} target="_blank" rel="noopener noreferrer">Get updates on WhatsApp</a>
+        )}
         {order.store.slug && order.stage === "completed" && (
           <a className="inline-flex min-h-11 items-center rounded-lg bg-slate-900 px-4 font-semibold text-white"
             href={`/store/${encodeURIComponent(order.store.slug)}?reorder=${encodeURIComponent(token)}`}>Order again</a>
