@@ -60,7 +60,7 @@ const faqCategories: FAQCategory[] = [
       },
       {
         question: "How do I track payment status?",
-        answer: "View all invoices in your dashboard. Each invoice shows its status (pending, paid, etc.). Every invoice has a transfer reference such as SUO-010J, and the payment page asks customers to type it in their transfer description. When a transfer arrives, copy its description from your bank app and paste it into the invoice search to find the matching invoice. Check the money is in your account, then click 'Mark as Paid' to update the status and optionally send a receipt."
+        answer: "View all invoices in your dashboard. Each invoice shows its status (pending, paid, etc.). Every invoice has a transfer reference such as SUO-010J, and the payment page asks customers to type it in their transfer description. When a transfer arrives, copy its description from your bank app and paste it into the invoice search to find the matching invoice. Check the money is in your account, then click 'Mark as Paid' to update the status and optionally send a receipt. If a customer pays in parts, record each amount under 'Payments received' on the invoice; the customer's pay page then shows only the balance, and the last payment marks the invoice paid. With many transfers, use 'Match transfers' on the Invoices page: paste your bank alerts or upload a statement (CSV) and SuoOps suggests the invoice for each transfer, so you can record them in a few taps."
       },
       {
         question: "Can I download invoices as PDF?",

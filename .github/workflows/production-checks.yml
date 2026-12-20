@@ -53,6 +53,8 @@ jobs:
           src/features/storefront/__tests__/store-catalog-checkout.test.tsx
           src/features/settings/__tests__/merchant-hub.test.tsx
           app/pay/\[invoiceId\]/__tests__/invoice-client.test.tsx
+          src/features/invoices/__tests__/part-payments.test.tsx
+          src/features/invoices/__tests__/match-transfers.test.tsx
           app/verify/\[invoiceId\]/__tests__/page.test.tsx
           app/track/\[token\]/__tests__/page.test.tsx
           src/features/storefront/__tests__/active-orders.test.tsx
