@@ -7,6 +7,7 @@ import { apiClient } from "@/api/client";
 import type { components } from "@/api/types";
 
 export type InvoiceDetail = components["schemas"]["InvoiceOutDetailed"] & {
+  payment_reference?: string | null;
   storefront_delivery_address?: string | null;
   storefront_photo?: string | null;
   checkout_closed?: boolean;

@@ -6,6 +6,23 @@ import { InvoiceClient } from "../invoice-client";
 const invoice = { invoice_id: "INV-1", status: "paid", amount: "1000", business_name: "Test store" };
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status });
 
+describe("Transfer reference", () => {
+  it("shows a copyable reference with the bank details", async () => {
+    window.history.replaceState({}, "", "/pay/INV-1");
+    vi.stubGlobal("fetch", vi.fn());
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { clipboard: { writeText } });
+    render(<InvoiceClient initialInvoice={{
+      ...invoice, status: "pending", currency: "NGN", online_payments_enabled: false, payment_reference: "SUO-010J",
+      account_number: "0123456789", account_name: "Seller", bank_name: "Bank",
+    }} invoiceId="INV-1" apiBaseUrl="http://api.test" />);
+    expect(screen.getByText("SUO-010J")).toBeVisible();
+    expect(screen.getByText(/Type this in your transfer description/)).toBeVisible();
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Copy reference" })));
+    expect(writeText).toHaveBeenCalledWith("SUO-010J");
+  });
+});
+
 describe("Paid invoice provenance", () => {
   it.each([
     ["business", "Recorded by the business"],

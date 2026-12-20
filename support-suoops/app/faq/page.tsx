@@ -60,7 +60,7 @@ const faqCategories: FAQCategory[] = [
       },
       {
         question: "How do I track payment status?",
-        answer: "View all invoices in your dashboard. Each invoice shows its status (pending, paid, etc.). When a customer pays, click 'Mark as Paid' to update the status and optionally send a receipt."
+        answer: "View all invoices in your dashboard. Each invoice shows its status (pending, paid, etc.). Every invoice has a transfer reference such as SUO-010J, and the payment page asks customers to type it in their transfer description. When a transfer arrives, copy its description from your bank app and paste it into the invoice search to find the matching invoice. Check the money is in your account, then click 'Mark as Paid' to update the status and optionally send a receipt."
       },
       {
         question: "Can I download invoices as PDF?",
