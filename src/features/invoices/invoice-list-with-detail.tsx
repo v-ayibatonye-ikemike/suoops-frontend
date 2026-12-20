@@ -273,6 +273,11 @@ export function InvoiceListWithDetail() {
                       <p className="mt-0.5 text-sm font-bold text-brand-primary">
                         {formatInvoiceAmount(Number(invoice.amount) || 0, invoice.currency ?? "NGN")}
                       </p>
+                      {Number(invoice.amount_paid ?? 0) > 0 && invoice.status !== "paid" && invoice.status !== "cancelled" && (
+                        <p className="text-xs font-medium text-amber-700">
+                          Part paid · {formatInvoiceAmount(Number(invoice.balance_due) || 0, invoice.currency ?? "NGN")} due
+                        </p>
+                      )}
                     </div>
                     <span
                       className={`flex-shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold uppercase tracking-wide ${badgeToneClass(

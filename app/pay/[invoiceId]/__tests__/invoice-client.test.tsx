@@ -21,6 +21,18 @@ describe("Transfer reference", () => {
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Copy reference" })));
     expect(writeText).toHaveBeenCalledWith("SUO-010J");
   });
+
+  it("asks for only the balance after a part payment", () => {
+    window.history.replaceState({}, "", "/pay/INV-1");
+    vi.stubGlobal("fetch", vi.fn());
+    render(<InvoiceClient initialInvoice={{
+      ...invoice, amount: "15000", status: "pending", currency: "NGN", online_payments_enabled: false,
+      amount_paid: "5000", balance_due: "10000", account_number: "0123456789", account_name: "Seller", bank_name: "Bank",
+    }} invoiceId="INV-1" apiBaseUrl="http://api.test" />);
+    expect(screen.getByText("Balance due")).toBeVisible();
+    expect(screen.getByText(/Paid so far .*5,000.* of .*15,000/)).toBeVisible();
+    expect(screen.getByText(/send exactly .*10,000/)).toBeVisible();
+  });
 });
 
 describe("Paid invoice provenance", () => {

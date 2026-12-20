@@ -13,6 +13,7 @@ import { buildInvoiceShareLink } from "@/lib/share-link";
 import { formatUsdt } from "@/lib/invoice-usdt";
 import { getInvoiceStatusErrorMessage, useUpdateInvoiceStatus } from "./use-update-invoice-status";
 import { StorefrontOrderPanel } from "./storefront-order-panel";
+import { PartPayments } from "./part-payments";
 import { ReferencePhoto } from "@/features/storefront/reference-photo";
 import { InvoiceWhatsAppDelivery } from "./invoice-whatsapp-delivery";
 import { CopyInvoicePdfLink } from "./copy-invoice-pdf-link";
@@ -410,7 +411,9 @@ export function InvoiceDetailPanel({
                   <button
                     type="button"
                     onClick={() => {
-                      if (confirm(`Confirm you received the full ${formatInvoiceAmount(Number(invoice.amount), invoiceCurrency)} for this invoice. This records payment in your business books; SuoOps may review it separately.`)) {
+                      const partPaid = Number(invoice.amount_paid ?? 0) > 0;
+                      const owed = formatInvoiceAmount(Number(partPaid ? invoice.balance_due : invoice.amount), invoiceCurrency);
+                      if (confirm(`Confirm you received ${partPaid ? "the remaining" : "the full"} ${owed} for this invoice. This records payment in your business books; SuoOps may review it separately.`)) {
                         mutation.mutate("paid");
                       }
                     }}
@@ -436,6 +439,8 @@ export function InvoiceDetailPanel({
                 </button>
               </div>
             )}
+
+            {invoice.invoice_type !== "expense" && !fixed && invoice.online_fee_kobo == null && <PartPayments invoice={invoice} />}
 
             {/* Re-open cancelled invoice */}
             {invoice.status === "cancelled" && invoice.checkout_closed && (

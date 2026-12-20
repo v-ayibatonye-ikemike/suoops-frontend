@@ -22,6 +22,8 @@ type InvoicePublic = components["schemas"]["InvoicePublicOut"] & {
   payment_confirmation?: "suoops" | "business" | "under_review" | null;
   tracking_url?: string | null;
   payment_reference?: string | null;
+  amount_paid?: string | null;
+  balance_due?: string | null;
   cards_available?: boolean;
   display_number?: string | null;
   pdf_url?: string | null;
@@ -351,6 +353,9 @@ export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl, returning
   );
 
   const amount = formatCurrency(invoice.amount, cur);
+  // After a part payment the buyer pays only the balance, by transfer.
+  const partPaid = !isPaid && Boolean(invoice.balance_due) && Number(invoice.amount_paid ?? 0) > 0;
+  const due = partPaid ? formatCurrency(invoice.balance_due!, cur) : amount;
   const number = invoice.display_number?.trim() || (invoiceId.length <= 12 ? invoiceId : null);
   const business = invoice.business_name || "Business";
   const items = invoice.lines ?? [];
@@ -379,16 +384,17 @@ export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl, returning
               </div>
             </header>
             <div className="my-5 md:my-10">
-              <p className="text-slate-600">{isPaid ? "Amount paid" : canPay ? "Amount due" : "Invoice total"}</p>
+              <p className="text-slate-600">{isPaid ? "Amount paid" : partPaid ? "Balance due" : canPay ? "Amount due" : "Invoice total"}</p>
               <div className="my-1 flex items-center gap-2">
-                <strong className="text-4xl tracking-tight tabular-nums lg:text-5xl">{amount}</strong>
+                <strong className="text-4xl tracking-tight tabular-nums lg:text-5xl">{due}</strong>
                 {canPay && !reservedCoin && (
                   <button aria-label="Copy amount" className="shrink-0 cursor-pointer p-3 text-emerald-700"
-                    onClick={() => copyField("amount", fixed ? usdtDecimal(Number(invoice.amount)) : String(invoice.amount))}>
+                    onClick={() => copyField("amount", fixed ? usdtDecimal(Number(invoice.amount)) : String(partPaid ? invoice.balance_due : invoice.amount))}>
                     {copiedField === "amount" ? <Check size={18} /> : <Copy size={18} />}
                   </button>
                 )}
               </div>
+              {partPaid && <p className="text-sm text-slate-600">Paid so far {formatCurrency(invoice.amount_paid!, cur)} of {amount}</p>}
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
                 {number && <span>Invoice {number}</span>}
                 {pending && invoice.due_date && <span>Due {formatDate(invoice.due_date)}</span>}
@@ -541,7 +547,7 @@ export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl, returning
                     </button>
                   </div>
                 )}
-                <p>Check the account name and send exactly {amount}. Notify the business below only after sending.</p>
+                <p>Check the account name and send exactly {due}. Notify the business below only after sending.</p>
               </div>
             )}
             {method === "card" && invoice.international_cards_available && (
