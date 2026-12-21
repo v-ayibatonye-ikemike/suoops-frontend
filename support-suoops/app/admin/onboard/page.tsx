@@ -192,12 +192,20 @@ export default function SMEOnboardPage() {
                   </p>
                 </div>
               </div>
-              <button
-                onClick={resetForm}
-                className="mt-4 px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors text-sm"
-              >
-                Onboard Another Business
-              </button>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <a
+                  href={`/admin/concierge?id=${result.user_id}`}
+                  className="px-4 py-2 bg-emerald-900 text-white rounded-lg hover:bg-emerald-800 transition-colors text-sm"
+                >
+                  Set up their page
+                </a>
+                <button
+                  onClick={resetForm}
+                  className="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors text-sm"
+                >
+                  Onboard Another Business
+                </button>
+              </div>
             </div>
           </div>
         </div>
