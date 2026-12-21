@@ -529,6 +529,13 @@ export default function BusinessesPage() {
                           <div className="text-xs text-slate-500">
                             {biz.business_name ? biz.name : biz.phone}
                           </div>
+                          <a
+                            href={`/admin/concierge?id=${biz.id}`}
+                            onClick={(e) => e.stopPropagation()}
+                            className="text-xs text-emerald-800 underline"
+                          >
+                            Set up page
+                          </a>
                         </td>
 
                         {/* Health */}
