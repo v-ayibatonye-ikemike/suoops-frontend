@@ -32,3 +32,18 @@ it("explains what is missing when a card can't be made", async () => {
   mount();
   expect(await screen.findByText(/Turn on your storefront and add a selling price/)).toBeVisible();
 });
+
+it("makes a business card for the whole store", async () => {
+  URL.createObjectURL = vi.fn(() => "blob:store");
+  URL.revokeObjectURL = vi.fn();
+  vi.mocked(apiClient.get).mockResolvedValue({ data: new Blob(["png"], { type: "image/png" }) });
+  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <ShareCard productName="Nuts About Cakes" />
+  </QueryClientProvider>);
+  expect(await screen.findByRole("heading", { name: "Your business card" })).toBeVisible();
+  expect(await screen.findByAltText("Nuts About Cakes business card")).toHaveAttribute("src", "blob:store");
+  expect(screen.getByRole("link", { name: "Download" })).toHaveAttribute("download", "nuts-about-cakes-story.png");
+  expect(apiClient.get).toHaveBeenCalledWith("/inventory/storefront/share-card", {
+    params: { layout: "story" }, responseType: "blob",
+  });
+});
