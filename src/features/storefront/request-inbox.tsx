@@ -61,9 +61,9 @@ export function RequestInbox() {
       <p className="text-slate-600">
         {[request.has_phone && "WhatsApp", request.has_email && "email"].filter(Boolean).join(" and ") || "Contact"} provided. Contact details appear after you send the invoice.
       </p>
-      {request.needed_by && <p className="font-medium">Needed by {new Date(request.needed_by).toLocaleString("en-NG", {
+      {request.needed_by && <p className="font-medium">{request.duration_minutes ? "Booking" : "Needed by"} {new Date(request.needed_by).toLocaleString("en-NG", {
         weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Africa/Lagos",
-      })}</p>}
+      })}{request.duration_minutes ? ` · ${request.duration_minutes} min` : ""}</p>}
       {request.fulfilment_method === "pickup" && <p>Pickup</p>}
       {request.fulfilment_method === "delivery" && <p>{request.delivery_area ? `Delivery area: ${request.delivery_area}` : "Delivery requested"}</p>}
       {request.has_photo && <PhotoToggle id={request.id} />}

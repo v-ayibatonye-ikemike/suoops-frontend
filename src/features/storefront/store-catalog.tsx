@@ -50,6 +50,7 @@ export type StoreProduct = {
   category?: string | null;
   category_id?: number | null;
   fulfilment_type?: "physical" | "service" | "digital" | null;
+  duration_minutes?: number | null;
   pack_price?: number | null;
 };
 
@@ -68,6 +69,23 @@ type Props = {
 const MAX_CART_PRODUCTS = 20;
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const MAX_PRODUCT_QUANTITY = 50;
+
+/** Next open days (Lagos) as YYYY-MM-DD, for the booking date picker. */
+function openDays(hours: Record<string, { open: string; close: string }>, count = 14): string[] {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(new Date());
+  const days: string[] = [];
+  for (let offset = 0; days.length < count && offset < 60; offset++) {
+    const day = new Date(`${today}T12:00:00+01:00`);
+    day.setUTCDate(day.getUTCDate() + offset);
+    const iso = day.toISOString().slice(0, 10);
+    if (hours[String((day.getUTCDay() + 6) % 7)]) days.push(iso);
+  }
+  return days;
+}
+
+const dayLabel = (iso: string) => new Date(`${iso}T12:00:00+01:00`).toLocaleDateString("en-NG", {
+  weekday: "short", day: "numeric", month: "short", timeZone: "Africa/Lagos",
+});
 
 const formatCurrency = (value: number | null) => {
   if (value == null) return "—";
@@ -107,6 +125,11 @@ export function StoreCatalog({
   const [trackingCopied, setTrackingCopied] = useState(false);
   const [requestMethod, setRequestMethod] = useState<"pickup" | "delivery">("pickup");
   const [neededBy, setNeededBy] = useState("");
+  const [bookingDate, setBookingDate] = useState("");
+  const [bookingSlot, setBookingSlot] = useState("");
+  const [slots, setSlots] = useState<string[] | null>(null);
+  const [slotsError, setSlotsError] = useState<string | null>(null);
+  const [slotsVersion, setSlotsVersion] = useState(0);
   const [location, setLocation] = useState<CapturedLocation | null>(null);
   const [deliveryNote, setDeliveryNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -187,6 +210,8 @@ export function StoreCatalog({
       return { ...c, [id]: Math.min(MAX_PRODUCT_QUANTITY, (c[id] ?? 0) + 1) };
     });
   };
+  const bookable = (p: StoreProduct) =>
+    p.fulfilment_type === "service" && !onlinePaymentsEnabled && Boolean(hours && Object.keys(hours).length);
   const dec = (id: number) =>
     setCart((c) => ({ ...c, [id]: Math.max(0, (c[id] ?? 0) - 1) }));
   const remove = (id: number) => setCart((c) => ({ ...c, [id]: 0 }));
@@ -291,6 +316,31 @@ export function StoreCatalog({
       const ft = productById.get(Number(id))?.fulfilment_type ?? "physical";
       return ft === "service" || ft === "digital";
     });
+  // A services-only request at a store with opening hours is a booking: pick a free slot.
+  const bookingMinutes = noDelivery && !onlinePaymentsEnabled && hours && Object.keys(hours).length > 0
+    ? cartEntries.reduce((sum, [id, q]) => {
+      const p = productById.get(Number(id));
+      return p?.fulfilment_type === "service" ? sum + (p.duration_minutes ?? 60) * q : sum;
+    }, 0)
+    : 0;
+  const isBooking = bookingMinutes > 0;
+  const bookingDays = useMemo(() => (hours ? openDays(hours) : []), [hours]);
+  useEffect(() => {
+    if (!isBooking || !bookingDate) return;
+    let live = true;
+    setSlots(null);
+    setSlotsError(null);
+    fetch(`${apiBaseUrl}/public/store/${slug}/slots?date=${bookingDate}&minutes=${bookingMinutes}`, { cache: "no-store" })
+      .then(async res => {
+        if (!res.ok) throw new Error();
+        const data = (await res.json()) as { slots: string[] };
+        if (!live) return;
+        setSlots(data.slots);
+        setBookingSlot(current => (data.slots.includes(current) ? current : ""));
+      })
+      .catch(() => { if (live) setSlotsError("Couldn't load times. Try again."); });
+    return () => { live = false; };
+  }, [isBooking, bookingDate, bookingMinutes, apiBaseUrl, slug, slotsVersion]);
 
   // Fetch live courier options once the buyer has a phone + location + items.
   // Debounced; refetched when the cart or location changes. When the store's
@@ -400,7 +450,8 @@ export function StoreCatalog({
     : phone && !/^\+?\d{6,15}$/.test(phone.replace(/[\s()-]/g, "")) ? "Check your phone number."
     : email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? "Check your email address." : null;
   const neededByTime = neededBy ? new Date(neededBy).getTime() : null;
-  const requestHint = contactHint
+  const requestHint = (isBooking && !bookingSlot ? "Choose a date and time for your booking." : null)
+    ?? contactHint
     ?? (!noDelivery && requestMethod === "delivery" && deliveryNote.trim().length < 4 ? "Add your delivery address." : null)
     ?? (neededByTime !== null && !(neededByTime > Date.now()) ? "Choose a future date and time." : null);
   const readyForPayment =
@@ -469,7 +520,9 @@ export function StoreCatalog({
             ...(photo && { reference_photo: photo }),
             ...(!noDelivery && { fulfilment_method: requestMethod }),
             ...(!noDelivery && requestMethod === "delivery" && { delivery_address: deliveryNote.trim() }),
-            ...(neededBy && { needed_by: new Date(neededBy).toISOString() }),
+            ...(isBooking
+              ? { needed_by: `${bookingDate}T${bookingSlot}:00+01:00` }
+              : neededBy && { needed_by: new Date(neededBy).toISOString() }),
           }),
           expected_total_kobo: totalKobo,
           items: cartEntries.map(([id, q]) => ({
@@ -489,6 +542,11 @@ export function StoreCatalog({
                   : [],
               ).join(". ")
             : null;
+        if (res.status === 409 && isBooking) {
+          // Someone took the slot first: reload the free times.
+          setBookingSlot("");
+          setSlotsVersion(v => v + 1);
+        }
         throw new Error(detail || (onlinePaymentsEnabled ? "Could not place your order. Please try again." : "Could not send your request. Please try again."));
       }
       const data = (await res.json()) as {
@@ -504,6 +562,9 @@ export function StoreCatalog({
         setTrackingCopied(false);
         setRequestMethod("pickup");
         setNeededBy("");
+        setBookingDate("");
+        setBookingSlot("");
+        setSlots(null);
         setCart({});
         setCustomerName("");
         setCustomerEmail("");
@@ -735,11 +796,14 @@ export function StoreCatalog({
                   ) : (
                     <button
                       type="button"
-                      onClick={() => add(p.id)}
+                      onClick={() => {
+                        add(p.id);
+                        if (bookable(p)) setCheckoutOpen(true);
+                      }}
                       disabled={!canAdd(p.id)}
                       className="mt-2 min-h-11 rounded-xl bg-brand-evergreen py-2 text-sm font-semibold text-white transition hover:bg-brand-jadeHover disabled:opacity-50"
                     >
-                      Add
+                      {bookable(p) ? "Book" : "Add"}
                     </button>
                   )
                 ) : (
@@ -965,6 +1029,27 @@ export function StoreCatalog({
                       <p className="mt-1 text-sm text-slate-600">The seller will confirm any delivery fee before invoicing.</p>
                     </>}
                   </fieldset>}
+                  {isBooking ? <fieldset className="mt-4">
+                    <legend className="mb-1 block text-xs font-medium text-slate-700">Choose a day and time ({bookingMinutes} min, Lagos time)</legend>
+                    <div role="radiogroup" aria-label="Booking day" className="flex gap-2 overflow-x-auto pb-1">
+                      {bookingDays.map(day => <button key={day} type="button" role="radio" aria-checked={bookingDate === day}
+                        onClick={() => { setBookingDate(day); setBookingSlot(""); }}
+                        className={`min-h-11 shrink-0 rounded-lg border px-3 text-sm ${bookingDate === day ? "border-brand-jade bg-brand-jade/10 font-semibold" : "border-slate-200"}`}>
+                        {dayLabel(day)}
+                      </button>)}
+                    </div>
+                    {bookingDate && (slotsError ? <p role="alert" className="mt-2 text-xs text-amber-700">{slotsError}</p>
+                      : slots === null ? <p className="mt-2 text-xs text-slate-500">Loading free times…</p>
+                      : slots.length === 0 ? <p className="mt-2 text-xs text-slate-600">No free times on this day. Choose another day.</p>
+                      : <div role="radiogroup" aria-label="Booking time" className="mt-2 grid grid-cols-4 gap-2">
+                        {slots.map(slot => <button key={slot} type="button" role="radio" aria-checked={bookingSlot === slot}
+                          onClick={() => setBookingSlot(slot)}
+                          className={`min-h-11 rounded-lg border text-sm ${bookingSlot === slot ? "border-brand-jade bg-brand-jade text-white font-semibold" : "border-slate-200"}`}>
+                          {slot}
+                        </button>)}
+                      </div>)}
+                    <p className="mt-2 text-xs text-slate-600">Only free times are shown. {storeName} confirms your booking by sending the invoice.</p>
+                  </fieldset> : <>
                   <label htmlFor={`${checkoutId}-needed-by`} className="mb-1 mt-4 block text-xs font-medium text-slate-700">
                     {noDelivery ? "Preferred date and time (optional)" : "When do you need it? (optional)"}
                   </label>
@@ -975,6 +1060,7 @@ export function StoreCatalog({
                     min={new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)}
                     onChange={event => setNeededBy(event.target.value)}
                     className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm" />
+                  </>}
                 </div>
               ) : noDelivery ? (
                 <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-[11px] text-emerald-700">

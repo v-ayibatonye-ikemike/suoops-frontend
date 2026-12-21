@@ -34,6 +34,7 @@ export interface StorefrontStatus {
   listable_product_count?: number;
   suggestions?: string[];
   social_promotion_opt_in?: boolean;
+  booking_capacity?: number;
 }
 
 export interface StorefrontUpdate {
@@ -45,6 +46,7 @@ export interface StorefrontUpdate {
   hours?: StorefrontHours | null;
   announcement?: string;
   social_promotion_opt_in?: boolean;
+  booking_capacity?: number;
 }
 
 export interface StorefrontQr {

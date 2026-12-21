@@ -73,7 +73,7 @@ export function ActiveOrders() {
         <h3 className="font-semibold">{order.customer_name} · ₦{Number(order.amount).toLocaleString("en-NG")}</h3>
         <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold">{order.stage_label}</span>
       </div>
-      {order.needed_by && <p className="font-medium">Needed by {dueTime(order.needed_by)}</p>}
+      {order.needed_by && <p className="font-medium">{order.duration_minutes ? "Booking" : "Needed by"} {dueTime(order.needed_by)}{order.duration_minutes ? ` · ${order.duration_minutes} min` : ""}</p>}
       <p>
         {order.fulfilment_method === "delivery" ? `Delivery to ${order.delivery_address ?? "address not given"}`
           : order.fulfilment_method === "pickup" ? "Pickup" : "No pickup or delivery needed"}

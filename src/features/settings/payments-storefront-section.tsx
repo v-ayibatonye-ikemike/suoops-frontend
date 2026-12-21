@@ -181,6 +181,8 @@ export function PaymentsStorefrontSection({ mode = "storefront" }: { mode?: "pay
     setDetails(previous => ({ ...previous, announcement: saved?.announcement ?? "" }));
   }, [saved?.announcement]);
   useEffect(() => { setHours(saved?.hours ?? {}); }, [saved?.hours]);
+  const [capacity, setCapacity] = useState(1);
+  useEffect(() => { setCapacity(saved?.booking_capacity ?? 1); }, [saved?.booking_capacity]);
 
   const toggleDay = (i: number) =>
     setHours((h) => {
@@ -205,6 +207,7 @@ export function PaymentsStorefrontSection({ mode = "storefront" }: { mode?: "pay
         description: desc.trim(),
         announcement: details.announcement.trim(),
         hours,
+        booking_capacity: capacity,
       }),
     onSuccess: () => {
       toast.success("Storefront saved.");
@@ -691,6 +694,20 @@ export function PaymentsStorefrontSection({ mode = "storefront" }: { mode?: "pay
                     );
                   })}
                 </div>
+                <label className="mt-3 block text-xs font-medium text-brand-textMuted">
+                  Bookings at the same time
+                  <input
+                    type="number"
+                    min={1}
+                    max={50}
+                    value={capacity}
+                    onChange={(e) => setCapacity(Math.max(1, Math.min(50, Number(e.target.value) || 1)))}
+                    className="mt-1 w-24 rounded-md border border-brand-border bg-white px-2 py-1 text-xs text-brand-text"
+                  />
+                  <span className="mt-1 block font-normal">
+                    For services: how many customers you can serve at once (chairs, staff or rooms). Booked times are hidden when full.
+                  </span>
+                </label>
               </div>
 
               </>}
