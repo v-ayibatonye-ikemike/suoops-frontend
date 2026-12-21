@@ -5,7 +5,8 @@ import { InvoiceCapacity } from "./collection-capacity";
 import { InvoiceFeeSchedule } from "@/components/invoice-fee-schedule";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
-import { Check, Copy, CreditCard, Download, ExternalLink, QrCode, Store } from "lucide-react";
+import { Check, Copy, CreditCard, Download, ExternalLink, ImageIcon, QrCode, Store } from "lucide-react";
+import { ShareCard } from "@/features/inventory/share-card";
 
 import {
   disableStorefront,
@@ -55,6 +56,7 @@ export function PaymentsStorefrontSection({ mode = "storefront" }: { mode?: "pay
   const [copied, setCopied] = useState(false);
   const [accepted, setAccepted] = useState(false);
   const [showQr, setShowQr] = useState(false);
+  const [showCard, setShowCard] = useState(false);
   const [showAdvice, setShowAdvice] = useState(false);
   const [panel, setPanel] = useState("");
 
@@ -503,7 +505,20 @@ export function PaymentsStorefrontSection({ mode = "storefront" }: { mode?: "pay
                 <QrCode className="h-3.5 w-3.5" />
                 {showQr ? "Hide QR" : "QR code"}
               </button>
+              <button
+                type="button"
+                onClick={() => setShowCard((v) => !v)}
+                className="inline-flex items-center gap-1 rounded-md bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 shadow-sm ring-1 ring-slate-200 transition hover:bg-slate-100"
+              >
+                <ImageIcon className="h-3.5 w-3.5" />
+                {showCard ? "Hide business card" : "Business card"}
+              </button>
             </div>
+            {showCard ? (
+              <div className="rounded-lg border border-brand-border bg-white p-4">
+                <ShareCard productName={bank?.business_name || "store"} />
+              </div>
+            ) : null}
             {showQr ? (
               <div className="rounded-lg border border-brand-border bg-white p-4 text-center">
                 {storefrontQr.isLoading ? (
