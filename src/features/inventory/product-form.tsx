@@ -67,6 +67,7 @@ export function ProductForm({
     unit: product?.unit ?? "pcs",
     track_stock: product?.track_stock ?? initialType === "physical",
     fulfilment_type: product?.fulfilment_type ?? initialType,
+    duration_minutes: product?.duration_minutes ?? null,
   });
 
   const [error, setError] = useState<string | null>(null);
@@ -270,6 +271,23 @@ export function ProductForm({
                 Changing this only affects new orders. Orders already placed keep
                 the type they had at checkout.
               </p>
+            )}
+            {formData.fulfilment_type === "service" && (
+              <label className="mt-3 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                Booking length
+                <select
+                  value={formData.duration_minutes ?? 60}
+                  onChange={(e) => setFormData({ ...formData, duration_minutes: Number(e.target.value) })}
+                  className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-700"
+                >
+                  {[15, 30, 45, 60, 90, 120, 180, 240, 360, 480].map((m) => (
+                    <option key={m} value={m}>{m < 60 ? `${m} min` : `${m / 60} hour${m === 60 ? "" : "s"}`}</option>
+                  ))}
+                </select>
+                <span className="mt-1 block text-xs font-normal text-gray-500">
+                  Customers book a free time slot of this length within your opening hours.
+                </span>
+              </label>
             )}
           </div>
 

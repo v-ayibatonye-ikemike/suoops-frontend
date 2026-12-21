@@ -13,6 +13,7 @@ export interface StorefrontRequest {
   has_photo?: boolean;
   fulfilment_method?: "pickup" | "delivery" | null;
   needed_by?: string | null;
+  duration_minutes?: number | null;
   amount: string;
   created_at: string;
   lines: Array<{ description: string; product_id: number | null; quantity: number; unit_price: number }>;
@@ -46,6 +47,7 @@ export interface ActiveOrder {
   delivery_address: string | null;
   fulfilment_method: "pickup" | "delivery" | null;
   needed_by: string | null;
+  duration_minutes?: number | null;
   stage: string;
   stage_label: string;
   invoice_id: string;

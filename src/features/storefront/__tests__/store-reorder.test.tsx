@@ -37,14 +37,40 @@ it("ignores reorder links from another store", async () => {
   expect(screen.queryByRole("dialog", { name: "Invoice request" })).toBeNull();
 });
 
-it("shows opening hours when booking a service", () => {
-  vi.stubGlobal("fetch", vi.fn());
-  render(<StoreCatalog slug="demo" storeName="Demo" onlinePaymentsEnabled={false}
-    products={[{ ...soap, name: "Haircut", fulfilment_type: "service" }]}
-    hours={{ "0": { open: "09:00", close: "17:00" }, "5": { open: "10:00", close: "16:00" } }} />);
-  fireEvent.click(screen.getByRole("button", { name: "Add" }));
-  fireEvent.click(screen.getByRole("button", { name: /Review request/ }));
-  expect(screen.getByLabelText("Preferred date and time (optional)")).toBeVisible();
-  expect(screen.getByText(/Open Mon 09:00–17:00, Sat 10:00–16:00/)).toBeVisible();
-  expect(screen.queryByRole("radio", { name: "Delivery" })).toBeNull();
+it("books a service from free time slots and reloads them if the slot was just taken", async () => {
+  const everyDay = Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map(d => [String(d), { open: "09:00", close: "17:00" }]));
+  const requests: Record<string, unknown>[] = [];
+  let free = ["09:00", "10:00", "10:30"];
+  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    if (url.includes("/slots?")) return Response.json({ slots: free });
+    requests.push(JSON.parse(String(init?.body)));
+    if (requests.length === 1) {
+      free = ["09:00", "10:30"];
+      return Response.json({ detail: "That time is no longer available. Choose another time." }, { status: 409 });
+    }
+    return Response.json({ received: true, tracking_url: "https://suoops.com/track/x" });
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  render(<StoreCatalog slug="demo" storeName="Demo Barbers" onlinePaymentsEnabled={false} hours={everyDay}
+    products={[{ ...soap, name: "Haircut", price: 5000, fulfilment_type: "service", duration_minutes: 30 }]} />);
+
+  fireEvent.click(screen.getByRole("button", { name: "Book" }));
+  const dialog = within(await screen.findByRole("dialog", { name: "Invoice request" }));
+  expect(dialog.getByText(/Choose a day and time \(30 min, Lagos time\)/)).toBeVisible();
+  expect(dialog.queryByLabelText(/Preferred date and time/)).toBeNull();
+  const days = dialog.getAllByRole("radio", { name: /\w{3}, \d+ \w{3}|\w{3} \d+ \w{3}/ });
+  fireEvent.click(days[1]);
+  await waitFor(() => expect(fetchMock.mock.calls.some(([u]) => /\/public\/store\/demo\/slots\?date=\d{4}-\d{2}-\d{2}&minutes=30$/.test(String(u)))).toBe(true));
+  fireEvent.change(dialog.getByLabelText(/Your name/i), { target: { value: "Ada" } });
+  fireEvent.change(dialog.getByLabelText(/Email/i), { target: { value: "ada@example.com" } });
+  expect(dialog.getByText("Choose a date and time for your booking.")).toBeVisible();
+  fireEvent.click(await dialog.findByRole("radio", { name: "10:00" }));
+  fireEvent.click(dialog.getByRole("button", { name: /Send invoice request/ }));
+
+  expect(await dialog.findByText("That time is no longer available. Choose another time.")).toBeVisible();
+  expect(requests[0].needed_by).toMatch(/^\d{4}-\d{2}-\d{2}T10:00:00\+01:00$/);
+  await waitFor(() => expect(dialog.queryByRole("radio", { name: "10:00" })).toBeNull());
+  fireEvent.click(dialog.getByRole("radio", { name: "10:30" }));
+  fireEvent.click(dialog.getByRole("button", { name: /Send invoice request/ }));
+  await waitFor(() => expect(requests[1]?.needed_by).toMatch(/T10:30:00\+01:00$/));
 });

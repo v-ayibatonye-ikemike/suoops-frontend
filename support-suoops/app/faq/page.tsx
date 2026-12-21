@@ -108,7 +108,7 @@ const faqCategories: FAQCategory[] = [
       },
       {
         question: "Can customers book appointments or pay a deposit?",
-        answer: "Yes. For services, buyers pick a preferred date and time within your opening hours, and you confirm the booking by sending the invoice. When you review a request, tick Ask for a deposit first to invoice only the deposit. After you record that payment, send the balance invoice from Orders in progress; SuoOps works out the balance. Each invoice has the normal invoice fee. Stock for the order is reduced once, when the balance is paid. Under Measurements & notes you can save a buyer's measurements or preferences; they appear on that buyer's future orders and only your business can see them."
+        answer: "Yes. Mark the item as a Service in Inventory and choose its booking length. Customers tap Book on your store, pick a day and one of your free time slots, and send the request; times that are already booked or outside your opening hours aren't shown. In your storefront settings, set how many customers you can serve at the same time. You confirm the booking by sending the invoice. When you review a request, tick Ask for a deposit first to invoice only the deposit. After you record that payment, send the balance invoice from Orders in progress; SuoOps works out the balance. Each invoice has the normal invoice fee. Stock for the order is reduced once, when the balance is paid. Under Measurements & notes you can save a buyer's measurements or preferences; they appear on that buyer's future orders and only your business can see them."
       },
       {
         question: "How do I bring customers back?",

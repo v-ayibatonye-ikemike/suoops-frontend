@@ -49,6 +49,7 @@ export interface Product {
   is_active: boolean;
   track_stock: boolean;
   fulfilment_type: "physical" | "service" | "digital";
+  duration_minutes?: number | null;
   image_url?: string | null;
   storefront_featured?: boolean;
   storefront_discount_percent?: number;
@@ -75,6 +76,7 @@ export interface ProductCreate {
   unit?: string;
   track_stock?: boolean;
   fulfilment_type?: "physical" | "service" | "digital";
+  duration_minutes?: number | null;
   image_url?: string | null;
 }
 
@@ -93,6 +95,7 @@ export interface ProductUpdate {
   track_stock?: boolean;
   is_active?: boolean;
   fulfilment_type?: "physical" | "service" | "digital";
+  duration_minutes?: number | null;
   image_url?: string | null;
 }
 
