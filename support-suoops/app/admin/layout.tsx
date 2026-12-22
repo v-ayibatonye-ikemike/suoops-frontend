@@ -25,6 +25,7 @@ import {
   BrainCircuit,
   CreditCard,
   BadgeCheck,
+  Mail,
 } from "lucide-react";
 
 function AdminAuthProvider({ children }: { children: React.ReactNode }) {
@@ -166,6 +167,7 @@ const navItems = [
   { href: "/admin/disputes", label: "Disputes", icon: Scale },
   { href: "/admin/ai-governance", label: "AI Governance", icon: BrainCircuit },
   { href: "/admin/testimonials", label: "Testimonials", icon: MessageSquare },
+  { href: "/admin/announcements", label: "Announcements", icon: Mail },
   { href: "/admin/influencers", label: "Influencers", icon: Megaphone },
   { href: "/admin/settings", label: "Settings", icon: Settings },
 ];
