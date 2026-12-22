@@ -149,7 +149,9 @@ export function Announcements() {
             <textarea className={`${input} font-mono`} rows={14} maxLength={8000} value={draft.body}
               onChange={e => setDraft({ ...draft, body: e.target.value })} />
             <span className="mt-1 block text-xs text-slate-500">
-              Blank line = new paragraph · <code>## Heading</code> · <code>- bullet</code> · <code>**bold**</code> · <code>{"{first_name}"}</code> = their first name
+              Blank line = new paragraph · <code>## Heading</code> · <code>- bullet</code> · <code>**bold**</code> · <code>[link text](https://…)</code>
+              <br />Personalise (also in subject and headline): <code>{"{first_name}"}</code> · <code>{"{business_name}"}</code> · <code>{"{store_link}"}</code>.
+              The sign-off from Tonye, logo and footer are added for you.
             </span>
           </label>
           <div className="grid gap-3 sm:grid-cols-2">
