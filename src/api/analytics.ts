@@ -1,3 +1,4 @@
+import type { ShareData } from "@/features/share-results/content";
 import { apiClient } from "./client";
 
 export interface RevenueMetrics {
@@ -322,4 +323,11 @@ export async function getStorefrontInsights(
     `/analytics/storefront-insights?period=${period}&currency=${currency}&top_limit=${topLimit}`
   );
   return response.data;
+}
+
+export async function getShareResults(period: "week" | "month" | "half" | "year", which: "last" | "current") {
+  const { data } = await apiClient.get<ShareData>("/analytics/share", {
+    params: { period, which },
+  });
+  return data;
 }
