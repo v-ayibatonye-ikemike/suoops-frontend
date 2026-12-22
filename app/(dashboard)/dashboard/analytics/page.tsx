@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
 import { getAnalyticsDashboard } from "@/api/analytics";
@@ -50,6 +51,10 @@ export default function AnalyticsPage() {
           <p className="mt-1 text-sm text-slate-600">Choose a period and currency to review your business records.</p>
         </div>
         {data && !error && <ExportReport key={`${period}-${currency}`} data={data} />}
+        <Link href="/dashboard/analytics/share"
+          className="flex min-h-11 items-center rounded-xl border border-brand-border bg-white px-4 text-sm font-semibold text-brand-jadeText">
+          Share your results
+        </Link>
         <div className="flex w-full flex-wrap gap-2 text-sm font-semibold lg:ml-auto lg:w-auto">
           <select aria-label="Insights period" value={period}
             onChange={(e) => setPeriod(e.target.value as keyof typeof periods)}

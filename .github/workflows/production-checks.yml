@@ -64,6 +64,7 @@ jobs:
           support-suoops/app/admin/fraud/__tests__/financial-integrity.test.tsx
           support-suoops/app/admin/metrics/share/__tests__/content.test.ts
           support-suoops/app/admin/metrics/share/__tests__/share-studio.test.tsx
+          src/features/share-results/__tests__/share-results.test.tsx
           support-suoops/app/admin/concierge/__tests__/concierge-setup.test.tsx
           support-suoops/app/admin/announcements/__tests__/announcements.test.tsx
           src/features/support/__tests__/smart-support.test.tsx
