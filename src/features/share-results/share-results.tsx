@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { getShareResults } from "@/api/analytics";
 import {
@@ -79,13 +80,28 @@ export function ShareResults({ fonts }: { fonts: Fonts }) {
     staleTime: 60_000,
   });
 
+  // The logo arrives inline (a data URL), so drawing it never blocks image export.
+  const [logo, setLogo] = useState<{ src: string; image: HTMLImageElement | null } | null>(null);
+  useEffect(() => {
+    const src = data?.logo;
+    if (!src) return;
+    let live = true;
+    const image = new Image();
+    image.onload = () => { if (live) setLogo({ src, image }); };
+    image.onerror = () => { if (live) setLogo({ src, image: null }); };
+    image.src = src;
+    return () => { live = false; };
+  }, [data?.logo]);
+  const logoReady = !data?.logo || logo?.src === data.logo;
+  const logoImage = data?.logo && logo?.src === data.logo ? logo.image : null;
+
   const shown = useMemo(() => (data ? availableKeys(data).filter(k => !hidden.includes(k)) : []), [data, hidden]);
   const slides = useMemo(() => (data ? buildSlides(data, shown) : []), [data, shown]);
   const draw = useMemo<Draw | null>(() => data ? {
     period: data.period, fonts, note: note(data),
-    brand: { name: data.business_name, url: storeLabel(data) },
+    brand: { name: data.business_name, url: storeLabel(data), logo: logoImage, color: data.brand_color },
     watermark: data.period === "year" ? data.title : undefined,
-  } : null, [data, fonts]);
+  } : null, [data, fonts, logoImage]);
   const pages = useMemo(() => slides.map((_, i) => [i, slides.length] as [number, number]), [slides]);
   const caption = data ? buildCaption(data, slides) : "";
 
@@ -138,7 +154,9 @@ export function ShareResults({ fonts }: { fonts: Fonts }) {
     <header>
       <h1 className="text-2xl font-bold sm:text-3xl">Share your results</h1>
       <p className="mt-1 text-sm text-brand-textMuted">
-        Branded images of your results for WhatsApp Status, Instagram and more. The numbers come straight from
+        Images of your results in your brand, with your logo and colours, for WhatsApp Status, Instagram and more.
+        Add or change your logo in <Link href="/dashboard/settings#logo" className="font-semibold text-brand-jadeText underline">Settings</Link>.
+        The numbers come straight from
         your SuoOps records and can&apos;t be edited, so customers can trust them. Your expenses and profit are never shown.
       </p>
     </header>
@@ -203,18 +221,18 @@ export function ShareResults({ fonts }: { fonts: Fonts }) {
               {slides.length === 1 ? "Single image." : `Carousel of ${slides.length} slides. Post them in this order.`}
             </p>
             <div className={`grid gap-4 ${size === "story" ? "grid-cols-2 xl:grid-cols-3" : size === "wide" ? "grid-cols-1 xl:grid-cols-2" : "grid-cols-1 sm:grid-cols-2"}`}>
-              {slides.map((slide, i) => <SlideCanvas key={`${size}-${i}`} slide={slide} size={size} page={pages[i]} draw={draw} ready={ready} />)}
+              {slides.map((slide, i) => <SlideCanvas key={`${size}-${i}`} slide={slide} size={size} page={pages[i]} draw={draw} ready={ready && logoReady} />)}
             </div>
             <div className="flex flex-wrap gap-2">
-              {canShare && <button type="button" disabled={busy || !ready} onClick={share}
+              {canShare && <button type="button" disabled={busy || !ready || !logoReady} onClick={share}
                 className="min-h-11 rounded-xl bg-brand-evergreen px-4 text-sm font-semibold text-white disabled:opacity-50">
                 Share
               </button>}
-              <button type="button" disabled={busy || !ready} onClick={() => download([size])}
+              <button type="button" disabled={busy || !ready || !logoReady} onClick={() => download([size])}
                 className={`min-h-11 rounded-xl px-4 text-sm font-semibold disabled:opacity-50 ${canShare ? "border border-brand-evergreen text-brand-evergreen" : "bg-brand-evergreen text-white"}`}>
                 {busy ? "Preparing…" : slides.length === 1 ? "Download image" : "Download slides (ZIP)"}
               </button>
-              <button type="button" disabled={busy || !ready} onClick={() => download(SIZE_KEYS)}
+              <button type="button" disabled={busy || !ready || !logoReady} onClick={() => download(SIZE_KEYS)}
                 className="min-h-11 rounded-xl border border-brand-evergreen px-4 text-sm font-semibold text-brand-evergreen disabled:opacity-50">
                 All sizes (ZIP)
               </button>

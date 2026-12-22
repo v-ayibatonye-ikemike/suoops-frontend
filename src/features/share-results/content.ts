@@ -2,7 +2,8 @@ export type MetricKey = "paid_value" | "orders" | "bookings" | "customers" | "in
 export type Period = "week" | "month" | "half" | "year";
 export type ShareData = {
   period: Period; complete: boolean; title: string; dates: string;
-  business_name: string; store_url: string | null; metrics: Record<MetricKey, number>;
+  business_name: string; store_url: string | null; logo: string | null; brand_color: string | null;
+  metrics: Record<MetricKey, number>;
 };
 export type Stat = { key: MetricKey; value: string; caption: string; short: string };
 export type Slide =

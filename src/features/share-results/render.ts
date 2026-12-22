@@ -10,8 +10,8 @@ export const SIZES: Record<SizeKey, { width: number; height: number; label: stri
   wide: { width: 1200, height: 675, label: "Wide 1200×675 · X, LinkedIn" },
 };
 export type Fonts = { heading: string; body: string };
-/** The business's own name and store link; SuoOps appears only as a small credit. */
-export type Brand = { name: string; url: string };
+/** The business's own name, logo, colour and store link, shown alongside SuoOps' credit. */
+export type Brand = { name: string; url: string; logo?: CanvasImageSource | null; color?: string | null };
 type Theme = { bg: string; bg2?: string; fg: string; muted: string; accent: string; card: string; ring: string };
 
 // SuoOps brand: evergreen #0b3318, jade #14b56a, teal #0f766e, citrus #bff74a, mint #e8f5ec.
@@ -25,6 +25,39 @@ const CREAM = "#f7f0e4";
 const EVERGREEN = "#0b3318";
 
 type Ctx = CanvasRenderingContext2D;
+
+function rgb(hex: string) {
+  const n = parseInt(hex.replace("#", "").slice(0, 6), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function luminance(hex: string) {
+  const [r, g, b] = rgb(hex).map(v => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrast(a: string, b: string) {
+  const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+}
+
+function mix(hex: string, toward: number, amount: number) {
+  return `#${rgb(hex).map(v => Math.round(v + (toward - v) * amount).toString(16).padStart(2, "0")).join("")}`;
+}
+
+/** The brand colour, lightened or darkened just enough to read on the background. */
+export function readableOn(color: string, bg: string) {
+  if (!/^#[0-9a-f]{6}$/i.test(color)) return null;
+  const toward = luminance(bg) < 0.4 ? 255 : 0;
+  for (let step = 0; step <= 10; step++) {
+    const candidate = mix(color, toward, step / 10);
+    if (contrast(candidate, bg) >= 3.5) return candidate;
+  }
+  return null;
+}
 type Box = { x: number; y: number; w: number; h: number };
 
 function font(ctx: Ctx, weight: number, size: number, family: string) {
@@ -151,32 +184,47 @@ function background(ctx: Ctx, w: number, h: number, theme: Theme) {
 }
 
 function header(ctx: Ctx, box: Box, m: number, theme: Theme, fonts: Fonts, brand: Brand) {
-  const s = m * 0.075;
-  const initials = brand.name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]?.toUpperCase() ?? "").join("") || "•";
-  roundRect(ctx, box.x, box.y, s, s, s * 0.22);
-  ctx.fillStyle = theme.accent;
-  ctx.fill();
-  ctx.fillStyle = EVERGREEN;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  font(ctx, 700, s * (initials.length > 1 ? 0.4 : 0.5), fonts.heading);
-  ctx.fillText(initials, box.x + s / 2, box.y + s / 2 + s * 0.02);
-  // Small "Made with SuoOps" credit on the right.
-  const credit = s * 0.5;
-  font(ctx, 600, m * 0.02, fonts.body);
+  const s = m * 0.085;
+  if (brand.logo) {
+    // Logos sit on a white tile so any logo colour stays visible.
+    roundRect(ctx, box.x, box.y, s, s, s * 0.22);
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
+    const source = brand.logo as HTMLImageElement;
+    const iw = source.naturalWidth || source.width || 1, ih = source.naturalHeight || source.height || 1;
+    const scale = Math.min((s * 0.8) / iw, (s * 0.8) / ih);
+    ctx.save();
+    roundRect(ctx, box.x, box.y, s, s, s * 0.22);
+    ctx.clip();
+    ctx.drawImage(brand.logo, box.x + (s - iw * scale) / 2, box.y + (s - ih * scale) / 2, iw * scale, ih * scale);
+    ctx.restore();
+  } else {
+    const initials = brand.name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]?.toUpperCase() ?? "").join("") || "•";
+    roundRect(ctx, box.x, box.y, s, s, s * 0.22);
+    ctx.fillStyle = theme.accent;
+    ctx.fill();
+    ctx.fillStyle = luminance(theme.accent) > 0.35 ? EVERGREEN : "#ffffff";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    font(ctx, 700, s * (initials.length > 1 ? 0.4 : 0.5), fonts.heading);
+    ctx.fillText(initials, box.x + s / 2, box.y + s / 2 + s * 0.02);
+  }
+  // SuoOps credit on the right: the app mark with "Made with SuoOps".
+  const credit = s * 0.62;
+  font(ctx, 600, m * 0.024, fonts.body);
   const label = "Made with SuoOps";
   const labelW = ctx.measureText(label).width;
   const right = box.x + box.w;
   drawMark(ctx, right - credit, box.y + (s - credit) / 2, credit, fonts,
     theme.bg === "#e8f5ec" ? undefined : "rgba(247,240,228,0.35)");
-  ctx.fillStyle = theme.muted;
-  ctx.textAlign = "right";
-  ctx.fillText(label, right - credit - m * 0.012, box.y + s / 2);
   ctx.fillStyle = theme.fg;
+  ctx.textAlign = "right";
+  ctx.textBaseline = "middle";
+  ctx.fillText(label, right - credit - m * 0.014, box.y + s / 2);
   ctx.textAlign = "left";
   const nameMax = box.w - s * 1.25 - credit - labelW - m * 0.05;
-  fit(ctx, brand.name, nameMax, s * 0.5, 700, fonts.heading, m * 0.022);
-  ctx.fillText(brand.name, box.x + s * 1.25, box.y + s / 2);
+  fit(ctx, brand.name, nameMax, s * 0.46, 700, fonts.heading, m * 0.022);
+  ctx.fillText(brand.name, box.x + s * 1.22, box.y + s / 2);
   return box.y + s;
 }
 
@@ -290,7 +338,9 @@ export function drawSlide(
   meta: { note: string; brand: Brand; page?: [number, number]; watermark?: string },
 ) {
   const { width: W, height: H } = SIZES[size];
-  const theme = THEMES[period];
+  const base = THEMES[period];
+  const accent = meta.brand.color ? readableOn(meta.brand.color, base.bg) : null;
+  const theme = accent ? { ...base, accent } : base;
   // Type scale: Stories and wide banners have room (or need) for slightly larger text.
   const m = size === "story" ? W * 1.1 : size === "wide" ? H * 1.12 : Math.min(W, H);
   const wide = size === "wide";
