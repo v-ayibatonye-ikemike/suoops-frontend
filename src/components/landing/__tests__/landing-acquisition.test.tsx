@@ -7,7 +7,7 @@ vi.mock("next/navigation", () => ({
 
 import { Hero } from "../hero";
 import { Navigation, CTASection } from "../layout";
-import { FAQ, Features, HowItWorks } from "../features";
+import { FAQ, HowItWorks, PainPoints, Trades } from "../features";
 import { Pricing } from "../pricing";
 
 describe("merchant acquisition", () => {
@@ -24,11 +24,17 @@ describe("merchant acquisition", () => {
   it("preserves referral and campaign attribution on every registration link", () => {
     render(<><Navigation /><Hero onWatchDemo={vi.fn()} /><CTASection /></>);
 
-    for (const link of screen.getAllByRole("link", { name: /create free account/i })) {
+    const signups = screen.getAllByRole("link", { name: /create free account|create your free link/i });
+    expect(signups).toHaveLength(3);
+    for (const link of signups) {
       expect(link).toHaveAttribute("href", "/register?utm_source=instagram&ref=SIMCARD");
     }
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Run your business like a professional");
-    expect(screen.getByText(/Illustrative example/)).toBeVisible();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Take orders and bookings without the endless DMs.");
+    for (const link of screen.getAllByRole("link", { name: "We'll set it up for you" })) {
+      expect(link).toHaveAttribute("href", "https://support.suoops.com/contact");
+    }
+    expect(screen.getByRole("link", { name: "support@suoops.com" })).toHaveAttribute("href", "mailto:support@suoops.com");
+    expect(screen.getByText("Illustrative example")).toBeVisible();
     expect(screen.queryByRole("link", { name: "Browse shops" })).toBeNull();
   });
 
@@ -73,7 +79,7 @@ describe("merchant acquisition", () => {
 
   it("explains personal invoicing and receipts instead of promoting previews", () => {
     render(<><HowItWorks /><FAQ /></>);
-    expect(screen.getByText(/Add your business and bank details/)).toBeVisible();
+    expect(screen.getByText(/business and bank details/)).toBeVisible();
     expect(screen.getByText(/do not need a CAC/)).toBeInTheDocument();
     expect(screen.getByText(/generate a receipt/)).toBeInTheDocument();
     expect(screen.queryByText(/AI assistant/i)).toBeNull();
@@ -81,13 +87,15 @@ describe("merchant acquisition", () => {
     expect(screen.getByText(/Receiving an invoice request is free/)).toBeVisible();
   });
 
-  it("links social sellers to the manual storefront workflow", () => {
-    render(<><Hero onWatchDemo={vi.fn()} /><Features /></>);
-    const link = screen.getByRole("link", { name: /take orders from your social bio/ });
-    const section = screen.getByRole("region", { name: /Take orders without/ });
-    expect(link).toHaveAttribute("href", `#${section.id}`);
-    expect(within(section).getByText(/reference photo and a delivery address/)).toBeVisible();
-    expect(within(section).getByText(/Customer orders/)).toBeVisible();
+  it("shows sellers how SuoOps fits their trade", () => {
+    render(<><PainPoints /><Trades /></>);
+    expect(screen.getByRole("region", { name: "SuoOps answers these for you." })).toHaveAttribute("id", "storefront");
+    const trades = screen.getByRole("region", { name: "Built for how you sell" });
+    expect(trades).toHaveAttribute("id", "for-your-business");
+    expect(within(trades).getByRole("tab", { name: "Cakes & food" })).toHaveAttribute("aria-selected", "true");
+    expect(within(trades).getByText(/upload their design photo/)).toBeVisible();
+    fireEvent.click(within(trades).getByRole("tab", { name: "Salons & beauty" }));
+    expect(within(trades).getByRole("tabpanel")).toHaveTextContent("no double bookings");
   });
 
   it("shows computed examples, charge timing, fee caps and additional charges", () => {

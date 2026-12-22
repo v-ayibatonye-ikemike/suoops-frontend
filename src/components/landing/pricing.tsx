@@ -27,7 +27,7 @@ export function Pricing() {
     <section id="pricing" className="scroll-mt-20 bg-brand-mint px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
       <div className="mx-auto max-w-5xl">
         <div className="text-center">
-          <h2 className="text-3xl font-bold text-brand-evergreen sm:text-4xl">No monthly subscription. Clear usage fees.</h2>
+          <h2 className="text-3xl font-bold text-brand-evergreen sm:text-4xl">Free to start. Pay only when you invoice.</h2>
           <p className="mx-auto mt-4 max-w-2xl text-lg text-brand-charcoal/80">Creating an account is free. The minimum sale is ₦100, before fees and delivery.</p>
         </div>
         <div className="mx-auto mt-8 max-w-2xl space-y-4">

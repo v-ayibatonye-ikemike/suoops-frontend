@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { CommerceAI } from "../commerce-ai";
-import { Features } from "../features";
+import { Features, Professional } from "../features";
 import { Protection } from "../protection";
 
 describe("landing commerce positioning", () => {
@@ -28,10 +28,18 @@ describe("landing commerce positioning", () => {
   it("covers operations beyond invoicing", () => {
     render(<Features />);
 
-    expect(screen.getByText("Look professional")).toBeVisible();
-    expect(screen.getByText("Know who has paid")).toBeVisible();
-    expect(screen.getByText("Stay on top of the business")).toBeVisible();
-    expect(screen.getByText(/Track expenses and issue receipts/)).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Get paid and know who paid" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Match bank alerts" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Bring customers back" })).toBeVisible();
+    expect(screen.getByText(/Quick Sale receipts/)).toBeVisible();
+  });
+
+  it("keeps looking professional, invoicing, expenses and tax up front", () => {
+    render(<Professional />);
+    expect(screen.getByRole("heading", { name: "Look professional and stay on top of your money" })).toBeVisible();
+    for (const name of ["Branded invoices and receipts", "Invoice in seconds", "Track expenses", "Tax-ready records"]) {
+      expect(screen.getByRole("heading", { name })).toBeVisible();
+    }
   });
 
   it("describes evidence-based buyer protection without promising an outcome", () => {

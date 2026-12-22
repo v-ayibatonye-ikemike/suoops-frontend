@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { SETUP_HELP_URL, SUPPORT_EMAIL } from "./hero";
 import { MobileMenu } from "./mobile-menu";
 import { useRegisterHref } from "@/hooks/use-tracking-params";
 
@@ -14,7 +15,7 @@ export function Navigation() {
 function NavigationContent() {
   const registerHref = useRegisterHref();
   return (
-    <nav aria-label="Main navigation" className="sticky top-0 z-50 border-b border-white/10 bg-brand-evergreen text-white [--landing-nav-height:calc(6.75rem_+_1px)]">
+    <nav aria-label="Main navigation" className="sticky top-0 z-50 border-b border-white/10 bg-brand-evergreen text-white [--landing-nav-height:calc(4rem_+_1px)]">
       <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
         <div className="flex h-16 items-center justify-between">
           <div className="flex items-center gap-6">
@@ -29,10 +30,16 @@ function NavigationContent() {
                 priority
               />
             </div>
-            <span className="text-sm font-bold text-white sm:text-lg">SuoOps</span>
+            <span className="hidden text-lg font-bold text-white min-[400px]:inline">SuoOps</span>
             </Link>
           </div>
           <div className="flex items-center gap-1 md:gap-4">
+            <Link
+              href="/#for-your-business"
+              className="hidden lg:block text-sm font-medium text-white/90 hover:text-white transition-colors"
+            >
+              For your business
+            </Link>
             <Link
               href="/#features"
               className="hidden lg:block text-sm font-medium text-white/90 hover:text-white transition-colors"
@@ -71,10 +78,10 @@ function NavigationContent() {
             >
               Create free account
             </Link>
+            <div className="lg:hidden">
+              <MobileMenu />
+            </div>
           </div>
-        </div>
-        <div className="flex h-11 items-center justify-end border-t border-white/10 lg:hidden">
-          <MobileMenu />
         </div>
       </div>
     </nav>
@@ -89,19 +96,28 @@ export function CTASection() {
     <section className="relative bg-brand-evergreen px-4 py-20 sm:px-6 lg:px-8 text-white">
       <div className="mx-auto max-w-3xl text-center">
         <h2 className="text-3xl font-bold sm:text-4xl">
-          Give your business a clearer way to run.
+          Your next order is one link away.
         </h2>
         <p className="mt-4 text-lg text-white/80">
-          Send your first invoice. Keep every payment and receipt organised.
+          Create your free link, share it today and turn every order into an invoice you can track.
         </p>
-        <Link
-          href={registerHref}
-          className="mt-6 inline-flex min-h-12 items-center justify-center rounded-lg bg-brand-citrus px-6 py-3 text-base font-semibold text-brand-evergreen transition-colors hover:bg-white"
-        >
-          Create free account
-        </Link>
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <Link
+            href={registerHref}
+            className="inline-flex min-h-12 items-center justify-center rounded-lg bg-brand-citrus px-6 py-3 text-base font-semibold text-brand-evergreen transition-colors hover:bg-white"
+          >
+            Create your free link
+          </Link>
+          <a
+            href={SETUP_HELP_URL}
+            className="inline-flex min-h-12 items-center justify-center rounded-lg border border-white/40 px-5 py-3 font-semibold text-white transition-colors hover:bg-white/10"
+          >
+            We&apos;ll set it up for you
+          </a>
+        </div>
         <p className="mt-4 text-sm text-white/80">
-          No monthly subscription. Usage fees apply.
+          Free to start. From ₦50 per invoice, no subscription. Prefer email?{" "}
+          <a href={`mailto:${SUPPORT_EMAIL}`} className="font-semibold underline">{SUPPORT_EMAIL}</a>
         </p>
         <p className="mt-4 text-sm text-white/90">
           Already registered? <Link href="/login" className="font-semibold underline">Sign in</Link>
