@@ -55,7 +55,7 @@ export function MobileMenu() {
             <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
           </svg>
         )}
-        <span>{open ? "Close" : "Menu"}</span>
+        <span className="sr-only sm:not-sr-only">{open ? "Close" : "Menu"}</span>
       </button>
 
       {/* Overlay */}
@@ -68,6 +68,13 @@ export function MobileMenu() {
           />
           <div id={menuId} className="fixed inset-x-0 top-[var(--landing-nav-height)] z-50 max-h-[calc(100dvh-var(--landing-nav-height))] overflow-y-auto border-b border-white/10 bg-brand-evergreen px-4 pb-6 pt-4 text-white shadow-xl">
             <div className="flex flex-col gap-3">
+              <Link
+                href="/#for-your-business"
+                onClick={close}
+                className="rounded-lg px-4 py-3 text-base font-medium text-white/90 hover:bg-white/10 transition-colors"
+              >
+                For your business
+              </Link>
               <Link
                 href="/#features"
                 onClick={close}

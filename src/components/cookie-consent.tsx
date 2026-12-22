@@ -67,10 +67,12 @@ export function CookieConsent() {
     <div
       role="dialog"
       aria-label="Cookie consent"
-      className={`${isInlinePage ? "relative" : "fixed inset-x-0 bottom-0"} z-50 p-4 sm:p-6`}
+      className={`${isInlinePage ? "relative p-4 sm:p-6" : "fixed bottom-3 left-3 right-3 sm:right-auto sm:max-w-sm"} z-50`}
     >
-      <div className="mx-auto flex max-w-3xl flex-col gap-3 rounded-2xl border border-brand-border bg-white p-4 shadow-card-hover sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-        <p className="text-sm text-brand-text">
+      <div className={`flex gap-3 rounded-2xl border border-brand-border bg-white shadow-card-hover ${isInlinePage
+        ? "mx-auto max-w-3xl flex-col p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+        : "items-center p-3"}`}>
+        <p className={isInlinePage ? "text-sm text-brand-text" : "text-xs text-brand-text"}>
           We use cookies to understand how SuoOps is used and to improve it. See our{" "}
           <Link href="/privacy" className="font-medium text-brand-teal underline">
             Privacy Policy

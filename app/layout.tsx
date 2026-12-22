@@ -14,12 +14,15 @@ const poppins = Poppins({ subsets: ["latin"], weight: ["600", "700"], display: "
 export const metadata: Metadata = {
   metadataBase: new URL("https://suoops.com"),
   title: {
-    default: "SuoOps — Invoices, Receipts and Business Records",
+    default: "SuoOps — Order & Booking Link with Invoices for WhatsApp Sellers",
     template: "%s | SuoOps",
   },
   description:
-    "Create professional invoices, issue receipts and track payments and expenses in Nigeria. No monthly subscription; usage fees apply.",
+    "One link for your Instagram bio and WhatsApp Status. Customers order or book a free time, you send the invoice and track every payment. From ₦50 per invoice, no subscription.",
   keywords: [
+    "order link for WhatsApp",
+    "Instagram shop link",
+    "booking link Nigeria",
     "WhatsApp invoices",
     "receipts",
     "invoice",
@@ -36,15 +39,15 @@ export const metadata: Metadata = {
     locale: "en_NG",
     url: "https://suoops.com",
     siteName: "SuoOps",
-    title: "SuoOps — Invoices, Receipts and Business Records",
+    title: "SuoOps — Order & Booking Link with Invoices for WhatsApp Sellers",
     description:
-      "Create invoices, issue receipts and track payments and expenses in one place. No monthly subscription; usage fees apply.",
+      "One link for your Instagram bio and WhatsApp Status. Customers order or book a free time, you send the invoice and track every payment. From ₦50 per invoice, no subscription.",
   },
   twitter: {
     card: "summary_large_image",
-    title: "SuoOps — Sell, Get Paid and Manage Your Business",
+    title: "SuoOps — Order & Booking Link with Invoices for WhatsApp Sellers",
     description:
-      "Invoices, receipts and records for Nigerian businesses. No monthly subscription; usage fees apply.",
+      "One link for your Instagram bio and WhatsApp Status. Customers order or book a free time, you send the invoice and track every payment. From ₦50 per invoice, no subscription.",
     images: [{
       url: "/opengraph-image.png",
       alt: "SuoOps — invoices, receipts and business records",

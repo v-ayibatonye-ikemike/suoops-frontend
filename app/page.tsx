@@ -2,7 +2,7 @@
 
 import { useState, Suspense } from "react";
 import { Hero } from "@/components/landing/hero";
-import { Features, HowItWorks, FAQ } from "@/components/landing/features";
+import { FAQ, Features, HowItWorks, PainPoints, Professional, Trades } from "@/components/landing/features";
 import { Pricing } from "@/components/landing/pricing";
 import { Testimonials } from "@/components/landing/testimonials";
 import {
@@ -24,8 +24,11 @@ export default function HomePage() {
       <Suspense>
         <Hero onWatchDemo={() => setShowVideoModal(true)} />
       </Suspense>
-      <Features />
+      <Professional />
+      <PainPoints />
       <HowItWorks />
+      <Trades />
+      <Features />
       <Testimonials />
       <Suspense>
         <Pricing />

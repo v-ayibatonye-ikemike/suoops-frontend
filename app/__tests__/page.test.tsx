@@ -10,6 +10,9 @@ vi.mock("@/components/landing/marketplace", () => ({
 vi.mock("@/components/landing/features", () => ({
   Features: () => <div data-testid="features" />,
   HowItWorks: () => <div data-testid="how-it-works" />,
+  PainPoints: () => <div data-testid="pain-points" />,
+  Professional: () => <div data-testid="professional" />,
+  Trades: () => <div data-testid="trades" />,
   FAQ: () => <div data-testid="faq" />,
 }));
 vi.mock("@/components/landing/commerce-ai", () => ({
@@ -47,6 +50,6 @@ describe("landing page", () => {
     expect(screen.queryByTestId("commerce-ai")).not.toBeInTheDocument();
     expect(screen.queryByTestId("protection")).not.toBeInTheDocument();
     expect(Array.from(main.children).map((child) => child.getAttribute("data-testid")))
-      .toEqual(["hero", "features", "how-it-works", "testimonials", "pricing", "faq", "cta"]);
+      .toEqual(["hero", "professional", "pain-points", "how-it-works", "trades", "features", "testimonials", "pricing", "faq", "cta"]);
   });
 });
