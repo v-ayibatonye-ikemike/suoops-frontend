@@ -14,7 +14,7 @@ const poppins = Poppins({ subsets: ["latin"], weight: ["600", "700"], display: "
 export const metadata: Metadata = {
   metadataBase: new URL("https://suoops.com"),
   title: {
-    default: "SuoOps — Order & Booking Link with Invoices for WhatsApp Sellers",
+    default: "SuoOps — Orders, Bookings and Invoices for Small Businesses in Nigeria",
     template: "%s | SuoOps",
   },
   description:
@@ -39,13 +39,13 @@ export const metadata: Metadata = {
     locale: "en_NG",
     url: "https://suoops.com",
     siteName: "SuoOps",
-    title: "SuoOps — Order & Booking Link with Invoices for WhatsApp Sellers",
+    title: "SuoOps — Orders, Bookings and Invoices for Small Businesses in Nigeria",
     description:
       "One link for your Instagram bio and WhatsApp Status. Customers order or book a free time, you send the invoice and track every payment. From ₦50 per invoice, no subscription.",
   },
   twitter: {
     card: "summary_large_image",
-    title: "SuoOps — Order & Booking Link with Invoices for WhatsApp Sellers",
+    title: "SuoOps — Orders, Bookings and Invoices for Small Businesses in Nigeria",
     description:
       "One link for your Instagram bio and WhatsApp Status. Customers order or book a free time, you send the invoice and track every payment. From ₦50 per invoice, no subscription.",
     images: [{

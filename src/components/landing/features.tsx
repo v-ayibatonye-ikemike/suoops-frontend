@@ -210,7 +210,7 @@ export function FAQ() {
   return (
     <section id="faq" className="scroll-mt-20 bg-white px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
       <div className="mx-auto max-w-3xl">
-        <h2 className="text-center text-3xl font-bold text-brand-evergreen">Questions sellers ask</h2>
+        <h2 className="text-center text-3xl font-bold text-brand-evergreen">Questions business owners ask</h2>
         <div className="mt-8 divide-y divide-brand-teal/15">
           <details className="py-4">
             <summary className="cursor-pointer py-2 font-semibold text-brand-evergreen">Do my customers need to download an app?</summary>

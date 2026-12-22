@@ -70,7 +70,7 @@ export function Hero({ onWatchDemo }: HeroProps) {
       <div className="mx-auto grid max-w-7xl items-center gap-12 lg:grid-cols-2 lg:gap-16">
         <div>
           <p className="text-sm font-semibold text-brand-citrus">
-            For WhatsApp and Instagram sellers in Nigeria
+            For small businesses in Nigeria
           </p>
           <h1 className="mt-4 font-heading text-4xl font-bold leading-tight sm:text-5xl lg:text-6xl">
             Take orders and bookings{" "}
