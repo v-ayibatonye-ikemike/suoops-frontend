@@ -13,6 +13,23 @@ const saved = {
 
 afterEach(() => vi.restoreAllMocks());
 
+it("uploads a described image and places it at the cursor", async () => {
+  const url = "https://api.suoops.com/public/announcement-images/0123456789abcdef0123456789abcdef.png";
+  const authFetch = vi.fn(async (path: string, init?: RequestInit) =>
+    path.endsWith("/images") && init?.body instanceof FormData ? Response.json({ url }, { status: 201 }) : Response.json([]));
+  auth.value = { token: "t", authFetch, user: { is_super_admin: true } };
+  render(<Announcements />);
+  expect(await screen.findByText("No announcements yet.")).toBeVisible();
+
+  const message = screen.getByLabelText<HTMLTextAreaElement>(/^Message/);
+  fireEvent.change(message, { target: { value: "Hi Ada,\n\nShare yours" } });
+  message.setSelectionRange(7, 7);
+  expect(screen.getByLabelText("Add image")).toBeDisabled();
+  fireEvent.change(screen.getByLabelText("Image description"), { target: { value: "2026 [results]" } });
+  fireEvent.change(screen.getByLabelText("Add image"), { target: { files: [new File(["x"], "a.png", { type: "image/png" })] } });
+  await waitFor(() => expect(message.value).toMatch(/^Hi Ada,\n\n!\[2026\s+results\]\(https.*\.png\)\n\nShare yours$/));
+});
+
 it("saves, previews and sends to the confirmed number of businesses", async () => {
   const authFetch = vi.fn(async (url: string, init?: RequestInit) => {
     if (url.endsWith("/admin/announcements") && !init) return Response.json([]);

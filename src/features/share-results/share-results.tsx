@@ -18,6 +18,8 @@ const PERIODS: { value: Period; label: string }[] = [
 const SIZE_KEYS = Object.keys(SIZES) as SizeKey[];
 const slug = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
+const lagosYear = () => Number(new Intl.DateTimeFormat("en-GB", { year: "numeric", timeZone: "Africa/Lagos" }).format(new Date()));
+
 type Draw = { period: Period; fonts: Fonts; note: string; brand: Brand; watermark?: string };
 
 function SlideCanvas({ slide, size, page, draw, ready }: {
@@ -56,9 +58,10 @@ function save(blob: Blob, name: string) {
 }
 
 /** Read-only: numbers and wording come from SuoOps records; businesses only choose what to show. */
-export function ShareResults({ fonts }: { fonts: Fonts }) {
-  const [period, setPeriod] = useState<Period>("month");
-  const [complete, setComplete] = useState(true);
+export function ShareResults({ fonts, year }: { fonts: Fonts; year?: number }) {
+  const [period, setPeriod] = useState<Period>(year ? "year" : "month");
+  // A link to a year keeps working after New Year: it is "so far" until the year ends.
+  const [complete, setComplete] = useState(() => !year || year < lagosYear());
   const [hidden, setHidden] = useState<MetricKey[]>([]);
   const [size, setSize] = useState<SizeKey>("square");
   const [ready, setReady] = useState(false);
