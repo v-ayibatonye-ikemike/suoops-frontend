@@ -130,6 +130,8 @@ export default function TicketDetailPage() {
 
       const updated = await res.json();
       setTicket(updated);
+      // Sending a response resolves the ticket; keep the form from reopening it on the next save.
+      setStatus(updated.status);
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 3000);
     } catch (err) {
