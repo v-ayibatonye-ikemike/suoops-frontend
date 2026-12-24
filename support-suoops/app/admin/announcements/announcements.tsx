@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useAdminAuth } from "../auth-context";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "https://api.suoops.com";
@@ -36,6 +36,8 @@ export function Announcements() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [imageText, setImageText] = useState("");
+  const message = useRef<HTMLTextAreaElement>(null);
 
   const call = useCallback(async <T,>(path: string, init?: RequestInit): Promise<T | null> => {
     setBusy(true);
@@ -86,6 +88,22 @@ export function Announcements() {
     setCurrent(saved);
     await refresh();
     return saved;
+  };
+
+  const addImage = async (file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    const at = message.current?.selectionStart ?? draft.body.length;
+    const uploaded = await call<{ url: string }>("/images", { method: "POST", body: form });
+    if (!uploaded) return;
+    const description = imageText.replace(/[[\]\n]/g, " ").trim();
+    setDraft(d => {
+      const before = d.body.slice(0, at).trimEnd();
+      const after = d.body.slice(at).trimStart();
+      return { ...d, body: [before, `![${description}](${uploaded.url})`, after].filter(Boolean).join("\n\n") };
+    });
+    setImageText("");
+    setNotice("Image added to the message where your cursor was. Press Preview to see it.");
   };
 
   const showPreview = async () => {
@@ -146,7 +164,7 @@ export function Announcements() {
             <input className={input} maxLength={120} value={draft.headline} onChange={e => setDraft({ ...draft, headline: e.target.value })} />
           </label>
           <label className="block text-sm">Message
-            <textarea className={`${input} font-mono`} rows={14} maxLength={8000} value={draft.body}
+            <textarea ref={message} className={`${input} font-mono`} rows={14} maxLength={8000} value={draft.body}
               onChange={e => setDraft({ ...draft, body: e.target.value })} />
             <span className="mt-1 block text-xs text-slate-500">
               Blank line = new paragraph · <code>## Heading</code> · <code>- bullet</code> · <code>**bold**</code> · <code>[link text](https://…)</code>
@@ -154,6 +172,25 @@ export function Announcements() {
               The sign-off from Tonye, logo and footer are added for you.
             </span>
           </label>
+          <div className="rounded-lg border border-slate-200 p-3">
+            <label className="block text-sm">Image description
+              <input className={input} maxLength={150} value={imageText} placeholder="e.g. SuoOps 2026 results"
+                onChange={e => setImageText(e.target.value)} />
+            </label>
+            <label className="mt-2 block text-sm">Add image
+              <input type="file" accept="image/png,image/jpeg,image/webp" disabled={!imageText.trim()}
+                className="mt-1 block w-full text-sm disabled:opacity-50"
+                onChange={e => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (file) void addImage(file);
+                }} />
+            </label>
+            <span className="mt-1 block text-xs text-slate-500">
+              Click in the message where the image should go, describe it, then choose a PNG, JPG or WEBP up to 5MB.
+              Some inboxes hide images, so keep key facts in the text too.
+            </span>
+          </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block text-sm">Button text (optional)
               <input className={input} maxLength={40} value={draft.cta_label} onChange={e => setDraft({ ...draft, cta_label: e.target.value })} />

@@ -38,6 +38,15 @@ it("shows the business's own fixed results and only lets it hide numbers", async
   expect(await screen.findByText(/Carousel of \d slides/)).toBeVisible();
 });
 
+it.each([["2026-12-29T12:00:00Z", "current"], ["2026-12-31T23:30:00Z", "last"]])(
+  "opens a linked year correctly on either side of New Year in Lagos (%s)", async (now, which) => {
+    vi.useFakeTimers({ now: new Date(now), toFake: ["Date"] });
+    vi.mocked(getShareResults).mockClear();
+    render(<QueryClientProvider client={new QueryClient()}><ShareResults year={2026} fonts={{ heading: "Poppins", body: "Inter" }} /></QueryClientProvider>);
+    await waitFor(() => expect(getShareResults).toHaveBeenCalledWith("year", which));
+    vi.useRealTimers();
+  });
+
 it("keeps the brand colour but makes it readable on the image background", () => {
   expect(readableOn("#bff74a", "#0b3318")).toBe("#bff74a");
   const onLight = readableOn("#ffeb3b", "#e8f5ec")!;
