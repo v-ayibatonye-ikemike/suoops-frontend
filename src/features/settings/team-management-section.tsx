@@ -15,6 +15,7 @@ import {
   removeMember,
 } from "@/api/team";
 import type { components } from "@/api/types";
+import { trackTeamMemberInvited } from "@/lib/gtag-events";
 import { useBusinessWorkflow } from "@/features/dashboard/business-workflows";
 
 type TeamWithMembersOut = components["schemas"]["TeamWithMembersOut"];
@@ -125,6 +126,7 @@ export function TeamManagementSection() {
     try {
       setInviting(true);
       await sendInvitation(inviteEmail);
+      trackTeamMemberInvited();
       complete("invite-team");
       toast.success(`Invitation sent to ${inviteEmail}`);
       await loadTeamData();

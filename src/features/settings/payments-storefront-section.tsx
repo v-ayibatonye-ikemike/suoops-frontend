@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { useBusinessWorkflow } from "@/features/dashboard/business-workflows";
 import { CurrentLocationCapture, type CapturedLocation } from "@/features/storefront/current-location-capture";
 import { copyText, downloadDataUrl } from "@/lib/download";
+import { trackStorefrontEnabled } from "@/lib/gtag-events";
 import { StorefrontSetupGuide } from "./storefront-setup-guide";
 import { StorefrontAdviser } from "./storefront-adviser";
 import { BrandPreview, StoreManagement } from "./merchant-hub";
@@ -117,6 +118,7 @@ export function PaymentsStorefrontSection({ mode = "storefront" }: { mode?: "pay
   const enableShop = useMutation({
     mutationFn: () => enableStorefront(),
     onSuccess: (data) => {
+      trackStorefrontEnabled();
       if ((data?.product_count ?? 0) === 0) {
         toast(
           "Storefront enabled — but it's empty. Add products so customers can order.",

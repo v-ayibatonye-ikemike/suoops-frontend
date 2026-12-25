@@ -8,6 +8,7 @@ import { activeOrdersKey, requestKey } from "@/api/storefront-requests";
 import type { components } from "@/api/types";
 import { trackInvoiceCreated } from "@/lib/gtag-events";
 import { invalidateSalesQueries } from "./invalidate-sales-queries";
+import { trackIfFirstInvoice } from "./track-first-invoice";
 
 import { type Invoice } from "./use-invoices";
 
@@ -55,12 +56,13 @@ export function useCreateInvoice() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: createInvoice,
-    onSuccess: (_, payload) => {
+    onSuccess: (invoice, payload) => {
       if (payload.storefront_request_id != null) {
         void queryClient.invalidateQueries({ queryKey: requestKey });
         void queryClient.invalidateQueries({ queryKey: activeOrdersKey });
       }
       trackInvoiceCreated();
+      if (payload.invoice_type === "revenue") void trackIfFirstInvoice(invoice?.invoice_id);
       invalidateSalesQueries(queryClient);
     },
   });

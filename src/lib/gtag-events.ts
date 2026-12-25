@@ -5,7 +5,9 @@
  * measurement ID G-DB7HG9NZNN and the Google Ads ID AW-17976378572. GA4
  * events fire automatically; Google Ads conversions fire when the matching
  * conversion label env var is set (see GADS_* below). Mark the GA4 events
- * (sign_up, purchase, invoice_created) as "key events" in the GA4 UI.
+ * (sign_up, first_invoice_created, purchase and the feature adoption events
+ * below) as "key events" in the GA4 UI. first_invoice_created is the
+ * quality-lead signal for Google Ads bidding.
  */
 
 /**
@@ -18,6 +20,7 @@ const GADS_ID = "AW-17976378572";
 const GADS_SIGNUP_LABEL = process.env.NEXT_PUBLIC_GADS_SIGNUP_LABEL;
 const GADS_PURCHASE_LABEL = process.env.NEXT_PUBLIC_GADS_PURCHASE_LABEL;
 const GADS_INVOICE_LABEL = process.env.NEXT_PUBLIC_GADS_INVOICE_LABEL;
+const GADS_FIRST_INVOICE_LABEL = process.env.NEXT_PUBLIC_GADS_FIRST_INVOICE_LABEL;
 
 type GtagFn = (...args: unknown[]) => void;
 
@@ -45,10 +48,46 @@ export function trackSignupConversion() {
   trackAdsConversion(GADS_SIGNUP_LABEL);
 }
 
-/** First invoice created (or any invoice — useful as a micro-conversion). */
+/** Any invoice created — engagement micro-conversion. */
 export function trackInvoiceCreated() {
   getGtag()?.("event", "invoice_created");
   trackAdsConversion(GADS_INVOICE_LABEL);
+}
+
+/**
+ * Business created its first revenue invoice — the activation event that
+ * separates quality leads from sign-ups. The invoice id is sent as
+ * transaction_id so Google Ads counts it at most once.
+ */
+export function trackFirstInvoiceCreated(invoiceId: string | number) {
+  const params = { transaction_id: `first-invoice-${invoiceId}` };
+  getGtag()?.("event", "first_invoice_created", params);
+  trackAdsConversion(GADS_FIRST_INVOICE_LABEL, params);
+}
+
+/**
+ * Feature adoption events — import each as a secondary Google Ads conversion
+ * so we can see which feature ad-sourced businesses actually use.
+ */
+export function trackStorefrontEnabled() {
+  getGtag()?.("event", "storefront_enabled");
+}
+
+/** Storefront order sent out (courier booked or manual dispatch) or service delivered. */
+export function trackStorefrontOrderFulfilled(invoiceId: string | null) {
+  if (!invoiceId) return;
+  getGtag()?.("event", "storefront_order_fulfilled", {
+    transaction_id: `order-${invoiceId}`,
+  });
+}
+
+export function trackTaxProfileSaved() {
+  getGtag()?.("event", "tax_profile_saved");
+}
+
+/** Sales rep / team member invited. */
+export function trackTeamMemberInvited() {
+  getGtag()?.("event", "team_member_invited");
 }
 
 /** Subscription or invoice pack purchase completed (Paystack success). */

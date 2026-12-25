@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/api/client";
+import { trackTaxProfileSaved } from "@/lib/gtag-events";
 import { TAX_QUERY_KEYS } from "./use-tax";
 
 export interface TaxProfileUpdateRequest {
@@ -30,6 +31,7 @@ export function useUpdateTaxProfile() {
   return useMutation({
     mutationFn: updateTaxProfile,
     onSuccess: () => {
+      trackTaxProfileSaved();
       // Invalidate related cached tax data for fresh re-fetch
       qc.invalidateQueries({ queryKey: ["taxReport"] });
       qc.invalidateQueries({ queryKey: ["taxIdentity"] });
