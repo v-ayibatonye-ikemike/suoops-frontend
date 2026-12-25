@@ -6,6 +6,7 @@ import toast from "react-hot-toast";
 import { Bike, CheckCircle2, Package, Truck } from "lucide-react";
 
 import { apiClient } from "@/api/client";
+import { trackStorefrontOrderFulfilled } from "@/lib/gtag-events";
 
 import { OrderMessageThread } from "./order-message-thread";
 import { InternationalSettlement, type InternationalFees } from "./international-pricing";
@@ -135,6 +136,7 @@ export function StorefrontOrderPanel({ invoiceId }: { invoiceId: string | null }
       return res.data;
     },
     onSuccess: () => {
+      trackStorefrontOrderFulfilled(invoiceId);
       toast.success("Marked as done — buyers can see the service was rendered.");
       qc.invalidateQueries({ queryKey: ["orderEscrow", invoiceId] });
     },
@@ -160,6 +162,10 @@ export function StorefrontOrderPanel({ invoiceId }: { invoiceId: string | null }
       return res.data;
     },
     onSuccess: (data) => {
+      const status = data.escrow.delivery_status;
+      if (status !== "booking_unknown" && status !== "booking_failed") {
+        trackStorefrontOrderFulfilled(invoiceId);
+      }
       if (data.escrow.delivery_status === "booking_unknown") {
         toast.error("Booking is unconfirmed. Contact support before retrying.");
       } else if (data.escrow.delivery_status === "booking_failed") {

@@ -7,6 +7,7 @@ import { apiClient } from "@/api/client";
 
 import { type Invoice } from "./use-invoices";
 import { invalidateSalesQueries } from "./invalidate-sales-queries";
+import { trackIfFirstInvoice } from "./track-first-invoice";
 
 // `@/api/types` is a hand-curated subset of the OpenAPI schema (see that
 // file's header) and doesn't include every backend schema — quick-sale is
@@ -54,7 +55,8 @@ export function useCreateQuickSale() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: createQuickSale,
-    onSuccess: () => {
+    onSuccess: (invoice) => {
+      void trackIfFirstInvoice(invoice?.invoice_id);
       invalidateSalesQueries(queryClient);
     },
   });
