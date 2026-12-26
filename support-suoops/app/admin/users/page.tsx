@@ -24,6 +24,7 @@ interface UserInfo {
   name: string;  // Backend returns 'name' not 'full_name'
   phone: string;  // Backend returns 'phone' not 'phone_number'
   phone_verified: boolean;
+  account_verified?: boolean;
   role: string;
   plan: string;
   invoices_this_month: number;
@@ -385,18 +386,21 @@ export default function UsersPage() {
                         </span>
                         <span
                           className={`inline-flex items-center rounded-full px-3 py-1 text-sm font-medium ${
-                            selectedUser.phone_verified
+                            selectedUser.account_verified ?? (selectedUser.phone_verified || !!selectedUser.email)
                               ? "bg-green-100 text-green-700"
-                              : selectedUser.phone
-                              ? "bg-yellow-100 text-yellow-700"
-                              : "bg-slate-100 text-slate-500"
+                              : "bg-yellow-100 text-yellow-700"
                           }`}
                         >
-                          {selectedUser.phone_verified
+                          {selectedUser.account_verified ?? (selectedUser.phone_verified || !!selectedUser.email)
                             ? "Verified"
-                            : selectedUser.phone
-                            ? "Unverified"
-                            : "No Phone"}
+                            : "Unverified"}
+                        </span>
+                        <span
+                          className={`inline-flex items-center rounded-full px-3 py-1 text-sm font-medium ${
+                            selectedUser.phone_verified ? "bg-green-100 text-green-700" : "bg-slate-100 text-slate-500"
+                          }`}
+                        >
+                          {selectedUser.phone_verified ? "WhatsApp connected" : "No WhatsApp"}
                         </span>
                       </div>
                     </div>
