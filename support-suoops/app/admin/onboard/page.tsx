@@ -1,467 +1,679 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState } from "react";
 import {
-  Building2,
-  Users,
-  Phone,
-  Mail,
-  Send,
-  CheckCircle,
   AlertCircle,
+  AlertTriangle,
+  ArrowLeft,
+  Briefcase,
+  Building2,
+  CheckCircle2,
+  Copy,
+  Mail,
+  MessageCircle,
+  Package,
   Plus,
-  X,
-  Store,
   Scissors,
   ShoppingBag,
-  Briefcase,
-  Package,
+  Store,
+  UserCheck,
+  Wallet,
+  X,
 } from "lucide-react";
 import { useAdminAuth } from "../auth-context";
+import { RecentOnboardingsPanel, useRecentOnboardings, waLink } from "./recent-onboardings";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "https://api.suoops.com";
+const MAX_STAFF = 5;
 
 const BUSINESS_TYPES = [
-  {
-    value: "bar_restaurant",
-    label: "Bar / Restaurant",
-    icon: Store,
-    desc: "Drinks, food, customer tabs",
-  },
-  {
-    value: "salon_beauty",
-    label: "Salon / Beauty",
-    icon: Scissors,
-    desc: "Hair, nails, beauty services",
-  },
-  {
-    value: "retail_shop",
-    label: "Retail / Shop",
-    icon: ShoppingBag,
-    desc: "Products, inventory, stock",
-  },
-  {
-    value: "services_freelance",
-    label: "Services / Freelance",
-    icon: Briefcase,
-    desc: "Projects, consulting, contracts",
-  },
-  {
-    value: "general",
-    label: "General Business",
-    icon: Package,
-    desc: "Any other business type",
-  },
-];
+  { value: "bar_restaurant", label: "Bar / Restaurant", icon: Store, desc: "Drinks, food, tabs" },
+  { value: "salon_beauty", label: "Salon / Beauty", icon: Scissors, desc: "Hair, nails, beauty" },
+  { value: "retail_shop", label: "Retail / Shop", icon: ShoppingBag, desc: "Products & stock" },
+  { value: "services_freelance", label: "Services", icon: Briefcase, desc: "Projects, consulting" },
+  { value: "general", label: "Other", icon: Package, desc: "Any other business" },
+] as const;
 
-interface OnboardResult {
+type InviteStatus =
+  | "invite"
+  | "invited"
+  | "already_pending"
+  | "already_member"
+  | "is_owner"
+  | "team_full"
+  | "failed";
+
+interface InvitePlan {
+  email: string;
+  status: InviteStatus;
+  detail: string | null;
+}
+
+interface Preview {
+  phone: string;
+  existing_account: {
+    id: number;
+    name: string | null;
+    business_name: string | null;
+    email: string | null;
+    created_at: string | null;
+    invoices: number;
+    wallet_naira: number;
+    is_team_member: boolean;
+  } | null;
+  wallet_topup_naira: number;
+  wallet_after_naira: number;
+  invites: InvitePlan[];
+  whatsapp_message: string;
+  warnings: string[];
+}
+
+interface Result {
   user_id: number;
+  phone: string;
   is_new_user: boolean;
   wallet_credited: boolean;
+  wallet_balance_naira: number;
   team_created: boolean;
+  invites: InvitePlan[];
   invites_sent: number;
   whatsapp_sent: boolean;
+  whatsapp_message: string;
   message: string;
+}
+
+const EMPTY = {
+  phone: "",
+  name: "",
+  business_name: "",
+  business_type: "general",
+  staff_emails: [""],
+  notes: "",
+};
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Mirrors the backend's Nigerian-first normalisation so admins see the final number. */
+function normalizePhone(raw: string): string | null {
+  const s = raw.trim().replace(/[\s-]/g, "");
+  if (!s) return null;
+  const digits = s.replace(/\D/g, "");
+  let out: string | null = null;
+  if (s.startsWith("+")) out = `+${digits}`;
+  else if (digits.startsWith("234") && digits.length === 13) out = `+${digits}`;
+  else if (digits.length === 11 && digits.startsWith("0") && "789".includes(digits[1])) out = `+234${digits.slice(1)}`;
+  else if (digits.length === 10 && "789".includes(digits[0])) out = `+234${digits}`;
+  else if (digits.length >= 7 && !digits.startsWith("0")) out = `+${digits}`;
+  return out && /^\+\d{10,15}$/.test(out) ? out : null;
+}
+
+const naira = (n: number) => `₦${n.toLocaleString("en-NG", { maximumFractionDigits: 0 })}`;
+
+function errorText(detail: unknown): string {
+  if (typeof detail === "string") return detail;
+  if (Array.isArray(detail) && detail.length) {
+    const d = detail[0] as { loc?: unknown[]; msg?: string };
+    const field = d.loc?.filter((p) => typeof p === "string" && p !== "body").join(" ");
+    return [field, d.msg].filter(Boolean).join(": ");
+  }
+  return "Something went wrong";
+}
+
+/** Render WhatsApp *bold* and _italic_ the way the owner will see it. */
+function WhatsAppText({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(/(\*[^*\n]+\*|_[^_\n]+_)/g).map((part, i) =>
+        part.startsWith("*") && part.endsWith("*") && part.length > 2 ? (
+          <strong key={i}>{part.slice(1, -1)}</strong>
+        ) : part.startsWith("_") && part.endsWith("_") && part.length > 2 ? (
+          <em key={i}>{part.slice(1, -1)}</em>
+        ) : (
+          <span key={i}>{part}</span>
+        ),
+      )}
+    </>
+  );
+}
+
+const INVITE_LABEL: Record<InviteStatus, string> = {
+  invite: "Will be invited",
+  invited: "Invite sent",
+  already_pending: "Already invited — will re-send",
+  already_member: "Already on the team",
+  is_owner: "Owner's own email — skipped",
+  team_full: "Team full — skipped",
+  failed: "Not sent",
+};
+
+function Row({ ok, icon: Icon, children }: { ok: boolean | null; icon: typeof Wallet; children: React.ReactNode }) {
+  const tone = ok === null ? "text-slate-400" : ok ? "text-emerald-600" : "text-amber-600";
+  return (
+    <li className="flex items-start gap-3 py-2">
+      <Icon className={`h-5 w-5 mt-0.5 shrink-0 ${tone}`} aria-hidden />
+      <div className="text-sm text-slate-700 min-w-0">{children}</div>
+    </li>
+  );
 }
 
 export default function SMEOnboardPage() {
   const { authFetch } = useAdminAuth();
+  const recent = useRecentOnboardings();
+  const [form, setForm] = useState(EMPTY);
+  const [touched, setTouched] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [result, setResult] = useState<OnboardResult | null>(null);
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const [result, setResult] = useState<Result | null>(null);
+  const [copied, setCopied] = useState(false);
 
-  const [form, setForm] = useState({
-    phone: "",
-    name: "",
-    business_name: "",
-    business_type: "general",
-    staff_emails: [""],
-    notes: "",
-  });
+  const phone = normalizePhone(form.phone);
+  const emails = form.staff_emails.map((e) => e.trim()).filter(Boolean);
+  const badEmails = emails.filter((e) => !EMAIL_RE.test(e));
+  const fieldErrors = {
+    phone: !form.phone.trim() ? "Required" : !phone ? "Enter a valid number, e.g. 08012345678" : "",
+    name: form.name.trim() ? "" : "Required",
+    business_name: form.business_name.trim() ? "" : "Required",
+  };
+  const valid = !fieldErrors.phone && !fieldErrors.name && !fieldErrors.business_name && badEmails.length === 0;
 
-  const addEmailField = () => {
-    if (form.staff_emails.length < 5) {
-      setForm({ ...form, staff_emails: [...form.staff_emails, ""] });
-    }
+  const update = (patch: Partial<typeof EMPTY>) => {
+    setForm((f) => ({ ...f, ...patch }));
+    setPreview(null);
   };
 
-  const removeEmailField = (index: number) => {
-    setForm({
-      ...form,
-      staff_emails: form.staff_emails.filter((_, i) => i !== index),
+  const body = () =>
+    JSON.stringify({
+      phone: form.phone.trim(),
+      name: form.name.trim(),
+      business_name: form.business_name.trim(),
+      business_type: form.business_type,
+      staff_emails: emails,
+      notes: form.notes.trim() || null,
     });
-  };
 
-  const updateEmail = (index: number, value: string) => {
-    const emails = [...form.staff_emails];
-    emails[index] = value;
-    setForm({ ...form, staff_emails: emails });
-  };
-
-  const handleSubmit = useCallback(async () => {
+  const call = async <T,>(path: string): Promise<T | null> => {
     setError("");
-    setResult(null);
-
-    if (!form.phone.trim() || !form.name.trim() || !form.business_name.trim()) {
-      setError("Phone, name, and business name are required");
-      return;
-    }
-
     setLoading(true);
     try {
-      const res = await authFetch(`${API}/admin/sme-onboard`, {
+      const res = await authFetch(`${API}${path}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...form,
-          staff_emails: form.staff_emails.filter((e) => e.trim()),
-        }),
+        body: body(),
       });
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        const data = await res.json();
-        setError(data.detail || "Failed to onboard");
-        return;
+        setError(errorText(data.detail) || `Request failed (${res.status})`);
+        return null;
       }
-      const data: OnboardResult = await res.json();
-      setResult(data);
+      return data as T;
     } catch {
-      setError("Network error");
+      setError("Network error — check your connection and try again");
+      return null;
     } finally {
       setLoading(false);
     }
-  }, [authFetch, form]);
-
-  const resetForm = () => {
-    setForm({
-      phone: "",
-      name: "",
-      business_name: "",
-      business_type: "general",
-      staff_emails: [""],
-      notes: "",
-    });
-    setResult(null);
-    setError("");
   };
 
+  const review = async () => {
+    setTouched(true);
+    if (!valid) return;
+    const data = await call<Preview>("/admin/sme-onboard/preview");
+    if (data) setPreview(data);
+  };
+
+  const confirm = async () => {
+    const data = await call<Result>("/admin/sme-onboard");
+    if (data) {
+      setResult(data);
+      recent.reload();
+    }
+  };
+
+  const reset = () => {
+    setForm(EMPTY);
+    setPreview(null);
+    setResult(null);
+    setTouched(false);
+    setError("");
+    setCopied(false);
+  };
+
+  const copy = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+    } catch {
+      /* clipboard blocked — the WhatsApp link still works */
+    }
+  };
+
+  const inputCls = (bad: boolean) =>
+    `w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 ${
+      bad ? "border-red-300 bg-red-50/40" : "border-slate-300"
+    }`;
+
+  const typeLabel = BUSINESS_TYPES.find((t) => t.value === form.business_type)?.label;
+
   return (
-    <div className="p-6 max-w-4xl mx-auto space-y-6">
+    <div className="p-6 max-w-6xl mx-auto space-y-6">
       {/* Header */}
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-          <Building2 className="h-6 w-6 text-emerald-600" />
-          SME Onboarding
-        </h1>
-        <p className="text-slate-500 mt-1">
-          Set up a business with a starter wallet, team, and tailored instructions
-          — sent directly to their WhatsApp
-        </p>
+      <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
+            <Building2 className="h-6 w-6 text-emerald-600" aria-hidden />
+            SME Onboarding
+          </h1>
+          <p className="text-slate-500 mt-1">
+            Set up a business in under a minute — account, ₦500 starter wallet, staff invites and a WhatsApp guide.
+          </p>
+        </div>
+        {recent.data && (
+          <dl className="grid grid-cols-3 gap-2 text-center" aria-label="Onboarding results">
+            {[
+              ["Onboarded", recent.data.total.toLocaleString()],
+              ["Activated", recent.data.activated.toLocaleString()],
+              ["Activation", `${recent.data.activation_rate}%`],
+            ].map(([k, v]) => (
+              <div key={k} className="bg-white border border-slate-200 rounded-lg px-3 py-2 min-w-[92px]">
+                <dt className="text-[11px] uppercase tracking-wide text-slate-500">{k}</dt>
+                <dd className="text-lg font-semibold text-slate-900">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
       </div>
 
-      {/* Success Result */}
-      {result && (
-        <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-6">
-          <div className="flex items-start gap-3">
-            <CheckCircle className="h-6 w-6 text-emerald-600 mt-0.5" />
-            <div className="flex-1">
-              <h3 className="font-semibold text-emerald-900">
-                Business onboarded successfully!
-              </h3>
-              <p className="text-sm text-emerald-700 mt-1">{result.message}</p>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-3">
-                <div className="text-center p-2 bg-white rounded-lg">
-                  <p className="text-xs text-slate-500">User ID</p>
-                  <p className="font-medium text-slate-900">{result.user_id}</p>
-                </div>
-                <div className="text-center p-2 bg-white rounded-lg">
-                  <p className="text-xs text-slate-500">New User</p>
-                  <p className="font-medium text-slate-900">
-                    {result.is_new_user ? "Yes" : "Existing"}
-                  </p>
-                </div>
-                <div className="text-center p-2 bg-white rounded-lg">
-                  <p className="text-xs text-slate-500">Invites Sent</p>
-                  <p className="font-medium text-slate-900">
-                    {result.invites_sent}
-                  </p>
-                </div>
-                <div className="text-center p-2 bg-white rounded-lg">
-                  <p className="text-xs text-slate-500">WhatsApp</p>
-                  <p className="font-medium text-slate-900">
-                    {result.whatsapp_sent ? "✓ Sent" : "✗ Failed"}
-                  </p>
+      <ol className="flex items-center gap-2 text-xs font-medium" aria-label="Progress">
+        {["Details", "Review", "Done"].map((label, i) => {
+          const step = result ? 2 : preview ? 1 : 0;
+          return (
+            <li key={label} className="flex items-center gap-2">
+              <span
+                aria-current={i === step ? "step" : undefined}
+                className={`px-2.5 py-1 rounded-full ${
+                  i === step
+                    ? "bg-emerald-600 text-white"
+                    : i < step
+                      ? "bg-emerald-100 text-emerald-800"
+                      : "bg-slate-100 text-slate-500"
+                }`}
+              >
+                {i + 1}. {label}
+              </span>
+              {i < 2 && <span className="h-px w-6 bg-slate-200" aria-hidden />}
+            </li>
+          );
+        })}
+      </ol>
+
+      {error && (
+        <div role="alert" className="flex items-center gap-2 p-3 bg-red-50 text-red-700 rounded-lg text-sm">
+          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden />
+          {error}
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 items-start">
+        <div className="lg:col-span-3 space-y-6">
+          {/* ── Done ─────────────────────────────────────────── */}
+          {result && (
+            <section className="bg-white rounded-xl border border-emerald-200 p-6 space-y-4">
+              <div className="flex items-start gap-3">
+                <CheckCircle2 className="h-7 w-7 text-emerald-600 shrink-0" aria-hidden />
+                <div>
+                  <h2 className="text-lg font-semibold text-slate-900">
+                    {result.is_new_user ? `${form.business_name} is on SuoOps` : `${form.business_name} updated`}
+                  </h2>
+                  <p className="text-sm text-slate-500">User #{result.user_id} · {result.phone}</p>
                 </div>
               </div>
-              <div className="mt-4 flex flex-wrap gap-2">
+
+              <ul className="divide-y divide-slate-100">
+                <Row ok icon={UserCheck}>
+                  {result.is_new_user ? "Account created" : "Existing account used — nothing duplicated"}
+                </Row>
+                <Row ok={result.wallet_credited ? true : null} icon={Wallet}>
+                  {result.wallet_credited
+                    ? `Wallet topped up — balance ${naira(result.wallet_balance_naira)}`
+                    : `Wallet already had ${naira(result.wallet_balance_naira)} — no top-up needed`}
+                </Row>
+                {result.invites.map((i) => (
+                  <Row key={i.email} ok={i.status === "invited" ? true : i.status === "failed" ? false : null} icon={Mail}>
+                    <span className="font-medium">{i.email}</span> — {INVITE_LABEL[i.status]}
+                    {i.detail && i.status === "failed" && <span className="text-slate-500"> ({i.detail})</span>}
+                  </Row>
+                ))}
+                <Row ok={result.whatsapp_sent} icon={MessageCircle}>
+                  {result.whatsapp_sent ? "WhatsApp guide sent" : "WhatsApp guide wasn't delivered"}
+                </Row>
+              </ul>
+
+              {!result.whatsapp_sent && (
+                <div className="rounded-lg bg-amber-50 border border-amber-200 p-4 text-sm text-amber-900 space-y-3">
+                  <p>
+                    WhatsApp only lets us message a number that has chatted with SuoOps recently. Send the guide
+                    from your phone instead so they can start today.
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <a
+                      href={waLink(result.phone, result.whatsapp_message)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700"
+                    >
+                      <MessageCircle className="h-4 w-4" aria-hidden /> Open in WhatsApp
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => copy(result.whatsapp_message)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-amber-300 rounded-lg hover:bg-amber-100"
+                    >
+                      <Copy className="h-4 w-4" aria-hidden /> {copied ? "Copied" : "Copy message"}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div className="rounded-lg bg-slate-50 p-4 text-sm text-slate-600">
+                <p className="font-medium text-slate-800">Next: get them to their first invoice</p>
+                <p className="mt-1">
+                  Businesses that send an invoice on day one are far more likely to stick. Before you leave, ask
+                  them to send one to you from WhatsApp, and set up their store page so customers can pay online.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
                 <a
                   href={`/admin/concierge?id=${result.user_id}`}
-                  className="px-4 py-2 bg-emerald-900 text-white rounded-lg hover:bg-emerald-800 transition-colors text-sm"
+                  className="px-4 py-2 bg-emerald-900 text-white rounded-lg hover:bg-emerald-800 text-sm"
                 >
-                  Set up their page
+                  Set up their store page
                 </a>
                 <button
-                  onClick={resetForm}
-                  className="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors text-sm"
+                  type="button"
+                  onClick={reset}
+                  className="px-4 py-2 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 text-sm"
                 >
-                  Onboard Another Business
+                  Onboard another business
                 </button>
               </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Form */}
-      {!result && (
-        <div className="bg-white rounded-xl border border-slate-200 p-6 space-y-6">
-          {error && (
-            <div className="flex items-center gap-2 p-3 bg-red-50 text-red-700 rounded-lg text-sm">
-              <AlertCircle className="h-4 w-4" />
-              {error}
-            </div>
+            </section>
           )}
 
-          {/* Business Owner Info */}
-          <div>
-            <h2 className="text-lg font-semibold text-slate-900 mb-3 flex items-center gap-2">
-              <Phone className="h-5 w-5 text-slate-400" />
-              Business Owner
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
-                  WhatsApp Phone *
-                </label>
-                <input
-                  type="tel"
-                  value={form.phone}
-                  onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                  placeholder="08012345678"
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
-                  Owner Name *
-                </label>
-                <input
-                  type="text"
-                  value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  placeholder="e.g. Chidi Okafor"
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
-                  Business Name *
-                </label>
-                <input
-                  type="text"
-                  value={form.business_name}
-                  onChange={(e) =>
-                    setForm({ ...form, business_name: e.target.value })
-                  }
-                  placeholder="e.g. Chidi's Bar & Lounge"
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
-                />
-              </div>
-            </div>
-          </div>
+          {/* ── Review ───────────────────────────────────────── */}
+          {!result && preview && (
+            <section className="bg-white rounded-xl border border-slate-200 p-6 space-y-4">
+              <h2 className="text-lg font-semibold text-slate-900">Review before onboarding</h2>
 
-          {/* Business Type */}
-          <div>
-            <h2 className="text-lg font-semibold text-slate-900 mb-3 flex items-center gap-2">
-              <Store className="h-5 w-5 text-slate-400" />
-              Business Type
-            </h2>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-              {BUSINESS_TYPES.map((type) => (
-                <button
-                  key={type.value}
-                  onClick={() =>
-                    setForm({ ...form, business_type: type.value })
-                  }
-                  className={`flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all ${
-                    form.business_type === type.value
-                      ? "border-emerald-500 bg-emerald-50"
-                      : "border-slate-200 hover:border-slate-300 bg-white"
-                  }`}
-                >
-                  <type.icon
-                    className={`h-6 w-6 ${
-                      form.business_type === type.value
-                        ? "text-emerald-600"
-                        : "text-slate-400"
-                    }`}
-                  />
-                  <span
-                    className={`text-sm font-medium ${
-                      form.business_type === type.value
-                        ? "text-emerald-900"
-                        : "text-slate-700"
-                    }`}
-                  >
-                    {type.label}
-                  </span>
-                  <span className="text-xs text-slate-400">{type.desc}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Team Members */}
-          <div>
-            <h2 className="text-lg font-semibold text-slate-900 mb-3 flex items-center gap-2">
-              <Users className="h-5 w-5 text-slate-400" />
-              Team Members
-              <span className="text-xs text-slate-400 font-normal">
-                (optional — invite staff via email)
-              </span>
-            </h2>
-            <div className="space-y-2">
-              {form.staff_emails.map((email, i) => (
-                <div key={i} className="flex gap-2">
-                  <div className="flex-1 relative">
-                    <Mail className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-                    <input
-                      type="email"
-                      value={email}
-                      onChange={(e) => updateEmail(i, e.target.value)}
-                      placeholder={`Staff member ${i + 1} email`}
-                      className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
-                    />
-                  </div>
-                  {form.staff_emails.length > 1 && (
-                    <button
-                      onClick={() => removeEmailField(i)}
-                      className="p-2 text-slate-400 hover:text-red-500 transition-colors"
-                    >
-                      <X className="h-4 w-4" />
-                    </button>
-                  )}
+              {preview.warnings.length > 0 && (
+                <div className="rounded-lg bg-amber-50 border border-amber-200 p-3 space-y-1">
+                  {preview.warnings.map((w) => (
+                    <p key={w} className="flex gap-2 text-sm text-amber-900">
+                      <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" aria-hidden />
+                      {w}
+                    </p>
+                  ))}
                 </div>
-              ))}
-              {form.staff_emails.length < 5 && (
+              )}
+
+              <ul className="divide-y divide-slate-100">
+                <Row ok icon={UserCheck}>
+                  {preview.existing_account ? (
+                    <>
+                      Use existing account <span className="font-medium">#{preview.existing_account.id}</span> —{" "}
+                      {preview.existing_account.business_name || preview.existing_account.name},{" "}
+                      {preview.existing_account.invoices} invoice{preview.existing_account.invoices === 1 ? "" : "s"}
+                    </>
+                  ) : (
+                    <>
+                      Create a new account for <span className="font-medium">{form.name}</span> ({preview.phone})
+                    </>
+                  )}
+                </Row>
+                <Row ok={preview.wallet_topup_naira > 0 ? true : null} icon={Wallet}>
+                  {preview.wallet_topup_naira > 0
+                    ? `Add ${naira(preview.wallet_topup_naira)} so the wallet starts at ${naira(preview.wallet_after_naira)}`
+                    : `Wallet already has ${naira(preview.wallet_after_naira)} — no top-up`}
+                </Row>
+                {preview.invites.map((i) => (
+                  <Row
+                    key={i.email}
+                    ok={i.status === "invite" || i.status === "already_pending" ? true : null}
+                    icon={Mail}
+                  >
+                    <span className="font-medium">{i.email}</span> — {INVITE_LABEL[i.status]}
+                  </Row>
+                ))}
+                <Row ok icon={MessageCircle}>
+                  Send the {typeLabel} WhatsApp guide to {preview.phone}
+                </Row>
+              </ul>
+
+              <div className="flex flex-wrap gap-2 pt-2">
                 <button
-                  onClick={addEmailField}
-                  className="flex items-center gap-1 text-sm text-emerald-600 hover:text-emerald-700 transition-colors"
+                  type="button"
+                  onClick={() => setPreview(null)}
+                  disabled={loading}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 text-sm"
                 >
-                  <Plus className="h-4 w-4" />
-                  Add staff member
+                  <ArrowLeft className="h-4 w-4" aria-hidden /> Edit details
                 </button>
-              )}
-            </div>
-          </div>
+                <button
+                  type="button"
+                  onClick={confirm}
+                  disabled={loading}
+                  className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 disabled:opacity-50 font-medium"
+                >
+                  {loading ? "Onboarding…" : preview.existing_account ? "Confirm & update" : "Confirm & onboard"}
+                </button>
+              </div>
+            </section>
+          )}
 
-          {/* Notes */}
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
-              Internal Notes
-            </label>
-            <textarea
-              value={form.notes}
-              onChange={(e) => setForm({ ...form, notes: e.target.value })}
-              placeholder="e.g. Met at Lagos Business Fair, has 5 staff, needs inventory setup..."
-              rows={2}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
-            />
-          </div>
+          {/* ── Details form ─────────────────────────────────── */}
+          {!result && !preview && (
+            <form
+              noValidate
+              onSubmit={(e) => {
+                e.preventDefault();
+                review();
+              }}
+              className="bg-white rounded-xl border border-slate-200 p-6 space-y-6"
+            >
+              <fieldset className="space-y-3">
+                <legend className="text-base font-semibold text-slate-900">Business owner</legend>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  {(
+                    [
+                      ["phone", "WhatsApp number", "tel", "08012345678"],
+                      ["name", "Owner's name", "text", "Chidi Okafor"],
+                      ["business_name", "Business name", "text", "Chidi's Bar & Lounge"],
+                    ] as const
+                  ).map(([key, label, type, placeholder]) => {
+                    const err = touched ? fieldErrors[key] : "";
+                    return (
+                      <div key={key}>
+                        <label htmlFor={`f-${key}`} className="block text-sm font-medium text-slate-700 mb-1">
+                          {label}
+                        </label>
+                        <input
+                          id={`f-${key}`}
+                          type={type}
+                          inputMode={key === "phone" ? "tel" : undefined}
+                          autoComplete="off"
+                          value={form[key]}
+                          onChange={(e) => update({ [key]: e.target.value })}
+                          placeholder={placeholder}
+                          aria-invalid={!!err}
+                          aria-describedby={`f-${key}-hint`}
+                          className={inputCls(!!err)}
+                        />
+                        <p id={`f-${key}-hint`} className={`text-xs mt-1 ${err ? "text-red-600" : "text-slate-400"}`}>
+                          {err || (key === "phone" && phone ? `Will use ${phone}` : "\u00a0")}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </fieldset>
 
-          {/* What will happen */}
-          <div className="bg-slate-50 rounded-lg p-4">
-            <h3 className="text-sm font-medium text-slate-700 mb-2">
-              What happens when you click &ldquo;Onboard&rdquo;:
-            </h3>
-            <ul className="text-sm text-slate-500 space-y-1">
-              <li>
-                ✓ Account created (or found if phone exists) — all features are free
-              </li>
-              <li>✓ Starter wallet balance (₦500) credited to get started</li>
-              {form.staff_emails.filter((e) => e.trim()).length > 0 && (
-                <li>
-                  ✓ Team created +{" "}
-                  {form.staff_emails.filter((e) => e.trim()).length} invite(s)
-                  sent
-                </li>
-              )}
-              <li>
-                ✓ Tailored WhatsApp guide sent (
-                {
-                  BUSINESS_TYPES.find((t) => t.value === form.business_type)
-                    ?.label
-                }
-                )
-              </li>
-            </ul>
-          </div>
+              <fieldset>
+                <legend className="text-base font-semibold text-slate-900 mb-1">Business type</legend>
+                <p className="text-xs text-slate-500 mb-3">Tailors the examples in their WhatsApp guide.</p>
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+                  {BUSINESS_TYPES.map((t) => {
+                    const on = form.business_type === t.value;
+                    return (
+                      <button
+                        key={t.value}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => update({ business_type: t.value })}
+                        className={`flex flex-col items-center gap-1 p-3 rounded-xl border-2 text-center transition-colors ${
+                          on ? "border-emerald-500 bg-emerald-50" : "border-slate-200 hover:border-slate-300"
+                        }`}
+                      >
+                        <t.icon className={`h-5 w-5 ${on ? "text-emerald-600" : "text-slate-400"}`} aria-hidden />
+                        <span className={`text-sm font-medium ${on ? "text-emerald-900" : "text-slate-700"}`}>
+                          {t.label}
+                        </span>
+                        <span className="text-[11px] text-slate-400">{t.desc}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
 
-          {/* Submit */}
-          <button
-            onClick={handleSubmit}
-            disabled={loading}
-            className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-medium"
-          >
-            {loading ? (
-              <>
-                <div className="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                Onboarding...
-              </>
+              <fieldset className="space-y-2">
+                <legend className="text-base font-semibold text-slate-900">
+                  Staff <span className="text-xs text-slate-400 font-normal">(optional, up to {MAX_STAFF})</span>
+                </legend>
+                <p className="text-xs text-slate-500">
+                  Each gets an email invite to join the team and invoice under this business.
+                </p>
+                {form.staff_emails.map((email, i) => {
+                  const bad = touched && !!email.trim() && !EMAIL_RE.test(email.trim());
+                  return (
+                    <div key={i} className="flex gap-2">
+                      <div className="flex-1 relative">
+                        <Mail className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" aria-hidden />
+                        <input
+                          type="email"
+                          aria-label={`Staff email ${i + 1}`}
+                          aria-invalid={bad}
+                          value={email}
+                          onChange={(e) => {
+                            const next = [...form.staff_emails];
+                            next[i] = e.target.value;
+                            update({ staff_emails: next });
+                          }}
+                          placeholder="staff@example.com"
+                          className={`${inputCls(bad)} pl-9`}
+                        />
+                      </div>
+                      {form.staff_emails.length > 1 && (
+                        <button
+                          type="button"
+                          aria-label={`Remove staff email ${i + 1}`}
+                          onClick={() => update({ staff_emails: form.staff_emails.filter((_, j) => j !== i) })}
+                          className="p-2 text-slate-400 hover:text-red-500"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+                {touched && badEmails.length > 0 && (
+                  <p className="text-xs text-red-600">Fix the highlighted email{badEmails.length > 1 ? "s" : ""}.</p>
+                )}
+                {form.staff_emails.length < MAX_STAFF && (
+                  <button
+                    type="button"
+                    onClick={() => update({ staff_emails: [...form.staff_emails, ""] })}
+                    className="flex items-center gap-1 text-sm text-emerald-700 hover:text-emerald-800"
+                  >
+                    <Plus className="h-4 w-4" aria-hidden /> Add staff member
+                  </button>
+                )}
+              </fieldset>
+
+              <div>
+                <label htmlFor="f-notes" className="block text-sm font-medium text-slate-700 mb-1">
+                  Internal notes <span className="text-xs text-slate-400 font-normal">(saved to their concierge log)</span>
+                </label>
+                <textarea
+                  id="f-notes"
+                  value={form.notes}
+                  maxLength={1000}
+                  onChange={(e) => update({ notes: e.target.value })}
+                  placeholder="Where you met, team size, what they need help with…"
+                  rows={2}
+                  className={inputCls(false)}
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full px-4 py-3 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 disabled:opacity-50 font-medium"
+              >
+                {loading ? "Checking…" : "Review"}
+              </button>
+              <p className="text-xs text-slate-400 text-center -mt-3">
+                Nothing is created or sent until you confirm on the next step.
+              </p>
+            </form>
+          )}
+        </div>
+
+        {/* ── Side: message preview + pitch ─────────────────── */}
+        <aside className="lg:col-span-2 space-y-6 lg:sticky lg:top-6">
+          <section aria-labelledby="wa-heading" className="bg-white rounded-xl border border-slate-200 p-4">
+            <h2 id="wa-heading" className="text-sm font-semibold text-slate-900 mb-3">
+              What they&apos;ll get on WhatsApp
+            </h2>
+            {preview || result ? (
+              <div className="bg-[#e5ddd5] rounded-lg p-3">
+                <div className="bg-white rounded-lg rounded-tl-none shadow-sm p-3 text-[13px] leading-relaxed text-slate-800 whitespace-pre-wrap">
+                  <WhatsAppText text={(result ?? preview)!.whatsapp_message} />
+                </div>
+              </div>
             ) : (
-              <>
-                <Send className="h-4 w-4" />
-                Onboard Business
-              </>
+              <p className="text-sm text-slate-500">
+                Fill in the details and press <span className="font-medium">Review</span> to see the exact message,
+                tailored to a {typeLabel?.toLowerCase()} business.
+              </p>
             )}
-          </button>
-        </div>
-      )}
+          </section>
 
-      {/* USP Reference Card */}
-      <div className="bg-white rounded-xl border border-slate-200 p-6">
-        <h3 className="font-semibold text-slate-900 mb-3">
-          SuoOps Value Proposition for SMEs
-        </h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
-          <div className="p-3 bg-blue-50 rounded-lg">
-            <p className="font-medium text-blue-900">📱 WhatsApp Invoicing</p>
-            <p className="text-blue-700 mt-1">
-              Staff create invoices from WhatsApp — no app needed, no training
-            </p>
-          </div>
-          <div className="p-3 bg-green-50 rounded-lg">
-            <p className="font-medium text-green-900">👥 Team Accounts</p>
-            <p className="text-green-700 mt-1">
-              Up to 3 staff members, each with own login. See who did what
-            </p>
-          </div>
-          <div className="p-3 bg-amber-50 rounded-lg">
-            <p className="font-medium text-amber-900">💰 Payment Tracking</p>
-            <p className="text-amber-700 mt-1">
-              Know who owes you. Auto-reminders chase payments for you
-            </p>
-          </div>
-          <div className="p-3 bg-purple-50 rounded-lg">
-            <p className="font-medium text-purple-900">📦 Inventory</p>
-            <p className="text-purple-700 mt-1">
-              Track stock levels, get low-stock alerts, manage suppliers
-            </p>
-          </div>
-          <div className="p-3 bg-rose-50 rounded-lg">
-            <p className="font-medium text-rose-900">📊 Business Reports</p>
-            <p className="text-rose-700 mt-1">
-              Revenue dashboards, customer insights, tax reports — all
-              automatic
-            </p>
-          </div>
-          <div className="p-3 bg-teal-50 rounded-lg">
-            <p className="font-medium text-teal-900">🧾 Professional PDFs</p>
-            <p className="text-teal-700 mt-1">
-              Branded invoices with logo, sent to customers instantly
-            </p>
-          </div>
-        </div>
+          <section aria-labelledby="pitch-heading" className="bg-white rounded-xl border border-slate-200 p-4">
+            <h2 id="pitch-heading" className="text-sm font-semibold text-slate-900 mb-3">
+              30-second pitch
+            </h2>
+            <ul className="space-y-2.5 text-sm text-slate-600">
+              {[
+                ["Invoice from WhatsApp", "Type one line, the customer gets a branded PDF and a link to pay. No app to learn."],
+                ["Get paid faster", "See who owes you and let SuoOps send the reminders."],
+                ["Bring the team", `Up to ${MAX_STAFF} staff invoice from their own phones — you see who sold what.`],
+                ["Know your numbers", "Daily sales, cash position, stock alerts and tax reports, done for you."],
+                ["No subscription", "Free to start with ₦500 wallet credit; small fee per invoice after that."],
+              ].map(([title, text]) => (
+                <li key={title} className="flex gap-2">
+                  <CheckCircle2 className="h-4 w-4 mt-0.5 text-emerald-500 shrink-0" aria-hidden />
+                  <span>
+                    <span className="font-medium text-slate-800">{title}.</span> {text}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </aside>
       </div>
+
+      <RecentOnboardingsPanel data={recent.data} error={recent.error} onReload={recent.reload} />
+
     </div>
   );
 }
