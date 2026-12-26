@@ -11,7 +11,6 @@ import {
   Users,
   CreditCard,
   AlertCircle,
-  AlertTriangle,
   Calendar,
   BarChart3,
   CheckCircle,
@@ -1193,21 +1192,21 @@ export default function MetricsPage() {
                       <div className="flex items-center gap-3">
                         <CheckCircle className="h-5 w-5 text-green-500" />
                         <div>
-                          <p className="text-sm font-medium text-green-800">Phone-Verified (WhatsApp)</p>
-                          <p className="text-xs text-green-600">Verified phone — reachable on WhatsApp</p>
+                          <p className="text-sm font-medium text-green-800">WhatsApp Connected</p>
+                          <p className="text-xs text-green-600">Verified account + WhatsApp bot linked</p>
                         </div>
                       </div>
                       <span className="text-2xl font-bold text-green-700">{growth.whatsapp_users ?? 0}</span>
                     </div>
-                    <div className="flex items-center justify-between p-4 rounded-lg bg-amber-50 border border-amber-100">
+                    <div className="flex items-center justify-between p-4 rounded-lg bg-blue-50 border border-blue-100">
                       <div className="flex items-center gap-3">
-                        <AlertTriangle className="h-5 w-5 text-amber-500" />
+                        <Mail className="h-5 w-5 text-blue-500" />
                         <div>
-                          <p className="text-sm font-medium text-amber-800">Not Phone-Verified</p>
-                          <p className="text-xs text-amber-600">Email-only or phone not yet verified</p>
+                          <p className="text-sm font-medium text-blue-800">Email Only</p>
+                          <p className="text-xs text-blue-600">Verified by email — nudge them to connect WhatsApp</p>
                         </div>
                       </div>
-                      <span className="text-2xl font-bold text-amber-700">{growth.email_only_users ?? 0}</span>
+                      <span className="text-2xl font-bold text-blue-700">{growth.email_only_users ?? 0}</span>
                     </div>
                   </div>
                 </div>
@@ -1765,7 +1764,7 @@ export default function MetricsPage() {
                                 <Phone className="h-3 w-3" /> WhatsApp
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-amber-100 text-amber-700">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-blue-100 text-blue-700">
                                 <Mail className="h-3 w-3" /> Email
                               </span>
                             )}

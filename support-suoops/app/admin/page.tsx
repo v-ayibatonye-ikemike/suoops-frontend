@@ -18,6 +18,7 @@ interface DashboardStats {
   users: {
     total: number;
     verified: number;
+    whatsapp_connected?: number;
     registered_today: number;
     registered_this_week: number;
     active_last_30_days: number;
@@ -298,6 +299,12 @@ export default function AdminDashboard() {
               <span className="text-sm text-slate-600">Verified users</span>
               <span className="text-sm font-semibold text-slate-900">
                 {stats?.users.verified || 0}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-slate-600">WhatsApp connected</span>
+              <span className="text-sm font-semibold text-slate-900">
+                {stats?.users.whatsapp_connected ?? "—"}
               </span>
             </div>
           </div>
