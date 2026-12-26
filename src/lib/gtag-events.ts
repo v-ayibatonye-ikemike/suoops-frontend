@@ -8,6 +8,10 @@
  * (sign_up, first_invoice_created, purchase and the feature adoption events
  * below) as "key events" in the GA4 UI. first_invoice_created is the
  * quality-lead signal for Google Ads bidding.
+ *
+ * Production route: GA4 is linked to Google Ads and sign_up /
+ * first_invoice_created are imported as GA4 conversions, so the GADS_* label
+ * env vars are optional (setting them would double-count the same action).
  */
 
 /**

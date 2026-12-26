@@ -77,7 +77,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body className="font-body text-brand-text">
-        <MarketingScope>
+        <MarketingScope scope="tags">
         <Script
           src="https://www.googletagmanager.com/gtag/js?id=G-DB7HG9NZNN"
           strategy="afterInteractive"
@@ -92,12 +92,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               gtag('js', new Date());
               // Consent Mode v2 — analytics + ads granted by default (NDPA, non-EEA
               // audience) so GA4 measures and Google Ads remarketing works. The
-              // CookieConsent banner lets users opt out.
+              // CookieConsent banner lets users opt out; a stored opt-out is
+              // applied here too, since the banner isn't mounted on every page.
+              var consent = 'granted';
+              try {
+                if (localStorage.getItem('suoops_cookie_consent') === 'denied') consent = 'denied';
+              } catch (e) {}
               gtag('consent', 'default', {
-                ad_storage: 'granted',
-                ad_user_data: 'granted',
-                ad_personalization: 'granted',
-                analytics_storage: 'granted',
+                ad_storage: consent,
+                ad_user_data: consent,
+                ad_personalization: consent,
+                analytics_storage: consent,
               });
               gtag('config', 'G-DB7HG9NZNN');
               // Google Ads — enables conversion tracking + remarketing for the
@@ -107,6 +112,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             `,
           }}
         />
+        </MarketingScope>
+        <MarketingScope>
           <CookieConsent />
         </MarketingScope>
         <ReactQueryProvider>
