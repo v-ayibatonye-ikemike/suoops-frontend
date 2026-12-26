@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { Fragment, useEffect, useState, useCallback } from "react";
 import {
   Search,
   AlertCircle,
@@ -16,6 +16,11 @@ import {
   Target,
   Shield,
   Heart,
+  Phone,
+  Mail,
+  MessageCircle,
+  Download,
+  Sprout,
 } from "lucide-react";
 import { useAdminAuth } from "../auth-context";
 import { RetentionPanel } from "./retention-panel";
@@ -59,6 +64,9 @@ interface BusinessSummary {
   at_risk: number;
   inactive: number;
   never_invoiced: number;
+  churned?: number;
+  power_users?: number;
+  expense_review?: number;
   upgrade_candidates: number;
   excluded_count: number;
 }
@@ -86,8 +94,63 @@ interface InvoiceRow {
   payment_method: string;
 }
 
-type SortKey = "health_score" | "total_revenue" | "invoices_total" | "created_at" | "last_login" | "name" | "collection_rate";
-type RiskFilter = "" | "at_risk" | "healthy" | "inactive" | "churned" | "expense_review";
+type SortKey =
+  | "health_score"
+  | "total_revenue"
+  | "invoices_total"
+  | "created_at"
+  | "last_login"
+  | "last_activity"
+  | "name"
+  | "collection_rate";
+type RiskFilter =
+  | ""
+  | "at_risk"
+  | "healthy"
+  | "inactive"
+  | "churned"
+  | "never_invoiced"
+  | "power_user"
+  | "expense_review";
+
+// Segments double as the growth playbook: each one says who is in it and what
+// to do next, so the page drives outreach instead of only reporting.
+const SEGMENTS: {
+  key: RiskFilter;
+  label: string;
+  count: (s: BusinessSummary) => number | undefined;
+  hint: string;
+  icon: React.ElementType;
+  tone: string;
+  // Default sort that surfaces the most actionable rows first.
+  sort: [SortKey, "asc" | "desc"];
+}[] = [
+  { key: "", label: "All", count: (s) => s.total, hint: "Every business, worst health first", icon: Users, tone: "emerald", sort: ["health_score", "asc"] },
+  { key: "healthy", label: "Healthy", count: (s) => s.healthy, hint: "Health 60+ · ask for referrals & reviews", icon: Heart, tone: "emerald", sort: ["total_revenue", "desc"] },
+  { key: "power_user", label: "Power users", count: (s) => s.power_users, hint: "10+ invoices this month · champions", icon: Zap, tone: "emerald", sort: ["invoices_total", "desc"] },
+  { key: "at_risk", label: "At risk", count: (s) => s.at_risk, hint: "Health under 40 · personal check-in", icon: AlertTriangle, tone: "red", sort: ["health_score", "asc"] },
+  { key: "never_invoiced", label: "Never invoiced", count: (s) => s.never_invoiced, hint: "Signed up, no invoice · onboarding nudge", icon: Sprout, tone: "amber", sort: ["created_at", "desc"] },
+  { key: "inactive", label: "Inactive", count: (s) => s.inactive, hint: "No invoice in 30d or never · re-engage", icon: Clock, tone: "amber", sort: ["last_activity", "desc"] },
+  { key: "churned", label: "Churned", count: (s) => s.churned, hint: "Invoiced before, silent 60d+ · win-back", icon: UserX, tone: "red", sort: ["total_revenue", "desc"] },
+  { key: "expense_review", label: "Expense review", count: (s) => s.expense_review, hint: "Expense records to verify", icon: Target, tone: "amber", sort: ["health_score", "asc"] },
+];
+
+const TONES: Record<string, { active: string; text: string }> = {
+  emerald: { active: "border-emerald-300 bg-emerald-50", text: "text-emerald-700" },
+  red: { active: "border-red-300 bg-red-50", text: "text-red-700" },
+  amber: { active: "border-amber-300 bg-amber-50", text: "text-amber-700" },
+};
+
+const SORT_KEYS: SortKey[] = [
+  "health_score",
+  "total_revenue",
+  "invoices_total",
+  "created_at",
+  "last_login",
+  "last_activity",
+  "name",
+  "collection_rate",
+];
 
 function ExpenseReview({ id, token }: { id: number; token: string }) {
   const [offset, setOffset] = useState(0);
@@ -136,8 +199,34 @@ function ExpenseReview({ id, token }: { id: number; token: string }) {
 
 function formatNaira(amount: number): string {
   if (amount >= 1_000_000) return `₦${(amount / 1_000_000).toFixed(1)}M`;
-  if (amount >= 1_000) return `₦${(amount / 1_000).toFixed(0)}k`;
+  if (amount >= 1_000) return `₦${(amount / 1_000).toFixed(amount < 100_000 ? 1 : 0)}k`;
   return `₦${amount.toLocaleString()}`;
+}
+
+function whatsappNumber(phone: string | null): string | null {
+  const digits = (phone || "").replace(/\D/g, "");
+  return digits.length >= 10 ? digits : null;
+}
+
+// Outreach copy picked from the business's own state, so a quick "WhatsApp"
+// click opens a message that fits (onboarding, win-back, thank-you, check-in).
+function outreachMessage(biz: BusinessItem): string {
+  const first = (biz.name || "there").split(" ")[0];
+  if (biz.risk_flags.includes("never_invoiced")) {
+    return `Hi ${first}, it's the SuoOps team. We noticed you haven't sent your first invoice yet. Want us to help you set it up? It takes 2 minutes and you can do it right here on WhatsApp.`;
+  }
+  if (biz.risk_flags.includes("inactive_30d") || biz.risk_flags.includes("inactive_60d")) {
+    return `Hi ${first}, it's the SuoOps team. We haven't seen an invoice from ${biz.business_name || "your business"} in a while. Is anything getting in the way? We'd love to help you get paid faster.`;
+  }
+  if (biz.risk_flags.includes("power_user")) {
+    return `Hi ${first}, it's the SuoOps team. Thank you for being one of our most active businesses! Is there anything we can do better for you? And if SuoOps has helped you, we'd love it if you shared it with another business owner.`;
+  }
+  return `Hi ${first}, it's the SuoOps team checking in. How is invoicing going for ${biz.business_name || "your business"}? Anything we can help with?`;
+}
+
+function csvCell(v: unknown): string {
+  const text = v === null || v === undefined ? "" : String(v);
+  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
 function timeAgo(dateStr: string | null): string {
@@ -243,7 +332,48 @@ export default function BusinessesPage() {
   const [riskFilter, setRiskFilter] = useState<RiskFilter>("");
   const [search, setSearch] = useState("");
   const [searchInput, setSearchInput] = useState("");
+  const [urlReady, setUrlReady] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const pageSize = 25;
+
+  // Filters live in the URL (?q=&filter=&sort=&order=) so views can be shared and
+  // linked to from elsewhere (e.g. Top Invoicers on the Metrics page).
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const q = params.get("q") || "";
+    const filter = params.get("filter") || "";
+    const sort = params.get("sort") as SortKey | null;
+    const order = params.get("order");
+    setSearch(q);
+    setSearchInput(q);
+    if (SEGMENTS.some((seg) => seg.key === filter)) setRiskFilter(filter as RiskFilter);
+    if (sort && SORT_KEYS.includes(sort)) setSortBy(sort);
+    if (order === "asc" || order === "desc") setSortOrder(order);
+    setUrlReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!urlReady) return;
+    const params = new URLSearchParams();
+    if (search) params.set("q", search);
+    if (riskFilter) params.set("filter", riskFilter);
+    if (sortBy !== "health_score" || sortOrder !== "asc") {
+      params.set("sort", sortBy);
+      params.set("order", sortOrder);
+    }
+    const qs = params.toString();
+    window.history.replaceState(null, "", qs ? `?${qs}` : window.location.pathname);
+  }, [urlReady, search, riskFilter, sortBy, sortOrder]);
+
+  function selectSegment(key: RiskFilter) {
+    const seg = SEGMENTS.find((x) => x.key === key);
+    setRiskFilter(key);
+    if (seg) {
+      setSortBy(seg.sort[0]);
+      setSortOrder(seg.sort[1]);
+    }
+    setPage(1);
+  }
 
   // Expanded row
   const [expandedId, setExpandedId] = useState<number | null>(null);
@@ -305,7 +435,7 @@ export default function BusinessesPage() {
   }
 
   const fetchData = useCallback(async () => {
-    if (!token) return;
+    if (!token || !urlReady) return;
     setIsLoading(true);
     try {
       const apiUrl = process.env.NEXT_PUBLIC_API_URL || "https://api.suoops.com";
@@ -323,12 +453,52 @@ export default function BusinessesPage() {
       });
       if (!res.ok) throw new Error("Failed to fetch business data");
       setData(await res.json());
+      setError("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error loading data");
     } finally {
       setIsLoading(false);
     }
-  }, [token, page, sortBy, sortOrder, riskFilter, search, pageSize]);
+  }, [token, urlReady, page, sortBy, sortOrder, riskFilter, search, pageSize]);
+
+  // Export the whole current segment (all pages) for outreach campaigns.
+  async function exportCsv() {
+    if (!token || !data) return;
+    setExporting(true);
+    try {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "https://api.suoops.com";
+      const rows: BusinessItem[] = [];
+      for (let p = 1; p <= Math.ceil(data.total / 100); p++) {
+        const params = new URLSearchParams({ page: String(p), page_size: "100", sort_by: sortBy, sort_order: sortOrder });
+        if (riskFilter) params.set("risk_filter", riskFilter);
+        if (search) params.set("search", search);
+        const res = await fetch(`${apiUrl}/admin/businesses?${params}`, { headers: { Authorization: `Bearer ${token}` } });
+        if (!res.ok) throw new Error("Export failed");
+        rows.push(...((await res.json()) as BusinessListResponse).businesses);
+      }
+      const header = [
+        "id", "name", "business_name", "phone", "email", "health_score", "invoices_total",
+        "invoices_this_month", "invoiced_naira", "collection_rate", "last_invoice_date", "last_login", "joined", "flags",
+      ];
+      const lines = rows.map((b) =>
+        [
+          b.id, b.name, b.business_name, b.phone, b.email, b.health_score, b.invoices_total, b.invoices_this_month,
+          b.total_revenue, b.collection_rate, b.last_invoice_date, b.last_login, b.created_at, b.risk_flags.join(" "),
+        ].map(csvCell).join(","),
+      );
+      const blob = new Blob([[header.join(","), ...lines].join("\n")], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `suoops-businesses-${riskFilter || "all"}-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Export failed");
+    } finally {
+      setExporting(false);
+    }
+  }
 
   useEffect(() => {
     fetchData();
@@ -355,19 +525,7 @@ export default function BusinessesPage() {
   // Summary stats across ALL matching businesses (from the backend aggregate,
   // not just the current page — the page is sorted worst-first, so page-derived
   // counts would wrongly show e.g. "Healthy 0").
-  const summaryAtRisk = data?.summary.at_risk || 0;
-  const summaryHealthy = data?.summary.healthy || 0;
-  const summaryInactive = data?.summary.inactive || 0;
-  const summaryNeverInvoiced = data?.summary.never_invoiced || 0;
-
-  if (error && !data) {
-    return (
-      <div className="rounded-lg bg-red-50 border border-red-200 p-6 text-center">
-        <AlertCircle className="h-8 w-8 text-red-500 mx-auto mb-2" />
-        <p className="text-red-700">{error}</p>
-      </div>
-    );
-  }
+  const activeSegment = SEGMENTS.find((seg) => seg.key === riskFilter) ?? SEGMENTS[0];
 
   return (
     <div className="space-y-6">
@@ -381,55 +539,47 @@ export default function BusinessesPage() {
         </p>
       </div>
 
-      <RetentionPanel />
+      {error && (
+        <div role="alert" className="flex items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <span className="flex items-center gap-2">
+            <AlertCircle className="h-4 w-4" />
+            {error}
+          </span>
+          <button onClick={fetchData} className="font-medium underline">
+            Try again
+          </button>
+        </div>
+      )}
 
-      {/* Quick Stats */}
-      <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
-        <button
-          onClick={() => { setRiskFilter(""); setPage(1); }}
-          className={`rounded-lg border p-4 text-left transition-colors ${!riskFilter ? "border-emerald-300 bg-emerald-50" : "border-slate-200 bg-white hover:bg-slate-50"}`}
-        >
-          <div className="flex items-center gap-2 text-sm text-slate-500">
-            <Users className="h-4 w-4" />
-            All Businesses
-          </div>
-          <p className="mt-1 text-xl font-bold text-slate-900">{data?.summary.total ?? 0}</p>
-          {(data?.summary.excluded_count ?? 0) > 0 && (
-            <p className="mt-0.5 text-[10px] text-slate-400" title="Internal/test accounts (METRICS_EXCLUDED_EMAILS) hidden from analytics">
-              +{data?.summary.excluded_count} internal excluded
-            </p>
-          )}
-        </button>
-        <button
-          onClick={() => { setRiskFilter("healthy"); setPage(1); }}
-          className={`rounded-lg border p-4 text-left transition-colors ${riskFilter === "healthy" ? "border-emerald-300 bg-emerald-50" : "border-slate-200 bg-white hover:bg-slate-50"}`}
-        >
-          <div className="flex items-center gap-2 text-sm text-emerald-600">
-            <Heart className="h-4 w-4" />
-            Healthy
-          </div>
-          <p className="mt-1 text-xl font-bold text-emerald-700">{summaryHealthy}</p>
-        </button>
-        <button
-          onClick={() => { setRiskFilter("at_risk"); setPage(1); }}
-          className={`rounded-lg border p-4 text-left transition-colors ${riskFilter === "at_risk" ? "border-red-300 bg-red-50" : "border-slate-200 bg-white hover:bg-slate-50"}`}
-        >
-          <div className="flex items-center gap-2 text-sm text-red-600">
-            <AlertTriangle className="h-4 w-4" />
-            At Risk
-          </div>
-          <p className="mt-1 text-xl font-bold text-red-700">{summaryAtRisk}</p>
-        </button>
-        <button
-          onClick={() => { setRiskFilter("inactive"); setPage(1); }}
-          className={`rounded-lg border p-4 text-left transition-colors ${riskFilter === "inactive" ? "border-amber-300 bg-amber-50" : "border-slate-200 bg-white hover:bg-slate-50"}`}
-        >
-          <div className="flex items-center gap-2 text-sm text-amber-600">
-            <Clock className="h-4 w-4" />
-            Inactive
-          </div>
-          <p className="mt-1 text-xl font-bold text-amber-700">{summaryInactive}</p>
-        </button>
+      {/* Segments — counts are across ALL businesses (backend aggregate), not the page */}
+      <div className="grid gap-3 grid-cols-2 md:grid-cols-4">
+        {SEGMENTS.map((seg) => {
+          const Icon = seg.icon;
+          const active = riskFilter === seg.key;
+          const tone = TONES[seg.tone];
+          const value = data ? seg.count(data.summary) : undefined;
+          return (
+            <button
+              key={seg.key || "all"}
+              onClick={() => selectSegment(seg.key)}
+              className={`rounded-lg border p-4 text-left transition-colors ${active ? tone.active : "border-slate-200 bg-white hover:bg-slate-50"}`}
+            >
+              <div className={`flex items-center gap-2 text-sm ${active ? tone.text : "text-slate-600"}`}>
+                <Icon className="h-4 w-4" />
+                {seg.label}
+              </div>
+              <p className={`mt-1 text-xl font-bold ${active ? tone.text : "text-slate-900"}`}>
+                {value === undefined ? "—" : value.toLocaleString()}
+              </p>
+              <p className="mt-0.5 text-[11px] leading-snug text-slate-400">{seg.hint}</p>
+              {seg.key === "" && (data?.summary.excluded_count ?? 0) > 0 && (
+                <p className="mt-0.5 text-[10px] text-slate-400" title="Internal/test accounts (METRICS_EXCLUDED_EMAILS) hidden from analytics">
+                  +{data?.summary.excluded_count} internal excluded
+                </p>
+              )}
+            </button>
+          );
+        })}
       </div>
 
       {/* Filters */}
@@ -441,33 +591,64 @@ export default function BusinessesPage() {
               type="text"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Search name, business, phone..."
+              placeholder="Search name, business, phone, email…"
               className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-10 pr-4 text-sm focus:border-emerald-500 focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
             />
           </div>
         </form>
 
         <select
-          value={riskFilter}
-          onChange={(e) => { setRiskFilter(e.target.value as RiskFilter); setPage(1); }}
+          value={`${sortBy}:${sortOrder}`}
+          onChange={(e) => {
+            const [key, order] = e.target.value.split(":");
+            setSortBy(key as SortKey);
+            setSortOrder(order as "asc" | "desc");
+            setPage(1);
+          }}
           className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:border-emerald-500 focus:outline-hidden"
+          aria-label="Sort businesses"
         >
-          <option value="">All Status</option>
-          <option value="healthy">Healthy</option>
-          <option value="at_risk">At Risk</option>
-          <option value="expense_review">Expenses needing review</option>
-          <option value="inactive">Inactive</option>
-          <option value="churned">Churned</option>
+          <option value="health_score:asc">Worst health first</option>
+          <option value="health_score:desc">Best health first</option>
+          <option value="total_revenue:desc">Most invoiced (₦)</option>
+          <option value="invoices_total:desc">Most invoices</option>
+          <option value="last_activity:desc">Recently invoiced</option>
+          <option value="last_activity:asc">Longest since invoice</option>
+          <option value="last_login:desc">Recently logged in</option>
+          <option value="created_at:desc">Newest signups</option>
+          <option value="created_at:asc">Oldest signups</option>
+          <option value="collection_rate:asc">Lowest collection</option>
+          <option value="name:asc">Name A–Z</option>
         </select>
 
         {(search || riskFilter) && (
           <button
-            onClick={() => { setSearch(""); setSearchInput(""); setRiskFilter(""); setPage(1); }}
+            onClick={() => {
+              setSearch("");
+              setSearchInput("");
+              selectSegment("");
+            }}
             className="rounded-lg bg-slate-100 px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-200"
           >
-            Clear Filters
+            Clear filters
           </button>
         )}
+
+        <div className="ml-auto flex items-center gap-3">
+          <span className="text-sm text-slate-500">
+            {data ? `${data.total.toLocaleString()} ${activeSegment.label.toLowerCase()} businesses` : ""}
+            {search && ` matching “${search}”`}
+          </span>
+          <button
+            onClick={exportCsv}
+            disabled={!data?.total || exporting}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+            title="Download every business in this segment as CSV for outreach"
+          >
+            <Download className="h-3.5 w-3.5" />
+            {exporting ? "Exporting…" : "Export CSV"}
+          </button>
+        </div>
       </div>
 
       {/* Table */}
@@ -507,15 +688,18 @@ export default function BusinessesPage() {
                         Collection <ArrowUpDown className="h-3 w-3" />
                       </button>
                     </th>
-                    <th className="px-4 py-3">Last Active</th>
+                    <th className="px-4 py-3">
+                      <button onClick={() => handleSort("last_activity")} className="flex items-center gap-1 hover:text-slate-700" title="Last invoice created · last login">
+                        Last Active <ArrowUpDown className="h-3 w-3" />
+                      </button>
+                    </th>
                     <th className="px-4 py-3">Flags</th>
                   </tr>
                 </thead>
                 <tbody>
                   {data?.businesses.map((biz) => (
-                    <>
+                    <Fragment key={biz.id}>
                       <tr
-                        key={biz.id}
                         onClick={() => toggleExpand(biz.id)}
                         className={`border-b border-slate-50 cursor-pointer transition-colors ${
                           expandedId === biz.id ? "bg-slate-50" : "hover:bg-slate-50/50"
@@ -596,7 +780,14 @@ export default function BusinessesPage() {
 
                         {/* Last Active */}
                         <td className="px-4 py-3 text-xs text-slate-500">
-                          {timeAgo(biz.last_invoice_date)}
+                          <div title="Last invoice created">
+                            <FileText className="mr-1 inline h-3 w-3 text-slate-400" />
+                            {biz.last_invoice_date ? timeAgo(biz.last_invoice_date) : "No invoice"}
+                          </div>
+                          <div className="text-slate-400" title="Last login">
+                            <Users className="mr-1 inline h-3 w-3" />
+                            {timeAgo(biz.last_login)}
+                          </div>
                         </td>
 
                         {/* Flags */}
@@ -621,6 +812,41 @@ export default function BusinessesPage() {
                                 <p className="text-slate-600">{biz.name}</p>
                                 {biz.phone && <p className="text-slate-500">{biz.phone}</p>}
                                 {biz.email && <p className="text-slate-500">{biz.email}</p>}
+                                <div className="flex flex-wrap gap-1.5 pt-1">
+                                  {whatsappNumber(biz.phone) && (
+                                    <a
+                                      href={`https://wa.me/${whatsappNumber(biz.phone)}?text=${encodeURIComponent(outreachMessage(biz))}`}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      onClick={(e) => e.stopPropagation()}
+                                      className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2 py-1 text-xs font-medium text-white hover:bg-emerald-700"
+                                      title="Opens WhatsApp with a message tailored to this business's status"
+                                    >
+                                      <MessageCircle className="h-3 w-3" />
+                                      WhatsApp
+                                    </a>
+                                  )}
+                                  {biz.phone && (
+                                    <a
+                                      href={`tel:${biz.phone}`}
+                                      onClick={(e) => e.stopPropagation()}
+                                      className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                                    >
+                                      <Phone className="h-3 w-3" />
+                                      Call
+                                    </a>
+                                  )}
+                                  {biz.email && (
+                                    <a
+                                      href={`mailto:${biz.email}?subject=${encodeURIComponent("Checking in from SuoOps")}&body=${encodeURIComponent(outreachMessage(biz))}`}
+                                      onClick={(e) => e.stopPropagation()}
+                                      className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                                    >
+                                      <Mail className="h-3 w-3" />
+                                      Email
+                                    </a>
+                                  )}
+                                </div>
                                 <p className="text-xs text-slate-400">
                                   Joined {new Date(biz.created_at).toLocaleDateString()}
                                 </p>
@@ -746,7 +972,7 @@ export default function BusinessesPage() {
                           </td>
                         </tr>
                       )}
-                    </>
+                    </Fragment>
                   ))}
                   {data?.businesses.length === 0 && (
                     <tr>
@@ -790,35 +1016,8 @@ export default function BusinessesPage() {
         )}
       </div>
 
-      {/* Insights Footer */}
-      {data && data.businesses.length > 0 && (
-        <div className="grid gap-3 sm:grid-cols-3 text-sm">
-          {summaryNeverInvoiced > 0 && (
-            <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 flex items-start gap-3">
-              <UserX className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
-              <div>
-                <p className="font-medium text-amber-800">Activation Needed</p>
-                <p className="text-amber-600 text-xs mt-1">
-                  {summaryNeverInvoiced} users signed up but never created an invoice.
-                  Send an onboarding email or WhatsApp nudge.
-                </p>
-              </div>
-            </div>
-          )}
-          {summaryAtRisk > 0 && (
-            <div className="rounded-lg border border-red-200 bg-red-50 p-4 flex items-start gap-3">
-              <AlertTriangle className="h-5 w-5 text-red-600 shrink-0 mt-0.5" />
-              <div>
-                <p className="font-medium text-red-800">Churn Risk</p>
-                <p className="text-red-600 text-xs mt-1">
-                  {summaryAtRisk} businesses have critical health scores.
-                  Consider personal outreach to retain them.
-                </p>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
+      {/* Retention outreach (super-admin) — below the list so the list is the first thing you see */}
+      <RetentionPanel />
     </div>
   );
 }

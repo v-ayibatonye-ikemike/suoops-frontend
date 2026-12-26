@@ -154,7 +154,11 @@ function PriorityBadge({ priority }: { priority: string }) {
 export default function AdminDashboard() {
   const { token, authFetch } = useAdminAuth();
   const [stats, setStats] = useState<DashboardStats | null>(null);
-  const [summary, setSummary] = useState<{ commission: number; gmv: number } | null>(null);
+  const [summary, setSummary] = useState<{
+    commission: number;
+    gmv: number;
+    top_invoicers?: { id: number; name: string | null; business_name: string | null; invoices: number; invoiced_amount: number; paid_amount: number }[];
+  } | null>(null);
   const [recentTickets, setRecentTickets] = useState<RecentTicket[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
@@ -353,6 +357,34 @@ export default function AdminDashboard() {
               </span>
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* Top Invoicers (this month) */}
+      <div className="rounded-xl border border-slate-200 bg-white">
+        <div className="flex items-center justify-between p-6 border-b border-slate-200">
+          <h3 className="text-lg font-semibold text-slate-900">Top Invoicers This Month</h3>
+          <Link href="/admin/metrics" className="text-sm text-emerald-600 hover:text-emerald-700">
+            Filter by period →
+          </Link>
+        </div>
+        <div className="divide-y divide-slate-100">
+          {!summary?.top_invoicers?.length ? (
+            <div className="p-6 text-center text-slate-500">No invoices created this month yet</div>
+          ) : (
+            summary.top_invoicers.slice(0, 5).map((t, i) => (
+              <div key={t.id} className="flex items-center justify-between p-4">
+                <div className="flex items-center gap-3">
+                  <span className="w-5 text-sm text-slate-400">{i + 1}</span>
+                  <div>
+                    <p className="font-medium text-slate-900">{t.business_name || t.name || `User #${t.id}`}</p>
+                    <p className="text-xs text-slate-500">{fmtNaira(t.invoiced_amount)} invoiced · {fmtNaira(t.paid_amount)} paid</p>
+                  </div>
+                </div>
+                <span className="text-sm font-semibold text-slate-900">{t.invoices.toLocaleString()} invoices</span>
+              </div>
+            ))
+          )}
         </div>
       </div>
 
