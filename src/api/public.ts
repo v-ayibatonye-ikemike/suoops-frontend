@@ -24,3 +24,23 @@ export async function getPublicTestimonials(): Promise<PublicTestimonial[]> {
     return [];
   }
 }
+
+export interface PublicStats {
+  businesses_invoicing: number;
+}
+
+export async function getPublicStats(): Promise<PublicStats | null> {
+  try {
+    const res = await fetch(`${apiBaseUrl}/public/stats`, {
+      next: { revalidate: 3600 },
+    });
+    if (!res.ok) return null;
+    const data: unknown = await res.json();
+    if (data && typeof data === "object" && typeof (data as PublicStats).businesses_invoicing === "number") {
+      return data as PublicStats;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
