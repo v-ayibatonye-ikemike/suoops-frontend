@@ -18,12 +18,12 @@ import { useAuthStore } from "./auth-store";
 import { OTPInput } from "./otp-input";
 import axios from "axios";
 import { getConfig } from "@/lib/config";
-import { Gift, CheckCircle2, MessageCircle, Building2, CreditCard } from "lucide-react";
+import { Gift, CheckCircle2, MessageCircle } from "lucide-react";
 import { trackSignupConversion } from "@/lib/gtag-events";
 import { getDeviceFingerprint } from "@/lib/device-fingerprint";
-import { NIGERIAN_BANKS } from "@/features/settings/bank-details-form.constants";
 
-type Step = "details" | "otp" | "bank";
+// Bank details are collected when the business creates its first invoice, not at signup.
+type Step = "details" | "otp";
 
 /**
  * Normalize a Nigerian phone number to E.164 format (+234...).
@@ -56,11 +56,6 @@ export function RegisterForm() {
   const [deliveryFailure, setDeliveryFailure] = useState<OTPDeliveryStatus | null>(null);
   const [otpChannel, setOtpChannel] = useState<OTPChannel>("email");
 
-  // Bank details state
-  const [bankName, setBankName] = useState("");
-  const [accountNumber, setAccountNumber] = useState("");
-  const [accountName, setAccountName] = useState("");
-  const [skipBank, setSkipBank] = useState(false);
   // Referral code state
   const [referralCode, setReferralCode] = useState("");
   const [referralValid, setReferralValid] = useState<boolean | null>(null);
@@ -218,34 +213,6 @@ export function RegisterForm() {
         return;
       }
       setFormValues(payload);
-      setError(null);
-      setStep("bank");
-    },
-    [referralCode, referralValid, acceptTerms, signupSource]
-  );
-
-  const sendSignupCode = useCallback(
-    async (skip: boolean) => {
-      if (!formValues) {
-        setError("Session expired. Please restart signup.");
-        setStep("details");
-        return;
-      }
-      if (!skip) {
-        if (!bankName) {
-          setError("Please select your bank.");
-          return;
-        }
-        if (!/^\d{10}$/.test(accountNumber)) {
-          setError("Please enter a valid 10-digit account number.");
-          return;
-        }
-        if (!accountName.trim()) {
-          setError("Please enter the account name.");
-          return;
-        }
-      }
-      const payload = { ...formValues };
       setLoading(true);
       setError(null);
       try {
@@ -260,7 +227,6 @@ export function RegisterForm() {
           /* fingerprinting is best-effort — ignore failures */
         }
         const response = await requestSignupOTP(payload);
-        setSkipBank(skip);
         setOtpChannel(getOTPChannel(response, "email"));
         setFormValues(payload);
         setDeliveryFailure(null);
@@ -299,15 +265,7 @@ export function RegisterForm() {
         setLoading(false);
       }
     },
-    [startResendCountdown, formValues, bankName, accountNumber, accountName]
-  );
-
-  const handleRequestOTP = useCallback(
-    (event: React.FormEvent<HTMLFormElement>) => {
-      event.preventDefault();
-      void sendSignupCode(false);
-    },
-    [sendSignupCode]
+    [referralCode, referralValid, acceptTerms, signupSource, startResendCountdown]
   );
 
   const handleCompleteSignup = useCallback(
@@ -325,17 +283,7 @@ export function RegisterForm() {
       setLoading(true);
       setError(null);
       try {
-        const token = await verifySignupOTP(
-          skipBank
-            ? { phone: formValues.phone, otp }
-            : {
-                phone: formValues.phone,
-                otp,
-                bank_name: bankName,
-                account_number: accountNumber,
-                account_name: accountName.trim(),
-              }
-        );
+        const token = await verifySignupOTP({ phone: formValues.phone, otp });
         setTokens({ accessToken: token.access_token, accessExpiresAt: token.access_expires_at });
 
         // Fire Google Ads conversion event on successful signup
@@ -362,7 +310,7 @@ export function RegisterForm() {
         setLoading(false);
       }
     },
-    [formValues, otp, otpChannel, skipBank, bankName, accountNumber, accountName, router, setTokens]
+    [formValues, otp, otpChannel, router, setTokens]
   );
 
   const handleResend = useCallback(async () => {
@@ -433,7 +381,7 @@ export function RegisterForm() {
     return (
       <form key="otp" className="flex w-full max-w-md flex-col gap-5 rounded-2xl bg-white p-5 shadow-xl sm:p-8" onSubmit={handleCompleteSignup}>
         <div className="space-y-2 text-center">
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Step 3 of 3</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Step 2 of 2</p>
           <h1 className="text-2xl font-semibold text-slate-900">
             Verify your {otpChannel === "email" ? "email" : "WhatsApp number"}
           </h1>
@@ -499,107 +447,12 @@ export function RegisterForm() {
     );
   }
 
-  if (step === "bank") {
-    return (
-      <form key="bank" className="flex w-full max-w-md flex-col gap-5 rounded-2xl bg-white p-5 shadow-xl sm:p-8" onSubmit={handleRequestOTP}>
-        <div className="space-y-2 text-center">
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Step 2 of 3</p>
-          <div className="mx-auto mb-1 flex h-12 w-12 items-center justify-center rounded-full bg-green-100">
-            <CreditCard className="h-6 w-6 text-green-600" />
-          </div>
-          <h1 className="text-2xl font-semibold text-slate-900">Add your bank details</h1>
-          <p className="text-sm text-slate-500">
-            Customers pay into this account from your invoices. In a hurry? Skip and add it later.
-          </p>
-        </div>
-        {error ? (
-          <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-600" role="alert">
-            {error}
-          </p>
-        ) : null}
-        <label className="flex flex-col gap-1.5 text-left text-sm font-semibold text-slate-700">
-          <span className="flex items-center gap-2">
-            <Building2 className="h-4 w-4 text-slate-400" />
-            Bank name
-          </span>
-          <select
-            value={bankName}
-            onChange={(e) => setBankName(e.target.value)}
-            required
-            className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-base font-normal text-slate-900 outline-none transition focus:border-green-600 focus:ring-2 focus:ring-green-600/20"
-          >
-            <option value="">Select your bank</option>
-            {NIGERIAN_BANKS.map((bank) => (
-              <option key={bank} value={bank}>{bank}</option>
-            ))}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1.5 text-left text-sm font-semibold text-slate-700">
-          Account number
-          <input
-            type="text"
-            inputMode="numeric"
-            maxLength={10}
-            value={accountNumber}
-            onChange={(e) => setAccountNumber(e.target.value.replace(/\D/g, ""))}
-            placeholder="0123456789"
-            required
-            className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-base font-normal text-slate-900 outline-none transition focus:border-green-600 focus:ring-2 focus:ring-green-600/20"
-          />
-        </label>
-        <label className="flex flex-col gap-1.5 text-left text-sm font-semibold text-slate-700">
-          Account name
-          <input
-            type="text"
-            value={accountName}
-            onChange={(e) => setAccountName(e.target.value)}
-            placeholder="John Doe / Trendy Hair Empire"
-            required
-            className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-base font-normal text-slate-900 outline-none transition focus:border-green-600 focus:ring-2 focus:ring-green-600/20"
-          />
-          <span className="text-xs font-normal text-slate-400">
-            The name on your bank account — customers will see this on invoices
-          </span>
-        </label>
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full rounded-lg bg-green-600 px-4 py-3 text-base font-semibold text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-70"
-        >
-          {loading ? "Sending code..." : "Send verification code"}
-        </button>
-        <button
-          type="button"
-          onClick={() => void sendSignupCode(true)}
-          disabled={loading}
-          className="min-h-11 w-full rounded-lg border border-slate-200 px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-70"
-        >
-          Skip for now
-        </button>
-        <p className="text-center text-xs text-slate-400">
-          You can add or update bank details anytime in Settings
-        </p>
-        <button
-          type="button"
-          onClick={() => {
-            setStep("details");
-            setError(null);
-          }}
-          disabled={loading}
-          className="min-h-11 text-sm font-medium text-green-700 hover:underline"
-        >
-          Back to business details
-        </button>
-      </form>
-    );
-  }
-
   return (
     <form key="details" className="flex w-full max-w-md flex-col gap-4 rounded-2xl bg-white p-5 shadow-xl sm:p-8" onSubmit={handleContinueDetails}>
       <div className="space-y-2 text-center">
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Step 1 of 3</p>
+        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Step 1 of 2</p>
         <h1 className="text-2xl font-semibold text-slate-900">Create your free account</h1>
-        <p className="text-sm text-slate-600">Business details, bank details (optional), then a verification code. No monthly subscription; usage fees apply.</p>
+        <p className="text-sm text-slate-600">Business details, then a verification code. No monthly subscription; usage fees apply.</p>
         <p className="text-sm text-slate-600">
           Already registered? <Link href="/login" className="font-semibold text-green-700 underline">Sign in</Link>
         </p>
@@ -739,7 +592,7 @@ export function RegisterForm() {
         disabled={loading || !acceptTerms}
         className="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-70"
       >
-        Continue to bank details
+        {loading ? "Sending code..." : "Send verification code"}
       </button>
     </form>
   );

@@ -31,26 +31,16 @@ vi.mock("@/lib/gtag-events", () => ({ trackSignupConversion: mocks.conversion })
 vi.mock("axios", () => ({ default: { post: mocks.validateReferral } }));
 
 import { RegisterForm } from "../register-form";
-import { NIGERIAN_BANKS } from "@/features/settings/bank-details-form.constants";
-
 function enterDetails() {
   fireEvent.change(screen.getByRole("textbox", { name: /business name/i }), { target: { value: "Sample Cakes" } });
   fireEvent.change(screen.getByRole("textbox", { name: /WhatsApp number/i }), { target: { value: "08012345678" } });
   fireEvent.change(screen.getByRole("textbox", { name: /your name/i }), { target: { value: "Sample Owner" } });
   fireEvent.change(screen.getByRole("textbox", { name: /email address/i }), { target: { value: "sample@example.com" } });
   fireEvent.click(screen.getByRole("checkbox"));
-  fireEvent.click(screen.getByRole("button", { name: "Continue to bank details" }));
-}
-
-function enterBankDetails() {
-  fireEvent.change(screen.getByRole("combobox", { name: /bank name/i }), { target: { value: NIGERIAN_BANKS[0] } });
-  fireEvent.change(screen.getByRole("textbox", { name: "Account number" }), { target: { value: "0123456789" } });
-  fireEvent.change(screen.getByRole("textbox", { name: /account name/i }), { target: { value: "Sample Owner" } });
 }
 
 async function requestCode() {
   enterDetails();
-  enterBankDetails();
   fireEvent.click(screen.getByRole("button", { name: "Send verification code" }));
   await screen.findByRole("heading", { name: "Verify your email" });
 }
@@ -72,61 +62,39 @@ describe("signup clarity and verification", () => {
 
   afterEach(() => vi.restoreAllMocks());
 
-  it("explains all required steps and keeps signup optional fields collapsed", () => {
+  it("explains the two signup steps and keeps optional fields collapsed", () => {
     render(<RegisterForm />);
-    expect(screen.getByText(/Business details, bank details \(optional\), then a verification code/)).toBeVisible();
+    expect(screen.getByText("Step 1 of 2")).toBeVisible();
+    expect(screen.getByText(/Business details, then a verification code/)).toBeVisible();
     expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login");
     expect(screen.getByText("Have a referral code?").closest("details")).not.toHaveAttribute("open");
-    expect(screen.getByRole("button", { name: "Continue to bank details" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Send verification code" })).toBeDisabled();
     expect(mocks.request).not.toHaveBeenCalled();
   });
 
-  it("collects bank details before sending a code and verifies only on the verification screen", async () => {
+  it("sends the code straight from business details without asking for bank details", async () => {
     render(<RegisterForm />);
-    enterDetails();
-    expect(screen.getByRole("heading", { name: "Add your bank details" })).toBeVisible();
-    expect(mocks.request).not.toHaveBeenCalled();
-    enterBankDetails();
-    fireEvent.click(screen.getByRole("button", { name: "Send verification code" }));
-    await screen.findByRole("heading", { name: "Verify your email" });
+    await requestCode();
+    expect(screen.queryByRole("combobox", { name: /bank name/i })).not.toBeInTheDocument();
+    expect(screen.getByText("Step 2 of 2")).toBeVisible();
     expect(mocks.request).toHaveBeenCalledWith(expect.objectContaining({
       phone: "+2348012345678", email: "sample@example.com", accept_terms: true,
     }));
     expect(mocks.verify).not.toHaveBeenCalled();
-    expect(screen.queryByText(/verify your WhatsApp number next/i)).not.toBeInTheDocument();
     enterCode();
     fireEvent.click(screen.getByRole("button", { name: "Verify & create account" }));
-    await waitFor(() => expect(mocks.verify).toHaveBeenCalledWith({
-      phone: "+2348012345678", otp: "123456",
-      bank_name: NIGERIAN_BANKS[0], account_number: "0123456789", account_name: "Sample Owner",
-    }));
+    await waitFor(() => expect(mocks.verify).toHaveBeenCalledWith({ phone: "+2348012345678", otp: "123456" }));
     await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/dashboard"));
     expect(mocks.setTokens).toHaveBeenCalledWith({ accessToken: "test-token", accessExpiresAt: "2030-01-01" });
     expect(mocks.conversion).toHaveBeenCalledOnce();
   });
 
-  it("lets a business skip bank details and verify without them", async () => {
+  it("preserves business details when changing them from the code screen", async () => {
     render(<RegisterForm />);
-    enterDetails();
-    fireEvent.click(screen.getByRole("button", { name: "Skip for now" }));
-    await screen.findByRole("heading", { name: "Verify your email" });
-    enterCode();
-    fireEvent.click(screen.getByRole("button", { name: "Verify & create account" }));
-    await waitFor(() => expect(mocks.verify).toHaveBeenCalledWith({ phone: "+2348012345678", otp: "123456" }));
-    await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/dashboard"));
-    expect(mocks.conversion).toHaveBeenCalledOnce();
-  });
-
-  it("preserves business and bank details when going back", async () => {
-    render(<RegisterForm />);
-    enterDetails();
-    enterBankDetails();
-    fireEvent.click(screen.getByRole("button", { name: "Back to business details" }));
+    await requestCode();
+    fireEvent.click(screen.getByRole("button", { name: "Change signup details" }));
     expect(screen.getByRole("textbox", { name: /business name/i })).toHaveValue("Sample Cakes");
     expect(screen.getByRole("textbox", { name: /email address/i })).toHaveValue("sample@example.com");
-    fireEvent.click(screen.getByRole("button", { name: "Continue to bank details" }));
-    expect(screen.getByRole("textbox", { name: "Account number" })).toHaveValue("0123456789");
-    expect(mocks.request).not.toHaveBeenCalled();
   });
 
   it("opens and retains referral attribution from a creator link", async () => {
@@ -154,15 +122,14 @@ describe("signup clarity and verification", () => {
     expect(mocks.conversion).not.toHaveBeenCalled();
   });
 
-  it("surfaces request failures without advancing or discarding bank details", async () => {
+  it("surfaces request failures without advancing or discarding business details", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     mocks.request.mockRejectedValue({ response: { status: 503, data: { detail: "Please try again shortly." } } });
     render(<RegisterForm />);
     enterDetails();
-    enterBankDetails();
     fireEvent.click(screen.getByRole("button", { name: "Send verification code" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Please try again shortly.");
-    expect(screen.getByRole("textbox", { name: "Account number" })).toHaveValue("0123456789");
+    expect(screen.getByRole("textbox", { name: /business name/i })).toHaveValue("Sample Cakes");
     expect(mocks.verify).not.toHaveBeenCalled();
   });
 });
