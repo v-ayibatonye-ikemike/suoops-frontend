@@ -43,14 +43,15 @@ export function InvoiceAppHero({ businessesInvoicing }: { businessesInvoicing: n
     <section className="overflow-hidden bg-brand-evergreen px-4 py-10 text-white sm:px-6 sm:py-16 lg:px-8">
       <div className="mx-auto grid max-w-7xl items-center gap-12 lg:grid-cols-2 lg:gap-16">
         <div>
-          <p className="text-sm font-semibold text-brand-citrus">Invoicing for small businesses in Nigeria</p>
+          <p className="text-sm font-semibold text-brand-citrus">Orders, bookings and invoices for small businesses in Nigeria</p>
           <h1 className="mt-4 font-heading text-4xl font-bold leading-tight sm:text-5xl lg:text-6xl">
-            Send invoices on WhatsApp.{" "}
-            <span className="text-brand-citrus">See who has paid.</span>
+            Take orders and bookings, send instant invoices,{" "}
+            <span className="text-brand-citrus">and get paid without the endless DMs.</span>
           </h1>
           <p className="mt-5 max-w-lg text-lg text-white/85">
-            Create a branded invoice with your logo and bank details in under a minute, share it on WhatsApp,
-            and track paid, pending and overdue invoices in one place. Record expenses too.
+            Customers order or book from your link, a branded invoice with your logo and bank details is
+            ready in seconds, and you share it on WhatsApp. Track paid, pending and overdue invoices in one
+            place, and record expenses too.
           </p>
           <div className="mt-7 flex flex-wrap items-center gap-3">
             <Link

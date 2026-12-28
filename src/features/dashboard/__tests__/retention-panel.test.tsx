@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { RetentionPanel } from "../../../../support-suoops/app/admin/businesses/retention-panel";
 
 const state = vi.hoisted(() => ({ admin: true, fetch: vi.fn() }));
-vi.mock("../../../../support-suoops/app/admin/layout", () => ({
+vi.mock("../../../../support-suoops/app/admin/auth-context", () => ({
   useAdminAuth: () => ({ user: { is_super_admin: state.admin }, authFetch: state.fetch }),
 }));
 const zeroRate = { numerator: 0, denominator: 0, percent: null };

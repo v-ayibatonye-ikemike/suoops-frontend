@@ -11,9 +11,9 @@ import { InvoiceAppHero } from "./invoice-app-hero";
 
 // Paid-search landing page: kept out of search results so it never competes with the homepage.
 export const metadata: Metadata = {
-  title: "Invoice app for Nigerian small businesses",
+  title: "Orders, bookings and instant invoices for Nigerian small businesses",
   description:
-    "Create branded invoices, send them on WhatsApp and see who has paid. Free to start, from ₦50 per invoice.",
+    "Take orders and bookings, send instant branded invoices on WhatsApp and get paid without the endless DMs. Free to start, from ₦50 per invoice.",
   robots: { index: false, follow: true },
 };
 
