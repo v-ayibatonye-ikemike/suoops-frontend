@@ -73,8 +73,8 @@ export function Hero({ onWatchDemo }: HeroProps) {
             For small businesses in Nigeria
           </p>
           <h1 className="mt-4 font-heading text-4xl font-bold leading-tight sm:text-5xl lg:text-6xl">
-            Take orders and bookings{" "}
-            <span className="text-brand-citrus">without the endless DMs.</span>
+            Take orders and bookings, send instant invoices,{" "}
+            <span className="text-brand-citrus">and get paid without the endless DMs.</span>
           </h1>
           <p className="mt-5 max-w-lg text-lg text-white/85">
             One link for your bio and Status. Customers choose what they want, book a free time and send

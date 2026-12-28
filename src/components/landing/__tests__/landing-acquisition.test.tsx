@@ -29,7 +29,9 @@ describe("merchant acquisition", () => {
     for (const link of signups) {
       expect(link).toHaveAttribute("href", "/register?utm_source=instagram&ref=SIMCARD");
     }
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Take orders and bookings without the endless DMs.");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "Take orders and bookings, send instant invoices, and get paid without the endless DMs.",
+    );
     for (const link of screen.getAllByRole("link", { name: "We'll set it up for you" })) {
       expect(link).toHaveAttribute("href", "https://support.suoops.com/contact");
     }
