@@ -60,6 +60,7 @@ export function RegisterForm() {
   const [bankName, setBankName] = useState("");
   const [accountNumber, setAccountNumber] = useState("");
   const [accountName, setAccountName] = useState("");
+  const [skipBank, setSkipBank] = useState(false);
   // Referral code state
   const [referralCode, setReferralCode] = useState("");
   const [referralValid, setReferralValid] = useState<boolean | null>(null);
@@ -223,25 +224,26 @@ export function RegisterForm() {
     [referralCode, referralValid, acceptTerms, signupSource]
   );
 
-  const handleRequestOTP = useCallback(
-    async (event: React.FormEvent<HTMLFormElement>) => {
-      event.preventDefault();
+  const sendSignupCode = useCallback(
+    async (skip: boolean) => {
       if (!formValues) {
         setError("Session expired. Please restart signup.");
         setStep("details");
         return;
       }
-      if (!bankName) {
-        setError("Please select your bank.");
-        return;
-      }
-      if (!/^\d{10}$/.test(accountNumber)) {
-        setError("Please enter a valid 10-digit account number.");
-        return;
-      }
-      if (!accountName.trim()) {
-        setError("Please enter the account name.");
-        return;
+      if (!skip) {
+        if (!bankName) {
+          setError("Please select your bank.");
+          return;
+        }
+        if (!/^\d{10}$/.test(accountNumber)) {
+          setError("Please enter a valid 10-digit account number.");
+          return;
+        }
+        if (!accountName.trim()) {
+          setError("Please enter the account name.");
+          return;
+        }
       }
       const payload = { ...formValues };
       setLoading(true);
@@ -258,6 +260,7 @@ export function RegisterForm() {
           /* fingerprinting is best-effort — ignore failures */
         }
         const response = await requestSignupOTP(payload);
+        setSkipBank(skip);
         setOtpChannel(getOTPChannel(response, "email"));
         setFormValues(payload);
         setDeliveryFailure(null);
@@ -299,6 +302,14 @@ export function RegisterForm() {
     [startResendCountdown, formValues, bankName, accountNumber, accountName]
   );
 
+  const handleRequestOTP = useCallback(
+    (event: React.FormEvent<HTMLFormElement>) => {
+      event.preventDefault();
+      void sendSignupCode(false);
+    },
+    [sendSignupCode]
+  );
+
   const handleCompleteSignup = useCallback(
     async (event: React.FormEvent<HTMLFormElement>) => {
       event.preventDefault();
@@ -314,13 +325,17 @@ export function RegisterForm() {
       setLoading(true);
       setError(null);
       try {
-        const token = await verifySignupOTP({
-          phone: formValues.phone,
-          otp,
-          bank_name: bankName,
-          account_number: accountNumber,
-          account_name: accountName.trim(),
-        });
+        const token = await verifySignupOTP(
+          skipBank
+            ? { phone: formValues.phone, otp }
+            : {
+                phone: formValues.phone,
+                otp,
+                bank_name: bankName,
+                account_number: accountNumber,
+                account_name: accountName.trim(),
+              }
+        );
         setTokens({ accessToken: token.access_token, accessExpiresAt: token.access_expires_at });
 
         // Fire Google Ads conversion event on successful signup
@@ -347,7 +362,7 @@ export function RegisterForm() {
         setLoading(false);
       }
     },
-    [formValues, otp, otpChannel, bankName, accountNumber, accountName, router, setTokens]
+    [formValues, otp, otpChannel, skipBank, bankName, accountNumber, accountName, router, setTokens]
   );
 
   const handleResend = useCallback(async () => {
@@ -494,7 +509,7 @@ export function RegisterForm() {
           </div>
           <h1 className="text-2xl font-semibold text-slate-900">Add your bank details</h1>
           <p className="text-sm text-slate-500">
-            Required for your invoices. Next, we&apos;ll send your verification code.
+            Customers pay into this account from your invoices. In a hurry? Skip and add it later.
           </p>
         </div>
         {error ? (
@@ -553,8 +568,16 @@ export function RegisterForm() {
         >
           {loading ? "Sending code..." : "Send verification code"}
         </button>
+        <button
+          type="button"
+          onClick={() => void sendSignupCode(true)}
+          disabled={loading}
+          className="min-h-11 w-full rounded-lg border border-slate-200 px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-70"
+        >
+          Skip for now
+        </button>
         <p className="text-center text-xs text-slate-400">
-          You can update bank details anytime in Settings
+          You can add or update bank details anytime in Settings
         </p>
         <button
           type="button"
@@ -576,7 +599,7 @@ export function RegisterForm() {
       <div className="space-y-2 text-center">
         <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Step 1 of 3</p>
         <h1 className="text-2xl font-semibold text-slate-900">Create your free account</h1>
-        <p className="text-sm text-slate-600">Business details, bank details, then a verification code. No monthly subscription; usage fees apply.</p>
+        <p className="text-sm text-slate-600">Business details, bank details (optional), then a verification code. No monthly subscription; usage fees apply.</p>
         <p className="text-sm text-slate-600">
           Already registered? <Link href="/login" className="font-semibold text-green-700 underline">Sign in</Link>
         </p>

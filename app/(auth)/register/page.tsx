@@ -1,6 +1,12 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { RegisterForm } from "@/features/auth/register-form";
+
+export const metadata: Metadata = {
+  title: "Create your free account",
+  description: "Sign up for SuoOps free. Send branded invoices on WhatsApp, take orders and see who has paid.",
+};
 
 function RegisterFormFallback() {
   return (

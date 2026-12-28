@@ -74,7 +74,7 @@ describe("signup clarity and verification", () => {
 
   it("explains all required steps and keeps signup optional fields collapsed", () => {
     render(<RegisterForm />);
-    expect(screen.getByText(/Business details, bank details, then a verification code/)).toBeVisible();
+    expect(screen.getByText(/Business details, bank details \(optional\), then a verification code/)).toBeVisible();
     expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login");
     expect(screen.getByText("Have a referral code?").closest("details")).not.toHaveAttribute("open");
     expect(screen.getByRole("button", { name: "Continue to bank details" })).toBeDisabled();
@@ -102,6 +102,18 @@ describe("signup clarity and verification", () => {
     }));
     await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/dashboard"));
     expect(mocks.setTokens).toHaveBeenCalledWith({ accessToken: "test-token", accessExpiresAt: "2030-01-01" });
+    expect(mocks.conversion).toHaveBeenCalledOnce();
+  });
+
+  it("lets a business skip bank details and verify without them", async () => {
+    render(<RegisterForm />);
+    enterDetails();
+    fireEvent.click(screen.getByRole("button", { name: "Skip for now" }));
+    await screen.findByRole("heading", { name: "Verify your email" });
+    enterCode();
+    fireEvent.click(screen.getByRole("button", { name: "Verify & create account" }));
+    await waitFor(() => expect(mocks.verify).toHaveBeenCalledWith({ phone: "+2348012345678", otp: "123456" }));
+    await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/dashboard"));
     expect(mocks.conversion).toHaveBeenCalledOnce();
   });
 
