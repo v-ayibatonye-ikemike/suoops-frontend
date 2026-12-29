@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getApiErrorMessage } from "@/api/errors";
-import { checkIn, downloadAttendeesCsv, getAttendees, ticketKeys, type CheckInResult } from "@/api/tickets";
+import { checkIn, downloadAttendeesCsv, getAttendees, ticketKeys, undoCheckIn, type CheckInResult } from "@/api/tickets";
 import { TicketScanner } from "./ticket-scanner";
 
 const lagosTime = (iso?: string | null) => iso
@@ -51,12 +51,24 @@ export function EventCheckIn({ productId }: { productId: number }) {
   const client = useQueryClient();
   const [last, setLast] = useState<CheckInResult | null>(null);
   const [csvError, setCsvError] = useState<string | null>(null);
+  const [undoMessage, setUndoMessage] = useState<string | null>(null);
   const attendees = useQuery({ queryKey: ticketKeys.attendees(productId), queryFn: () => getAttendees(productId) });
   const scan = useMutation({
     mutationFn: (code: string) => checkIn(productId, code),
     onSuccess: result => {
       setLast(result);
       if (result.result === "valid") void client.invalidateQueries({ queryKey: ticketKeys.attendees(productId) });
+    },
+  });
+  // A wrong tap at the door must be reversible, or the real holder is turned away.
+  const undo = useMutation({
+    mutationFn: (code: string) => undoCheckIn(productId, code),
+    onSuccess: result => {
+      setLast(null);
+      setUndoMessage(result.result === "undone"
+        ? `Check-in undone${result.holder_name ? ` for ${result.holder_name}` : ""}. The ticket can be scanned again.`
+        : "This ticket wasn’t checked in.");
+      void client.invalidateQueries({ queryKey: ticketKeys.attendees(productId) });
     },
   });
 
@@ -81,10 +93,17 @@ export function EventCheckIn({ productId }: { productId: number }) {
     <Link className="inline-flex min-h-11 items-center text-brand-jadeText" href="/dashboard/storefront/tickets">← Event tickets</Link>
     <h1 className="text-2xl font-bold">{event?.name ?? "Check-in"}</h1>
     {event && <p className="text-sm">{event.starts_label}{event.venue ? ` · ${event.venue}` : event.online_url ? " · Online" : ""}</p>}
-    <TicketScanner busy={scan.isPending} onCode={code => scan.mutate(code)} />
+    <TicketScanner busy={scan.isPending} onCode={code => { setUndoMessage(null); scan.mutate(code); }} />
     {scan.isPending && <p role="status">Checking ticket…</p>}
     {scan.isError && <p role="alert" className="text-red-700">{getApiErrorMessage(scan.error, "Unable to check this ticket. Try again.")}</p>}
     {last && !scan.isPending && <CheckInResultCard result={last} />}
+    {last?.result === "valid" && !scan.isPending && <button type="button" disabled={undo.isPending}
+      onClick={() => undo.mutate(last.code)}
+      className="min-h-11 rounded-xl border border-slate-400 px-3 font-semibold text-slate-700 disabled:opacity-50">
+      Undo this check-in
+    </button>}
+    {undoMessage && <p role="status" className="text-sm">{undoMessage}</p>}
+    {undo.isError && <p role="alert" className="text-red-700">{getApiErrorMessage(undo.error, "Unable to undo this check-in. Try again.")}</p>}
 
     <section className="space-y-3 rounded-2xl bg-white p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -105,7 +124,14 @@ export function EventCheckIn({ productId }: { productId: number }) {
       <ul className="divide-y">
         {items.map(item => <li key={item.code} className="flex flex-wrap justify-between gap-2 py-2 text-sm">
           <span><span className="font-semibold">{item.holder_name}</span> #{item.seq} <span className="font-mono text-xs text-slate-500">{item.code}</span></span>
-          <span>{item.status === "checked_in" ? `Checked in ${lagosTime(item.checked_in_at)}` : item.status === "void" ? "Not valid" : "Not yet"}</span>
+          <span className="flex items-center gap-2">
+            {item.status === "checked_in" ? `Checked in ${lagosTime(item.checked_in_at)}` : item.status === "void" ? "Not valid" : "Not yet"}
+            {item.status === "checked_in" && <button type="button" disabled={undo.isPending}
+              aria-label={`Undo check-in for ${item.holder_name} ticket #${item.seq}`}
+              onClick={() => undo.mutate(item.code)} className="min-h-11 px-2 text-brand-jadeText underline disabled:opacity-50">
+              Undo
+            </button>}
+          </span>
         </li>)}
       </ul>
     </section>
