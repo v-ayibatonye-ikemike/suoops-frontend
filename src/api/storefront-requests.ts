@@ -71,6 +71,9 @@ export interface ActiveOrder {
   balance_due?: string | null;
   balance_invoice_id?: string | null;
   can_send_balance?: boolean;
+  /** Cash on delivery the rider hasn't confirmed collecting yet. */
+  cod_pending?: boolean;
+  cod_amount?: string | null;
   /** "seller" when the business logged the order from a DM or call. */
   source?: "store" | "seller";
   notes?: string | null;

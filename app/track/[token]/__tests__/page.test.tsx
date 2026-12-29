@@ -50,6 +50,19 @@ it("explains a declined request without progress steps", async () => {
   expect(screen.queryByRole("link", { name: "Get updates on WhatsApp" })).toBeNull();
 });
 
+it("shows a merchant delivery's receiver only what to pay on delivery", async () => {
+  const job = { ...order, merchant_job: true, fulfilment_method: "delivery", pay_url: null };
+  await show(Response.json({ ...job, amount: "15000.00", cod_amount: "15000.00", already_paid: false }));
+  expect(screen.getByText("To pay on delivery").parentElement).toHaveTextContent("₦15,000");
+  expect(screen.queryByText("Total")).toBeNull();
+});
+
+it("tells a merchant delivery's receiver when nothing is due", async () => {
+  await show(Response.json({ ...order, merchant_job: true, amount: "0.00", cod_amount: null, already_paid: true, pay_url: null }));
+  expect(screen.getByText(/Already paid — nothing to pay on delivery/)).toBeVisible();
+  expect(screen.queryByText("Total")).toBeNull();
+});
+
 it("tells the buyer when the link is wrong", async () => {
   await show(new Response(null, { status: 404 }));
   expect(screen.getByRole("heading", { name: "Order not found" })).toBeVisible();

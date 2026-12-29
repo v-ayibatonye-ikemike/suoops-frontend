@@ -77,7 +77,7 @@ it("asks for the delivery code and cash at drop-off and shows a wrong code", asy
   fireEvent.click(screen.getByLabelText("Transfer"));
   fireEvent.click(screen.getByRole("button", { name: "Confirm delivered" }));
   expect(await screen.findByText("That code is wrong. 4 tries left.")).toBeVisible();
-  const body = JSON.parse(String(fetchMock.mock.calls.find(([url]) => String(url).endsWith("/deliver"))![1]!.body));
+  const body = JSON.parse(String((fetchMock.mock.calls as unknown as [string, RequestInit][]).find(([url]) => url.endsWith("/deliver"))![1].body));
   expect(body).toEqual({ code: "1234", collected_amount: "14000", method: "transfer" });
 
   fireEvent.click(screen.getByRole("button", { name: "Confirm delivered" }));
