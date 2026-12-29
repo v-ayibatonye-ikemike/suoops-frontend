@@ -17,6 +17,7 @@ import { ProfileSection } from "@/features/settings/profile-section";
 import { AIPreferencesSection } from "@/features/settings/ai-preferences-section";
 import { MerchantVerificationSection } from "@/features/settings/merchant-verification-section";
 import { SettingsNavigation, type SettingsScreen } from "@/features/settings/settings-navigation";
+import { RecordsExportSection } from "@/features/settings/records-export-section";
 
 type CurrentUser = components["schemas"]["UserOut"] & { wallet_balance_kobo?: number };
 const panel = "divide-y divide-brand-border rounded-xl border border-brand-border bg-white px-5";
@@ -56,12 +57,14 @@ export default function SettingsPage() {
       case "team":
         return <TeamManagementSection />;
       case "privacy":
-        return <><FeaturePreview feature="AI assistant" /><AIPreferencesSection /></>;
+        return <><FeaturePreview feature="AI assistant" /><AIPreferencesSection /><div className="mt-4"><RecordsExportSection /></div></>;
       case "notifications":
         return <div className="rounded-xl bg-white"><RetentionPreferences /></div>;
       case "delete-account":
         return <div className={`${panel} space-y-4 py-5 text-sm`}>
           <p>To delete your account and all associated data, contact support. We’ll verify your identity and process your request within 48 hours.</p>
+          <p className="text-brand-textMuted">Your records are yours. Before you go, download a copy of everything below.</p>
+          <RecordsExportSection />
           <a href="mailto:support@suoops.com?subject=Account Deletion Request" className="inline-flex min-h-11 items-center gap-2 font-semibold text-rose-700 underline">
             <Mail aria-hidden className="h-4 w-4" /> Contact support
           </a>

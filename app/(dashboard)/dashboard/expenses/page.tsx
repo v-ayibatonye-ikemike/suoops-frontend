@@ -12,6 +12,7 @@ import { StatCard } from "@/components/ui/stat-card";
 import { useCurrency } from "@/hooks/use-currency";
 import { MessageCircle, Plus, Trash2 } from "lucide-react";
 import { invalidateSalesQueries } from "@/features/invoices/invalidate-sales-queries";
+import { OrderLinkPicker } from "@/features/invoices/order-link-picker";
 import { CATEGORIES, ExpenseVerification, type Expense } from "./expense-verification";
 
 interface ExpenseStats {
@@ -38,6 +39,7 @@ export default function ExpensesPage() {
     category: "other",
     description: "",
     merchant: "",
+    linked_invoice_id: null as string | null,
   });
 
   const { data: expenses, isLoading: expensesLoading, error: expensesError, refetch: retryExpenses, isFetching: expensesFetching } = useQuery<Expense[]>({
@@ -75,13 +77,14 @@ export default function ExpensesPage() {
         category: data.category,
         merchant: data.merchant,
         description: data.description,
+        ...(data.linked_invoice_id ? { linked_invoice_id: data.linked_invoice_id } : {}),
       })).data;
     },
     onSuccess: (saved) => {
       invalidateSalesQueries(queryClient);
       if (!saved.is_draft) complete("save-expense");
       else setShowForm(false);
-      setForm({ amount: "", expense_date: now.toISOString().split("T")[0], category: "other", description: "", merchant: "" });
+      setForm({ amount: "", expense_date: now.toISOString().split("T")[0], category: "other", description: "", merchant: "", linked_invoice_id: null });
     },
   });
 
@@ -208,6 +211,7 @@ export default function ExpensesPage() {
                   </div>
                 </div>
               </details>
+              <OrderLinkPicker value={form.linked_invoice_id} onChange={(linked) => setForm({ ...form, linked_invoice_id: linked })} />
               {createExpense.isError && <p role="alert" className="text-sm text-red-800">Could not save this expense. Please try again.</p>}
               <div className="flex gap-2 justify-end">
                 <Button type="button" onClick={() => setShowForm(false)}>Cancel</Button>
@@ -261,6 +265,9 @@ export default function ExpensesPage() {
                     </div>
                     {exp.description && <p className="text-sm text-gray-600 mt-1">{exp.description}</p>}
                     {exp.merchant && <p className="text-xs text-gray-500">@ {exp.merchant}</p>}
+                    {exp.linked_invoice_id && <p className="text-xs text-gray-500">
+                      For order <Link className="font-semibold underline" href={`/dashboard/invoices/${encodeURIComponent(exp.linked_invoice_id)}`}>{exp.linked_invoice_id}</Link>
+                    </p>}
                     <p className="text-xs text-gray-500 mt-1">
                       {exp.expense_date && new Date(`${exp.expense_date}T00:00:00`).toLocaleDateString()} {exp.channel && `• via ${exp.channel}`}
                     </p>

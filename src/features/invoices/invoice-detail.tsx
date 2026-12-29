@@ -14,6 +14,7 @@ import { formatUsdt } from "@/lib/invoice-usdt";
 import { getInvoiceStatusErrorMessage, useUpdateInvoiceStatus } from "./use-update-invoice-status";
 import { StorefrontOrderPanel } from "./storefront-order-panel";
 import { PartPayments } from "./part-payments";
+import { OrderProfitCard } from "./order-profit-card";
 import { ReferencePhoto } from "@/features/storefront/reference-photo";
 import { InvoiceWhatsAppDelivery } from "./invoice-whatsapp-delivery";
 import { CopyInvoicePdfLink } from "./copy-invoice-pdf-link";
@@ -302,6 +303,8 @@ export function InvoiceDetailPanel({
         {/* Buyer-protection panel + buyer chat — self-guards (renders nothing
             unless this invoice has a storefront escrow row). */}
         <StorefrontOrderPanel invoiceId={invoiceId} />
+
+        {invoice.invoice_type !== "expense" && <OrderProfitCard invoiceId={invoice.invoice_id} />}
 
         {/* Customer Info - Only for revenue invoices */}
         {invoice.invoice_type !== "expense" && invoice.customer && (

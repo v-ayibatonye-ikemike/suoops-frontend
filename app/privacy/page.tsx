@@ -140,6 +140,10 @@ export default function PrivacyPage() {
               <li>Export your data in a portable format</li>
             </ul>
             <p className="mt-4">
+              Your records are yours. Download them anytime: account owners can download all their customers,
+              invoices, payments, orders and expenses as spreadsheets from Settings → AI &amp; data privacy.
+            </p>
+            <p className="mt-4">
               To exercise these rights, contact us at{" "}
               <a href="mailto:info@suoops.com" className="text-blue-600 hover:underline">
                 info@suoops.com

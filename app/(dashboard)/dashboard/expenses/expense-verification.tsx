@@ -10,6 +10,7 @@ export type Expense = components["schemas"]["ExpenseOut"] & {
   verification_status: "draft" | "flagged" | "evidence_submitted" | "supplier_confirmed" | "payment_verified" | null;
   verification_reason: string | null;
   is_draft: boolean;
+  linked_invoice_id?: string | null;
 };
 
 export const CATEGORIES = [
