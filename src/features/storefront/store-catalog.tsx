@@ -11,6 +11,7 @@ import { getConfig } from "@/lib/config";
 import { orderUpdatesLink } from "@/constants/whatsapp";
 import { BuyerShoppingAssistant } from "./buyer-shopping-assistant";
 import { CurrentLocationCapture, type CapturedLocation } from "./current-location-capture";
+import type { StoreEvent } from "@/api/tickets";
 
 async function preparePhoto(file: File) {
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) {
@@ -52,7 +53,14 @@ export type StoreProduct = {
   fulfilment_type?: "physical" | "service" | "digital" | null;
   duration_minutes?: number | null;
   pack_price?: number | null;
+  /** Present when the product is an event ticket. */
+  event?: StoreEvent | null;
 };
+
+/** Ticket sales close when the event starts; such products can't be restocked, so no "Notify me". */
+const salesClosed = (p: StoreProduct) => p.event?.sale_state === "started" || p.event?.sale_state === "ended";
+const unavailableLabel = (p: StoreProduct) => salesClosed(p) ? "Sales closed" : "Sold out";
+const eventWhere = (event: StoreEvent) => event.venue ?? (event.online ? "Online event" : "");
 
 type Props = {
   slug: string;
@@ -746,6 +754,11 @@ export function StoreCatalog({
               </button>
               <div className="flex min-w-0 flex-1 flex-col break-words p-2.5 sm:p-3">
                 <h2 className="line-clamp-2 text-base font-semibold text-slate-900">{p.name}</h2>
+                {p.event && (
+                  <p className="mt-1 text-xs font-medium text-slate-700">
+                    {p.event.starts_label}{eventWhere(p.event) && <span className="block truncate font-normal">{eventWhere(p.event)}</span>}
+                  </p>
+                )}
                 {p.description && (
                   <p className="mt-1 line-clamp-2 text-xs text-slate-500">{p.description}</p>
                 )}
@@ -765,7 +778,7 @@ export function StoreCatalog({
                   </span>
                   {p.in_stock ? <span className="text-xs text-emerald-800">In stock</span> : (
                     <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
-                      Sold out
+                      {unavailableLabel(p)}
                     </span>
                   )}
                 </div>
@@ -806,7 +819,7 @@ export function StoreCatalog({
                       {bookable(p) ? "Book" : "Add"}
                     </button>
                   )
-                ) : (
+                ) : salesClosed(p) ? null : (
                   <button
                     type="button"
                     onClick={() => setNotifyFor(p)}
@@ -832,12 +845,15 @@ export function StoreCatalog({
           {(detail.discount_percent ?? 0) > 0 && <p className="text-emerald-800">
             <s>{formatCurrency(detail.original_price ?? null)}</s> · {detail.discount_percent}% off
           </p>}
-          <p>{detail.in_stock ? "In stock" : "Sold out"}{detail.category && ` · ${detail.category}`}</p>
+          {detail.event && <p className="font-semibold">
+            {detail.event.starts_label}{eventWhere(detail.event) && ` · ${eventWhere(detail.event)}`}
+          </p>}
+          <p>{detail.in_stock ? "In stock" : unavailableLabel(detail)}{detail.category && ` · ${detail.category}`}</p>
           {detail.description && <p className="whitespace-pre-wrap">{detail.description}</p>}
           {detail.in_stock && <button type="button" disabled={!canAdd(detail.id)}
             className="min-h-12 w-full rounded-xl bg-brand-evergreen font-semibold text-white disabled:opacity-50"
             onClick={() => { add(detail.id); setDetailId(null); }}>Add to cart</button>}
-          {!detail.in_stock && <button type="button" className="min-h-12 w-full rounded-xl border font-semibold"
+          {!detail.in_stock && !salesClosed(detail) && <button type="button" className="min-h-12 w-full rounded-xl border font-semibold"
             onClick={() => { setDetailId(null); setNotifyFor(detail); }}>Notify me when available</button>}
         </div>}
       </Drawer>

@@ -51,4 +51,25 @@ describe("StoreCatalog merchandising", () => {
 
     expect(screen.getByText("2 items · ₦11,000 subtotal")).toBeVisible();
   });
+
+  it("shows event details and closes ticket sales once the event starts", () => {
+    const event = { starts_at: "2030-06-15T18:00:00+00:00", ends_at: null, starts_label: "Sat 15 Jun 2030, 7:00 PM", online: false };
+    render(
+      <StoreCatalog
+        slug="good-store"
+        storeName="Good Store"
+        products={[
+          { ...products[0], id: 3, name: "Jazz Night", bundle_label: null, event: { ...event, venue: "Terra Kulture", sale_state: "on_sale" } },
+          { ...products[1], id: 4, name: "Comedy Night", bundle_label: null, in_stock: false, event: { ...event, venue: null, online: true, sale_state: "started" } },
+        ]}
+        onlinePaymentsEnabled
+      />,
+    );
+
+    expect(screen.getByText("Terra Kulture")).toBeVisible();
+    expect(screen.getByText("Online event")).toBeVisible();
+    expect(screen.getByText("Sales closed")).toBeVisible();
+    expect(screen.getAllByRole("button", { name: "Add" })).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Notify me" })).toBeNull();
+  });
 });

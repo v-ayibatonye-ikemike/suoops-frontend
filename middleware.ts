@@ -23,18 +23,21 @@ export function middleware(request: NextRequest) {
   headers.set("X-Content-Type-Options", "nosniff");
 
   // -- Referrer policy --
-  // Private capability links (PDF shares, order tracking, rider pages) never send their path.
-  headers.set("Referrer-Policy", /^\/(pdf|track|ride)\//.test(request.nextUrl.pathname)
+  // Private capability links (PDF shares, order tracking, rider pages, tickets) never send their path.
+  headers.set("Referrer-Policy", /^\/(pdf|track|ride|ticket)\//.test(request.nextUrl.pathname)
     ? "no-referrer"
     : "strict-origin-when-cross-origin");
 
   // -- Restrict browser features --
   // geolocation is allowed for our own pages (self) — the storefront checkout uses
   // it for buyer-protection location capture and the rider page shares delivery
-  // location; camera/microphone stay blocked.
+  // location. The camera is allowed only on the event check-in pages (QR
+  // scanning); microphone stays blocked everywhere.
+  // Links into check-in use full page loads so this document header applies.
+  const camera = /^\/dashboard\/storefront\/tickets\/\d+\/?$/.test(request.nextUrl.pathname) ? "(self)" : "()";
   headers.set(
     "Permissions-Policy",
-    "camera=(), microphone=(), geolocation=(self), interest-cohort=()"
+    `camera=${camera}, microphone=(), geolocation=(self), interest-cohort=()`
   );
 
   // -- Content Security Policy --
