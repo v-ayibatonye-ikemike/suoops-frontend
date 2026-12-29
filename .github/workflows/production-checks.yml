@@ -85,7 +85,15 @@ jobs:
       - run: npx --prefix support-suoops tsc --noEmit --project support-suoops/tsconfig.json
       - name: Build support site for Cloudflare Workers
         working-directory: support-suoops
-        run: npm run build:cloudflare
+        # next/font fetches Google Fonts at build time and intermittently gets a bad
+        # response ("Cannot read properties of null"); retry before failing the release.
+        run: |
+          for attempt in 1 2 3; do
+            npm run build:cloudflare && exit 0
+            echo "::warning::Support build attempt $attempt failed; retrying in 20s"
+            sleep 20
+          done
+          exit 1
       - name: Summarize release safeguards
         if: always()
         run: |
