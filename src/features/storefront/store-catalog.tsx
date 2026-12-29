@@ -138,6 +138,7 @@ export function StoreCatalog({
   const [preparingPhoto, setPreparingPhoto] = useState(false);
   const [photoError, setPhotoError] = useState("");
   const [requestSent, setRequestSent] = useState(false);
+  const [registered, setRegistered] = useState(false);
   const [trackingUrl, setTrackingUrl] = useState<string | null>(null);
   const [trackingCopied, setTrackingCopied] = useState(false);
   const [requestMethod, setRequestMethod] = useState<"pickup" | "delivery">("pickup");
@@ -215,6 +216,10 @@ export function StoreCatalog({
     (s, [id, q]) => s + (productById.get(Number(id))?.price ?? 0) * q,
     0,
   );
+  // A ₦0 cart of event tickets is a free registration: the organiser invoices it at ₦0 and pays the fee.
+  const freeRegistration = count > 0 && total === 0
+    && cartEntries.every(([id]) => Boolean(productById.get(Number(id))?.event));
+  const payOnline = onlinePaymentsEnabled && !freeRegistration;
 
   const canAdd = (id: number) =>
     !submitting &&
@@ -352,7 +357,7 @@ export function StoreCatalog({
       return ft === "service" || ft === "digital";
     });
   // A services-only request at a store with opening hours is a booking: pick a free slot.
-  const bookingMinutes = noDelivery && !onlinePaymentsEnabled && hours && Object.keys(hours).length > 0
+  const bookingMinutes = noDelivery && !payOnline && hours && Object.keys(hours).length > 0
     ? cartEntries.reduce((sum, [id, q]) => {
       const p = productById.get(Number(id));
       return p?.fulfilment_type === "service" ? sum + (p.duration_minutes ?? 60) * q : sum;
@@ -382,7 +387,7 @@ export function StoreCatalog({
   // courier integration is off (or no options), delivery is simply skipped.
   useEffect(() => {
     if (
-      !onlinePaymentsEnabled ||
+      !payOnline ||
       !checkoutOpen ||
       noDelivery ||
       customerPhone.trim().length < 6 ||
@@ -455,9 +460,9 @@ export function StoreCatalog({
       ctrl.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [onlinePaymentsEnabled, checkoutOpen, customerPhone, location, cartSig, slug, apiBaseUrl, noDelivery, deliveryRetry]);
+  }, [payOnline, checkoutOpen, customerPhone, location, cartSig, slug, apiBaseUrl, noDelivery, deliveryRetry]);
 
-  const deliveryFee = onlinePaymentsEnabled ? selectedCourier?.amount ?? 0 : 0;
+  const deliveryFee = payOnline ? selectedCourier?.amount ?? 0 : 0;
   // Automatic packaging: ONE flat pack per order — the highest pack price among
   // items in the cart whose category carries a pack fee. Mirrors the backend.
   const packFee = (() => {
@@ -468,13 +473,13 @@ export function StoreCatalog({
   })();
   // The buyer pays a small service fee on top of the goods so the seller keeps
   // the full listed price. Mirrors the backend charge (3%, min ₦20, capped).
-  const serviceFee = onlinePaymentsEnabled ? storefrontFee(total + packFee) : 0;
+  const serviceFee = payOnline ? storefrontFee(total + packFee) : 0;
   const grandTotal = total + packFee + serviceFee + deliveryFee;
   const totalKobo = Math.round(grandTotal * 100);
-  const choices = onlinePaymentsEnabled && totalKobo >= 50_000 && totalKobo <= 1_000_000_000 && totalKobo % 100 === 0
+  const choices = payOnline && totalKobo >= 50_000 && totalKobo <= 1_000_000_000 && totalKobo % 100 === 0
     ? (cryptoAssets ?? (usdtCheckoutAvailable ? ["USDT"] : [])).filter(isCoin) : [];
   const coin = isCoin(selectedCoin) && choices.includes(selectedCoin) ? selectedCoin : "";
-  const unavailableCoin = onlinePaymentsEnabled && Boolean(selectedCoin && !coin);
+  const unavailableCoin = payOnline && Boolean(selectedCoin && !coin);
   const cheapestAmount = deliveryOptions.length
     ? Math.min(...deliveryOptions.map((o) => o.amount))
     : 0;
@@ -506,13 +511,13 @@ export function StoreCatalog({
               deliveryOptions.length === 0 ||
               selectedCourier != null)))));
 
-  const canSubmit = count > 0 && total > 0 && !submitting && Boolean(customerName.trim())
-    && (onlinePaymentsEnabled ? readyForPayment : !requestHint && !preparingPhoto && !photoError);
+  const canSubmit = count > 0 && (total > 0 || freeRegistration) && !submitting && Boolean(customerName.trim())
+    && (payOnline ? readyForPayment : !requestHint && !preparingPhoto && !photoError);
   const checkoutHint = !count
     ? "Add a product to continue."
     : !customerName.trim()
       ? "Enter your name to continue."
-      : !onlinePaymentsEnabled ? requestHint
+      : !payOnline ? requestHint
       : phone.length < 6
         ? "Enter your phone number to continue."
         : !noDelivery && !location
@@ -527,7 +532,7 @@ export function StoreCatalog({
 
   const submitOrder = async () => {
     if (!canSubmit || unavailableCoin || submittingRef.current) return;
-    if (Math.round((total + packFee) * 100) < MIN_SALE_NAIRA * 100) {
+    if (!freeRegistration && Math.round((total + packFee) * 100) < MIN_SALE_NAIRA * 100) {
       setError(`Minimum order before fees and delivery is ₦${MIN_SALE_NAIRA}.`);
       return;
     }
@@ -535,7 +540,7 @@ export function StoreCatalog({
     setSubmitting(true);
     setError(null);
     try {
-      const action = onlinePaymentsEnabled ? "order" : "requests";
+      const action = payOnline ? "order" : "requests";
       const res = await fetch(`${apiBaseUrl}/public/store/${slug}/${action}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -543,7 +548,7 @@ export function StoreCatalog({
         body: JSON.stringify({
           customer_name: customerName.trim(),
           customer_phone: phone || null,
-          ...(onlinePaymentsEnabled ? {
+          ...(payOnline ? {
             customer_lat: location?.lat,
             customer_lng: location?.lng,
             delivery_note: deliveryNote.trim(),
@@ -582,7 +587,7 @@ export function StoreCatalog({
           setBookingSlot("");
           setSlotsVersion(v => v + 1);
         }
-        throw new Error(detail || (onlinePaymentsEnabled ? "Could not place your order. Please try again." : "Could not send your request. Please try again."));
+        throw new Error(detail || (payOnline ? "Could not place your order. Please try again." : "Could not send your request. Please try again."));
       }
       const data = (await res.json()) as {
         received?: boolean;
@@ -590,9 +595,11 @@ export function StoreCatalog({
         delivery_code?: string;
         invoice_id?: string;
         tracking_url?: string | null;
+        registered?: boolean;
       };
-      if (!onlinePaymentsEnabled) {
+      if (!payOnline) {
         if (data.received !== true) throw new Error("Could not confirm your request.");
+        setRegistered(data.registered === true);
         setTrackingUrl(data.tracking_url ?? null);
         setTrackingCopied(false);
         setRequestMethod("pickup");
@@ -912,22 +919,24 @@ export function StoreCatalog({
         <div hidden={checkoutOpen || !!detail || !!notifyFor || !!stayFor} className="sticky bottom-0 z-40 border-t border-slate-200 bg-white p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
           <button
             type="button"
-            onClick={() => { setRequestSent(false); setCheckoutOpen(true); }}
+            onClick={() => { setRequestSent(false); setRegistered(false); setCheckoutOpen(true); }}
             className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-2 rounded-xl bg-brand-evergreen px-4 py-3 text-sm font-semibold text-white shadow-lg transition hover:bg-brand-jadeHover"
           >
             <span>
               {count} item{count > 1 ? "s" : ""} · {formatCurrency(total)} subtotal
             </span>
-            <span>{onlinePaymentsEnabled ? "Checkout" : "Review request"} →</span>
+            <span>{payOnline ? "Checkout" : "Review request"} →</span>
           </button>
-          {onlinePaymentsEnabled && <p className="mt-1 text-center text-xs text-slate-600">Review fees{!noDelivery && " and delivery options"} before paying.</p>}
+          {payOnline && <p className="mt-1 text-center text-xs text-slate-600">Review fees{!noDelivery && " and delivery options"} before paying.</p>}
         </div>
       )}
 
       {/* Checkout modal */}
-      <Drawer open={checkoutOpen} onClose={closeCheckout} title={onlinePaymentsEnabled ? "Your order" : "Invoice request"} size="max-w-md">
+      <Drawer open={checkoutOpen} onClose={closeCheckout} title={payOnline ? "Your order" : registered || freeRegistration ? "Free registration" : "Invoice request"} size="max-w-md">
           {requestSent ? <div>
-            <p role="status">Request sent. The seller can now review it and send your invoice. No payment was taken.</p>
+            <p role="status">{registered
+              ? "You're registered. Your tickets and ₦0 invoice receipt are on their way to your WhatsApp or email."
+              : "Request sent. The seller can now review it and send your invoice. No payment was taken."}</p>
             {trackingUrl && <div className="mt-4 rounded-xl bg-slate-50 p-4 text-sm">
               <p className="font-semibold text-slate-900">Track your order</p>
               <p className="mt-1 text-slate-600">Save this link to see when your invoice is sent and your order is ready. For WhatsApp updates from SuoOps, send the prepared message.</p>
@@ -996,7 +1005,7 @@ export function StoreCatalog({
                   <span className="text-slate-900">{formatCurrency(serviceFee)}</span>
                 </div>
               )}
-              {onlinePaymentsEnabled && selectedCourier && (
+              {payOnline && selectedCourier && (
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-slate-600">
                     Delivery ({selectedCourier.name})
@@ -1006,12 +1015,12 @@ export function StoreCatalog({
                   </span>
                 </div>
               )}
-              {onlinePaymentsEnabled && !noDelivery && !selectedCourier && <p className="text-sm text-slate-600">
+              {payOnline && !noDelivery && !selectedCourier && <p className="text-sm text-slate-600">
                 {declinedDelivery ? "Self-pickup · No courier fee" : !location || deliveryLoading || deliveryError || customerPhone.trim().length < 6
                   ? "Delivery is not included yet. Check delivery options below." : deliveryOptions.length ? "Select delivery or pickup for the final total." : "No courier fee included. Arrange collection with the store."}
               </p>}
               <div className="flex items-center justify-between pt-1 text-sm font-bold">
-                <span>{!onlinePaymentsEnabled ? "Requested total" : !noDelivery && !selectedCourier && !declinedDelivery && !canSubmit ? "Before delivery" : "Total"}</span>
+                <span>{!payOnline ? "Requested total" : !noDelivery && !selectedCourier && !declinedDelivery && !canSubmit ? "Before delivery" : "Total"}</span>
                 <span>{formatCurrency(grandTotal)}</span>
               </div>
             </div>
@@ -1045,7 +1054,7 @@ export function StoreCatalog({
               />
               <p className="mt-1 text-[11px] text-slate-500">Use a number you can receive order updates on.</p>
               </div>
-              {!onlinePaymentsEnabled ? (
+              {!payOnline ? (
                 <div>
                   <label htmlFor={`${checkoutId}-email`} className="mb-1 block text-xs font-medium text-slate-700">Email address</label>
                   <input id={`${checkoutId}-email`} type="email" autoComplete="email" maxLength={254}
@@ -1304,7 +1313,7 @@ export function StoreCatalog({
               {selectedCoin} is unavailable for this total. Adjust the order or{" "}
               <button type="button" className="underline" onClick={() => setCoin("")}>switch to naira</button>.
             </div>}
-            {onlinePaymentsEnabled && !selectedCoin && (
+            {payOnline && !selectedCoin && (
               <p className="mt-3 text-sm text-slate-700">
                 Paystack adds its processing fee to the order total at checkout. Review the final amount before confirming.
               </p>
@@ -1316,7 +1325,7 @@ export function StoreCatalog({
               aria-describedby={checkoutHint ? `${checkoutId}-hint` : undefined}
               className="mt-4 w-full rounded-xl bg-brand-jade py-3 text-sm font-semibold text-white transition hover:bg-brand-jadeHover disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {!onlinePaymentsEnabled ? (submitting ? "Sending request…" : "Send invoice request") : submitting ? "Starting secure checkout…" : selectedCoin
+              {freeRegistration ? (submitting ? "Registering…" : "Register free") : !payOnline ? (submitting ? "Sending request…" : "Send invoice request") : submitting ? "Starting secure checkout…" : selectedCoin
                 ? `Continue with ${selectedCoin}` : `Pay ${formatCurrency(grandTotal)} + fee`}
             </button>
             {choices.length > 0 && <label className="mt-3 block text-sm">
@@ -1328,14 +1337,14 @@ export function StoreCatalog({
               </select>
               {coin && <span>Continuing reserves this order for {coin} only.</span>}
             </label>}
-            {onlinePaymentsEnabled && !selectedCoin && internationalCardsAvailable && (
+            {payOnline && !selectedCoin && internationalCardsAvailable && (
               <p className="mt-2 text-center text-xs text-brand-textMuted">
                 Pay in naira by bank transfer or an accepted foreign card. Your bank
                 sets the exchange rate and may charge a conversion fee.
                 The business is paid in naira after settlement and buyer-protection checks.
               </p>
             )}
-            {onlinePaymentsEnabled && <p className="mt-2 text-center text-[11px] text-slate-400">
+            {payOnline && <p className="mt-2 text-center text-[11px] text-slate-400">
               Secure payment · you&apos;ll get a receipt on confirmation
             </p>}
           </fieldset>}
