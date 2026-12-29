@@ -16,7 +16,7 @@ const input = "min-h-11 w-full rounded-xl border border-brand-border bg-white px
 const label = "block text-sm font-semibold";
 const KINDS: LineKind[] = ["parts", "labour", "other"];
 
-function LineEditor({ line, index, onChange, onRemove }: {
+export function LineEditor({ line, index, onChange, onRemove }: {
   line: QuoteLine; index: number; onChange: (patch: Partial<QuoteLine>) => void; onRemove?: () => void;
 }) {
   return (

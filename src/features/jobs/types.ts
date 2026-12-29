@@ -59,6 +59,28 @@ export interface QuoteSummary {
   invoice_id: string | null;
 }
 
+/** SuoOps fee on an invoice. Every invoice pays it, including ₦0 work; cancelling never refunds it. */
+export interface InvoiceFee {
+  kobo: number;
+  naira: string;
+  paid_from: "wallet" | "online_payment";
+  note?: string;
+}
+
+export interface JobInvoice {
+  invoice_id: string;
+  amount: string;
+  status: string;
+  paid: boolean;
+  quote_id: number;
+  fee: InvoiceFee;
+}
+
+export interface InvoiceContact {
+  customer_phone?: string;
+  customer_email?: string;
+}
+
 export interface JobDetail extends JobSummary {
   customer_email: string | null;
   complaint: string | null;
@@ -72,6 +94,12 @@ export interface JobDetail extends JobSummary {
   quotes: QuoteSummary[];
   customer_notes: { name: string; value: string }[] | null;
   customer_previous_jobs: number;
+  /** Linked invoice; Ready and Collected need one. */
+  invoice: JobInvoice | null;
+  /** Approved quote not yet invoiced. */
+  approved_quote_id: number | null;
+  /** Only on status changes: set when collected with an unpaid invoice. */
+  warning?: string | null;
 }
 
 export interface JobList {

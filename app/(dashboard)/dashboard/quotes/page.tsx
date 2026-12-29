@@ -1,5 +1,6 @@
 "use client";
 
+import { Suspense } from "react";
 import Link from "next/link";
 
 import { QuotesList } from "@/features/jobs/quotes-list";
@@ -11,6 +12,8 @@ export default function QuotesPage() {
       <h1 className="text-2xl font-bold">Quotes</h1>
       <p className="text-sm text-brand-textMuted">Price the job first. The customer approves on their phone, then one tap turns it into an invoice.</p>
     </div>
-    <QuotesList />
+    <Suspense fallback={null}>
+      <QuotesList />
+    </Suspense>
   </main>;
 }

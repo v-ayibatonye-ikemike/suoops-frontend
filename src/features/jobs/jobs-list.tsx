@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, CalendarClock, ClipboardList, Plus, Search } from "lucide-react";
 
 import { getApiErrorMessage } from "@/api/errors";
+import { useFeatureUsage } from "@/features/next-steps/use-feature-usage";
 
 import { jobsKeys, listJobs } from "./api";
 import { JOB_FILTERS, STATUS_LABELS, STATUS_STYLES, lagosDate } from "./logic";
@@ -48,6 +49,7 @@ export function JobsList() {
   const q = params?.get("q") ?? "";
   const [search, setSearch] = useState(q);
   const jobs = useQuery({ queryKey: jobsKeys.list(status, q), queryFn: () => listJobs(status, q) });
+  const approvedWaiting = Boolean(useFeatureUsage().data?.has_approved_quote);
 
   const go = (next: { status?: string; q?: string }) => {
     const query = new URLSearchParams();
@@ -64,6 +66,11 @@ export function JobsList() {
 
   return (
     <div className="space-y-4">
+      {approvedWaiting && (
+        <Link href="/dashboard/quotes?status=approved" className="block rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-900">
+          A customer approved a quote. Create the invoice now so they can pay →
+        </Link>
+      )}
       <div className="flex flex-wrap gap-2">
         <Link href="/dashboard/jobs/new" className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-brand-evergreen px-5 font-semibold text-white">
           <Plus aria-hidden className="h-4 w-4" /> New job card

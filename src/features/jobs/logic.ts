@@ -1,6 +1,8 @@
 import type { Identifier, JobStatus, LineKind, QuoteLine, QuoteStatus } from "./types";
 
-export { formatNaira } from "@/features/stays/dates";
+import { formatNaira } from "@/features/stays/dates";
+
+export { formatNaira };
 
 /** What the business takes in, with the identifiers worth recording for each. */
 export interface ItemPreset {
@@ -201,4 +203,31 @@ export const lagosDateTime = (iso: string | null | undefined) =>
 export function lagosIsoDate(days = 0, now = new Date()): string {
   const shifted = new Date(now.getTime() + days * 86_400_000);
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(shifted);
+}
+
+export const HANDOVER_STATUSES: readonly JobStatus[] = ["ready", "collected"];
+export const INVOICE_FIRST = "Create the invoice before handing over";
+
+/** Ready and Collected stay locked until the job has an invoice (backend returns 409 otherwise). */
+export function handoverBlocked(job: { invoice: unknown; next_statuses: readonly JobStatus[] }): boolean {
+  return !job.invoice && job.next_statuses.some((s) => HANDOVER_STATUSES.includes(s));
+}
+
+/** Every invoice is sent to the buyer, so we need their WhatsApp number or email first. */
+export function needsContact(c: { customer_phone: string | null; customer_email: string | null }): boolean {
+  return !(c.customer_phone || c.customer_email);
+}
+
+/** Contact fields to send with an invoice request; blanks dropped. */
+export function contactPayload(phone: string, email: string): { customer_phone?: string; customer_email?: string } {
+  const out: { customer_phone?: string; customer_email?: string } = {};
+  if (phone.trim()) out.customer_phone = phone.trim();
+  if (email.trim()) out.customer_email = email.trim();
+  return out;
+}
+
+/** Seller-facing fee line shown before and after an invoice is created. */
+export function feeText(fee: { naira: string; paid_from: "wallet" | "online_payment" }): string {
+  const where = fee.paid_from === "wallet" ? "from your SuoOps wallet" : "from the online payment";
+  return `SuoOps fee: ${formatNaira(fee.naira)} ${where}. It applies to every invoice, even ₦0 work, and is not refunded if the invoice is cancelled.`;
 }

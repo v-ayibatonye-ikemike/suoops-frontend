@@ -10,8 +10,20 @@ import { useNextStep } from "@/features/next-steps/next-step-provider";
 import { featureUsageKey } from "@/features/next-steps/use-feature-usage";
 
 import { cancelQuote, convertQuote, getQuote, jobsKeys, recordDecision, sendQuote } from "./api";
+import { ContactFields, FeeNotice } from "./invoice-panel";
 import { QuoteForm } from "./quote-form";
-import { KIND_LABELS, QUOTE_STATUS_LABELS, QUOTE_STATUS_STYLES, depositError, formatNaira, lagosDate, lagosDateTime, whatsappShareUrl } from "./logic";
+import {
+  KIND_LABELS,
+  QUOTE_STATUS_LABELS,
+  QUOTE_STATUS_STYLES,
+  contactPayload,
+  depositError,
+  formatNaira,
+  lagosDate,
+  lagosDateTime,
+  needsContact,
+  whatsappShareUrl,
+} from "./logic";
 import type { LineKind, QuoteDetail as Quote } from "./types";
 
 const card = "rounded-2xl border border-brand-border bg-white p-4";
@@ -28,27 +40,34 @@ function ConvertPanel({ quote, onDone }: { quote: Quote; onDone: (q: Quote) => v
   const queryClient = useQueryClient();
   const [withDeposit, setWithDeposit] = useState(false);
   const [deposit, setDeposit] = useState("");
+  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
   const total = Number(quote.total);
   const error = withDeposit ? depositError(deposit, total) : null;
+  const askContact = needsContact(quote);
+  const missingContact = askContact && !phone.trim() && !email.trim();
   const convert = useMutation({
-    mutationFn: () => convertQuote(quote.id, withDeposit && deposit.trim() ? deposit.replace(/,/g, "") : undefined),
+    mutationFn: () => convertQuote(quote.id, {
+      ...(withDeposit && deposit.trim() ? { deposit_amount: deposit.replace(/,/g, "") } : {}),
+      ...contactPayload(phone, email),
+    }),
     onSuccess: (updated) => {
       onDone(updated);
       void queryClient.invalidateQueries({ queryKey: featureUsageKey });
       completed("quote_invoiced", { quoteId: quote.id });
     },
   });
-  const hasContact = Boolean(quote.customer_phone || quote.customer_email);
   return (
     <section className={`${card} space-y-3`} aria-labelledby="convert-heading">
       <h2 id="convert-heading" className="font-semibold">Turn into an invoice</h2>
-      <p className="text-sm text-brand-textMuted">We copy every line into a new invoice for {formatNaira(total)}.</p>
-      {hasContact && (
-        <label className="flex min-h-11 items-center gap-2 text-sm">
-          <input type="checkbox" checked={withDeposit} onChange={(e) => setWithDeposit(e.target.checked)} className="h-5 w-5" />
-          Ask for a deposit first
-        </label>
-      )}
+      <p className="text-sm text-brand-textMuted">
+        We copy every line (customer&apos;s own parts at ₦0) into a new invoice for {formatNaira(total)} and send it to the customer to pay on, even if they pay cash.
+      </p>
+      {askContact && <ContactFields phone={phone} email={email} onPhone={setPhone} onEmail={setEmail} />}
+      <label className="flex min-h-11 items-center gap-2 text-sm">
+        <input type="checkbox" checked={withDeposit} onChange={(e) => setWithDeposit(e.target.checked)} className="h-5 w-5" />
+        Ask for a deposit first (the balance is a separate invoice, sent later)
+      </label>
       {withDeposit && (
         <label className="block text-sm">
           <span className="font-semibold">Deposit amount (₦)</span>
@@ -57,7 +76,8 @@ function ConvertPanel({ quote, onDone }: { quote: Quote; onDone: (q: Quote) => v
           {error && <span role="alert" className="mt-1 block text-red-700">{error}</span>}
         </label>
       )}
-      <button type="button" className={primary} disabled={convert.isPending || Boolean(error) || (withDeposit && !deposit.trim())} onClick={() => convert.mutate()}>
+      <FeeNotice amount={withDeposit && deposit.trim() && !error ? Number(deposit.replace(/,/g, "")) : total} />
+      <button type="button" className={primary} disabled={convert.isPending || missingContact || Boolean(error) || (withDeposit && !deposit.trim())} onClick={() => convert.mutate()}>
         {convert.isPending ? "Creating invoice…" : "Create invoice"}
       </button>
       {convert.isError && <p role="alert" className="text-sm text-red-700">{getApiErrorMessage(convert.error, "Could not create the invoice.")}</p>}
@@ -179,6 +199,11 @@ export function QuoteDetail({ id }: { id: number }) {
           </div>
         )}
 
+        {q.status === "approved" && (
+          <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-900">
+            Approved — create the invoice now so the customer can pay.
+          </p>
+        )}
         {q.status === "approved" && <ConvertPanel quote={q} onDone={refresh} />}
 
         {q.status === "invoiced" && q.invoice_id && (

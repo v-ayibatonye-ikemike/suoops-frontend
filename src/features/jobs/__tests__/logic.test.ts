@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { cleanLines, depositError, identifierRows, jobShareText, quoteTotals, sortNextStatuses, whatsappShareUrl } from "../logic";
+import { cleanLines, contactPayload, depositError, feeText, handoverBlocked, identifierRows, jobShareText, quoteTotals, sortNextStatuses, whatsappShareUrl } from "../logic";
 import { promoteJobCards, showNewJobShortcut, withJobCardsAt } from "../nav";
 import type { QuoteLine } from "../types";
 
@@ -76,5 +76,26 @@ describe("job cards nav", () => {
   it("moves the entry only when promoted", () => {
     expect(withJobCardsAt(items, false, 1).map((i) => i.href)).toEqual(["/dashboard", "/dashboard/invoices", "/dashboard/jobs"]);
     expect(withJobCardsAt(items, true, 1).map((i) => i.href)).toEqual(["/dashboard", "/dashboard/jobs", "/dashboard/invoices"]);
+  });
+});
+
+describe("invoice before handover", () => {
+  it("locks Ready and Collected until the job has an invoice", () => {
+    expect(handoverBlocked({ invoice: null, next_statuses: ["ready", "cancelled"] })).toBe(true);
+    expect(handoverBlocked({ invoice: null, next_statuses: ["in_progress", "cancelled"] })).toBe(false);
+    expect(handoverBlocked({ invoice: { invoice_id: "INV-1" }, next_statuses: ["collected"] })).toBe(false);
+  });
+
+  it("sends only the contact fields the seller typed", () => {
+    expect(contactPayload("  ", " a@b.co ")).toEqual({ customer_email: "a@b.co" });
+    expect(contactPayload("0803", "")).toEqual({ customer_phone: "0803" });
+  });
+
+  it("tells the seller the fee applies to every invoice and is never refunded", () => {
+    const text = feeText({ naira: "50", paid_from: "wallet" });
+    expect(text).toContain("₦50");
+    expect(text).toContain("wallet");
+    expect(text).toContain("not refunded");
+    expect(feeText({ naira: "120.5", paid_from: "online_payment" })).toContain("online payment");
   });
 });

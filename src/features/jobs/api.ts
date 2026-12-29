@@ -2,6 +2,8 @@ import { apiClient } from "@/api/client";
 import { errorDetail } from "@/features/stays/api";
 
 import type {
+  InvoiceContact,
+  InvoiceFee,
   JobDetail,
   JobInput,
   JobList,
@@ -11,6 +13,7 @@ import type {
   PublicQuote,
   QuoteDetail,
   QuoteInput,
+  QuoteLine,
   QuoteSummary,
   StaffMember,
 } from "./types";
@@ -23,6 +26,7 @@ export const jobsKeys = {
   history: (identifier: string) => ["jobs", "history", identifier] as const,
   quotes: (status: string, jobId?: number) => ["quotes", "list", status, jobId ?? null] as const,
   quote: (id: number) => ["quotes", "detail", id] as const,
+  fee: (amount: number) => ["quotes", "fee", amount] as const,
 };
 
 // ── Job cards ───────────────────────────────────────────────────
@@ -130,11 +134,28 @@ export async function cancelQuote(id: number) {
   return data;
 }
 
-export async function convertQuote(id: number, depositAmount?: string) {
-  const { data } = await apiClient.post<QuoteDetail & { invoice_id: string; invoice_amount: string }>(
-    `/quotes/${id}/invoice`,
-    depositAmount ? { deposit_amount: depositAmount } : {},
+export interface ConvertInput extends InvoiceContact {
+  deposit_amount?: string;
+}
+
+/** Every invoice is created through the normal invoice flow, sent to the buyer and charged the SuoOps fee. */
+export async function convertQuote(id: number, input: ConvertInput = {}) {
+  const { data } = await apiClient.post<
+    QuoteDetail & { invoice_id: string; invoice_amount: string; invoice_fee: InvoiceFee }
+  >(`/quotes/${id}/invoice`, input);
+  return data;
+}
+
+export async function invoiceJob(id: number, input: ConvertInput & { lines?: QuoteLine[] } = {}) {
+  const { data } = await apiClient.post<JobDetail & { invoice_id: string; invoice_fee: InvoiceFee }>(
+    `/jobs/${id}/invoice`,
+    input,
   );
+  return data;
+}
+
+export async function invoiceFee(amount: number) {
+  const { data } = await apiClient.get<InvoiceFee>("/quotes/invoice-fee", { params: { amount } });
   return data;
 }
 

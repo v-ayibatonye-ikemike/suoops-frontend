@@ -2,10 +2,12 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 
 import { getApiErrorMessage } from "@/api/errors";
+import { useFeatureUsage } from "@/features/next-steps/use-feature-usage";
 
 import { jobsKeys, listQuotes } from "./api";
 import { QUOTE_STATUS_LABELS, QUOTE_STATUS_STYLES, formatNaira, lagosDate } from "./logic";
@@ -21,8 +23,11 @@ const FILTERS = [
 ];
 
 export function QuotesList() {
-  const [status, setStatus] = useState("all");
+  const params = useSearchParams();
+  const initial = params?.get("status") ?? "all";
+  const [status, setStatus] = useState(FILTERS.some((f) => f.key === initial) ? initial : "all");
   const quotes = useQuery({ queryKey: jobsKeys.quotes(status), queryFn: () => listQuotes(status) });
+  const approvedWaiting = Boolean(useFeatureUsage().data?.has_approved_quote);
 
   return (
     <div className="space-y-4">
@@ -30,6 +35,12 @@ export function QuotesList() {
         className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-evergreen px-5 font-semibold text-white sm:w-auto">
         <Plus aria-hidden className="h-4 w-4" /> New quote
       </Link>
+      {approvedWaiting && status !== "approved" && (
+        <button type="button" onClick={() => setStatus("approved")}
+          className="block w-full rounded-xl bg-emerald-50 p-3 text-left text-sm font-semibold text-emerald-900">
+          A customer approved a quote. Create the invoice now so they can pay →
+        </button>
+      )}
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label="Filter quotes">
         {FILTERS.map((f) => (
           <button key={f.key} type="button" aria-pressed={status === f.key} onClick={() => setStatus(f.key)}

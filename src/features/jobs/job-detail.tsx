@@ -10,12 +10,16 @@ import { getApiErrorMessage } from "@/api/errors";
 import { useNextStep } from "@/features/next-steps/next-step-provider";
 
 import { addJobNote, addJobPhoto, deleteJobPhoto, getJob, getJobPhoto, jobsKeys, setJobStatus, updateJob } from "./api";
+import { JobInvoiceCard, JobInvoicePanel } from "./invoice-panel";
 import { StatusBadge } from "./jobs-list";
 import {
+  HANDOVER_STATUSES,
+  INVOICE_FIRST,
   QUOTE_STATUS_LABELS,
   QUOTE_STATUS_STYLES,
   STATUS_ACTIONS,
   formatNaira,
+  handoverBlocked,
   jobShareText,
   lagosDate,
   lagosDateTime,
@@ -51,27 +55,38 @@ function StatusActions({ job, onChanged }: { job: Job; onChanged: (job: Job) => 
   const { completed } = useNextStep();
   const [note, setNote] = useState("");
   const [notify, setNotify] = useState(true);
+  const [warning, setWarning] = useState<string | null>(null);
   const move = useMutation({
     mutationFn: (status: JobStatus) => setJobStatus(job.id, status, note.trim(), notify),
     onSuccess: (updated, status) => {
       setNote("");
+      setWarning(updated.warning ?? null);
       onChanged(updated);
       if (status === "ready") completed("job_ready", { jobId: job.id });
     },
   });
-  const next = sortNextStatuses(job.status, job.next_statuses);
-  if (!next.length) return null;
+  const go = (status: JobStatus) => {
+    // Unpaid at handover: warn, don't block.
+    if (status === "collected" && job.invoice && !job.invoice.paid
+      && !window.confirm(`Invoice ${job.invoice.invoice_id} is not fully paid yet. Hand the item over anyway?`)) return;
+    move.mutate(status);
+  };
+  const blocked = handoverBlocked(job);
+  const next = sortNextStatuses(job.status, job.next_statuses).filter((s) => !(blocked && HANDOVER_STATUSES.includes(s)));
+  if (!next.length) {
+    return warning ? <p role="status" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{warning}</p> : null;
+  }
   const [main, ...rest] = next;
   const hasContact = Boolean(job.customer_phone || job.customer_email);
   return (
     <section className={`${card} space-y-3`} aria-label="Move this job">
-      <button type="button" disabled={move.isPending} onClick={() => move.mutate(main)}
+      <button type="button" disabled={move.isPending} onClick={() => go(main)}
         className="min-h-12 w-full rounded-xl bg-brand-evergreen px-5 font-semibold text-white disabled:opacity-60">
         {STATUS_ACTIONS[main]}
       </button>
       <div className="flex flex-wrap gap-2">
         {rest.map((status) => (
-          <button key={status} type="button" disabled={move.isPending} onClick={() => move.mutate(status)}
+          <button key={status} type="button" disabled={move.isPending} onClick={() => go(status)}
             className={`min-h-11 rounded-xl border px-4 text-sm font-semibold disabled:opacity-60 ${status === "cancelled" ? "border-red-200 text-red-700" : "border-brand-border"}`}>
             {STATUS_ACTIONS[status]}
           </button>
@@ -82,6 +97,8 @@ function StatusActions({ job, onChanged }: { job: Job; onChanged: (job: Job) => 
         <input value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Waiting for brake pads"
           className="mt-1 min-h-11 w-full rounded-xl border border-brand-border px-3" />
       </label>
+      {blocked && <p className="text-sm text-amber-900">Ready and Collected unlock after you create the invoice. <a href="#invoice" className="font-semibold underline">{INVOICE_FIRST}</a></p>}
+      {warning && <p role="status" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{warning}</p>}
       {next.includes("ready") && hasContact && (
         <label className="flex min-h-11 items-center gap-2 text-sm">
           <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} className="h-5 w-5" />
@@ -165,7 +182,15 @@ export function JobDetail({ id }: { id: number }) {
 
       {photosFailed > 0 && <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{photosFailed} photo(s) did not upload. Add them again below.</p>}
 
+      {j.approved_quote_id !== null && !j.invoice && (
+        <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">
+          The customer approved the quote. Create the invoice now so they can pay.
+        </p>
+      )}
+
       <StatusActions job={j} onChanged={refresh} />
+
+      {j.invoice ? <JobInvoiceCard job={j} /> : j.status !== "cancelled" && j.status !== "collected" && <JobInvoicePanel job={j} onDone={refresh} />}
 
       <section className={`${card} space-y-3`} aria-labelledby="share-heading">
         <h2 id="share-heading" className="font-semibold">Customer status link</h2>
