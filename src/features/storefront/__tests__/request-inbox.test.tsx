@@ -121,3 +121,30 @@ it("lets the seller invoice an order they logged even when online payments are o
   expect(await screen.findByText(/phone number or email you logged with the order/)).toBeVisible();
   expect(screen.queryByText(/Ask the buyer to check out online/)).toBeNull();
 });
+
+it("sends the draft invoice in one tap after showing the fee, or opens it for editing", async () => {
+  vi.mocked(apiClient.post).mockResolvedValue({ data: { invoice_id: "INV-77" } });
+  const withDraft = { ...request, expires_at: "2026-08-28T12:00:00Z", draft_invoice: { amount: "2050.00", lines: request.lines, fee_kobo: 5000 } };
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  vi.mocked(apiClient.get).mockImplementation(async path => {
+    if (path === "/inventory/storefront/requests") {
+      const items = vi.mocked(apiClient.post).mock.calls.length ? [] : [withDraft];
+      return { data: { items, total: items.length } };
+    }
+    if (path === "/invoices/online-payments-status") return { data: { enabled: false } };
+    return { data: {} };
+  });
+  render(<QueryClientProvider client={client}><RequestInbox /></QueryClientProvider>);
+  expect(await screen.findByText(/Expires .* unless you send the invoice/)).toBeVisible();
+  expect(screen.queryByRole("button", { name: /Review & create/ })).toBeNull();
+  fireEvent.click(await screen.findByRole("button", { name: "Draft invoice ready — review & send" }));
+  expect(screen.getByText(/charged ₦50.00 when you create this invoice; cancelling later doesn.t refund it/)).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Edit draft" }));
+  expect(await screen.findByRole("button", { name: "Create invoice & send for payment" })).toBeVisible();
+  expect(apiClient.post).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Close" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Draft invoice ready — review & send" }));
+  fireEvent.click(screen.getByRole("button", { name: /Send invoice/ }));
+  expect(await screen.findByText("Invoice INV-77 sent to Buyer.")).toBeVisible();
+  expect(apiClient.post).toHaveBeenCalledWith("/inventory/storefront/requests/32/issue", { expected_fee_kobo: 5000 });
+});
