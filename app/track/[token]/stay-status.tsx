@@ -1,9 +1,27 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
+import { getConfig } from "@/lib/config";
 import { formatNaira, formatStayRange } from "@/features/stays/dates";
-import type { CautionStatus, TrackingStay } from "@/features/stays/types";
+import { uploadGuestId } from "@/features/stays/guest-id-upload";
+import type { BalanceStatus, CautionStatus, IdCheck, TrackingStay } from "@/features/stays/types";
+
+const ID_ACCEPT = "image/jpeg,image/png,image/webp,application/pdf";
+const MAX_ID_BYTES = 5 * 1024 * 1024;
+
+const BALANCE_TEXT: Record<BalanceStatus, string> = {
+  deposit_unpaid: "Pay the deposit to secure your dates.",
+  not_sent: "Deposit paid. The host will send the balance invoice before you arrive.",
+  due: "Deposit paid. Please pay the balance before you arrive.",
+  overdue: "The balance is overdue. Please pay it now or contact the host.",
+  paid: "Paid in full. Thank you!",
+};
+
+const formatDue = (iso: string) =>
+  new Intl.DateTimeFormat("en-NG", {
+    timeZone: "Africa/Lagos", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit",
+  }).format(new Date(iso));
 
 const CAUTION_TEXT: Record<CautionStatus, string> = {
   held: "held by the host, refundable after check-out",
@@ -30,7 +48,8 @@ const minutesText = (m: number) => {
 };
 
 /** Guest-facing stay status on the order tracking page. */
-export function StayStatus({ stay, payUrl, hostContact }: { stay: TrackingStay; payUrl: string | null; hostContact: string | null }) {
+export function StayStatus({ stay, payUrl, hostContact, token }: { stay: TrackingStay; payUrl: string | null; hostContact: string | null; token?: string }) {
+  const [idCheck, setIdCheck] = useState<IdCheck | null>(stay.id_check ?? null);
   const minutesLeft = useCountdown(stay.state === "held" ? stay.hold_expires_at : null);
   const holdOver = stay.state === "expired" || (stay.state === "held" && minutesLeft === 0);
   const overbooked = stay.state === "secured" && stay.overbooked;
@@ -78,9 +97,23 @@ export function StayStatus({ stay, payUrl, hostContact }: { stay: TrackingStay; 
           This booking was cancelled by the host. Please don’t send any payment. If you already paid, contact the host.
         </p>
       )}
+      {stay.balance && stay.state !== "cancelled" && (
+        <p role="status" className={`mt-3 rounded-lg p-3 ${stay.balance.status === "overdue" ? "bg-red-50 text-red-900" : stay.balance.status === "paid" ? "bg-emerald-50 text-emerald-900" : "bg-amber-50 text-amber-900"}`}>
+          {BALANCE_TEXT[stay.balance.status]}
+          {stay.balance.status !== "paid" && Number(stay.balance.amount) > 0 && ` Balance: ${formatNaira(stay.balance.amount)}`}
+          {stay.balance.status !== "paid" && stay.balance.due_at && `, due by ${formatDue(stay.balance.due_at)}`}
+          {stay.balance.status !== "paid" && "."}
+        </p>
+      )}
+      {secured && idCheck && idCheck.status !== "approved" && token && (
+        <GuestIdUpload token={token} idCheck={idCheck} onUploaded={setIdCheck} />
+      )}
       {secured && (
         <div className="mt-3 rounded-lg bg-emerald-50 p-3 text-emerald-900">
           <p className="font-semibold">Your dates are secured.</p>
+          {!stay.address && idCheck && idCheck.status !== "approved" && (
+            <p className="mt-1">You’ll get the address and check-in details once the host has checked your ID.</p>
+          )}
           {stay.address && <p className="mt-2 whitespace-pre-line break-words"><span className="font-medium">Address:</span> {stay.address}</p>}
           {stay.directions && <p className="mt-1 whitespace-pre-line break-words"><span className="font-medium">Directions:</span> {stay.directions}</p>}
         </div>
@@ -98,5 +131,48 @@ export function StayStatus({ stay, payUrl, hostContact }: { stay: TrackingStay; 
         </p>
       )}
     </section>
+  );
+}
+
+/** Upload an ID so the host can release the address. Only this booking's private link can upload. */
+function GuestIdUpload({ token, idCheck, onUploaded }: { token: string; idCheck: IdCheck; onUploaded: (c: IdCheck) => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function onFile(file: File | undefined) {
+    setError(null);
+    if (!file) return;
+    if (!ID_ACCEPT.split(",").includes(file.type)) return setError("Upload a photo (JPG, PNG or WebP) or a PDF.");
+    if (file.size > MAX_ID_BYTES) return setError("That file is over 5 MB. Take a smaller photo and try again.");
+    setBusy(true);
+    try {
+      onUploaded(await uploadGuestId(getConfig().apiBaseUrl, token, file));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not upload your ID. Please try again.");
+    } finally {
+      setBusy(false);
+      if (input.current) input.current.value = "";
+    }
+  }
+
+  const submitted = idCheck.status === "submitted";
+  return (
+    <div className="mt-3 rounded-lg border border-sky-200 bg-sky-50 p-3 text-sky-950">
+      <p className="font-semibold">
+        {submitted ? "ID received. The host is checking it." : "The host needs to see your ID before check-in"}
+      </p>
+      {idCheck.status === "rejected" && idCheck.note && <p className="mt-1">The host said: {idCheck.note}</p>}
+      {!submitted && (
+        <p className="mt-1">Upload a clear photo of your NIN slip, passport, driver’s licence or voter’s card. Only the host can see it.</p>
+      )}
+      <label className="mt-2 inline-flex min-h-12 cursor-pointer items-center justify-center rounded-xl bg-sky-800 px-4 font-semibold text-white">
+        {busy ? "Uploading…" : submitted ? "Upload a different ID" : "Upload my ID"}
+        <input ref={input} type="file" accept={ID_ACCEPT} className="sr-only" disabled={busy}
+          onChange={(e) => void onFile(e.target.files?.[0])} />
+      </label>
+      <p className="mt-1 text-xs">JPG, PNG, WebP or PDF, up to 5 MB.</p>
+      {error && <p role="alert" className="mt-2 font-semibold text-red-800">{error}</p>}
+    </div>
   );
 }

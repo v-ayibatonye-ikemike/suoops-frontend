@@ -6,6 +6,8 @@ import {
   CalendarClock,
   CalendarDays,
   Camera,
+  ClipboardList,
+  ConciergeBell,
   CreditCard,
   Download,
   FileCheck2,
@@ -19,6 +21,7 @@ import {
   Repeat,
   Receipt,
   Scale,
+  Tags,
   ShieldCheck,
   Store,
   Ticket,
@@ -61,6 +64,9 @@ export interface FeatureUsage {
   /** Stays (shortlets/hotels). Optional so older API responses still type-check. */
   has_stays?: boolean;
   has_calendar_sync?: boolean;
+  has_rooms?: boolean;
+  has_guest_register?: boolean;
+  has_stay_settings?: boolean;
   business_niche?: string | null;
   business_niche_set?: boolean;
 }
@@ -334,6 +340,45 @@ const list: Suggestion[] = [
     isRelevant: (u) => Boolean(u.has_stays) && !u.has_calendar_sync,
   },
   {
+    id: "stay-price-rules",
+    icon: Tags,
+    title: "Set festive prices and long-stay discounts",
+    why: "Charge more for December or Detty December dates, give 7+ night guests a discount, and ask for a deposit with the balance due before arrival.",
+    ctaLabel: "Set prices",
+    href: "/dashboard/stays/units",
+    ownerOnly: true,
+    isRelevant: (u) => Boolean(u.has_stays) && !u.has_stay_settings,
+  },
+  {
+    id: "hotel-rooms",
+    icon: BedDouble,
+    title: "Number your rooms",
+    why: "Add room numbers like 101 and 102. Housekeeping taps a room to mark it clean, and you never put two guests in one room.",
+    ctaLabel: "Set up rooms",
+    href: "/dashboard/stays/units",
+    ownerOnly: true,
+    isRelevant: (u) => Boolean(u.has_stays) && !u.has_rooms,
+  },
+  {
+    id: "hotel-front-desk",
+    icon: ConciergeBell,
+    title: "Run your front desk",
+    why: "See today's arrivals, guests in house and departures. Check guests in and out, book walk-ins and extend stays in a few taps.",
+    ctaLabel: "Open front desk",
+    href: "/dashboard/stays/front-desk",
+    isRelevant: (u) => Boolean(u.has_stays),
+  },
+  {
+    id: "hotel-guest-register",
+    icon: ClipboardList,
+    title: "Keep a digital guest register",
+    why: "Record each guest's name, ID and where they came from, privately. Only you and your admins can see it.",
+    ctaLabel: "Open guest register",
+    href: "/dashboard/stays/register",
+    ownerOnly: true,
+    isRelevant: (u) => Boolean(u.has_stays) && !u.has_guest_register,
+  },
+  {
     id: "sell-tickets",
     icon: Ticket,
     title: "Sell tickets for your event",
@@ -482,7 +527,7 @@ export const TRIGGER_SUGGESTIONS: Record<NextStepTrigger, TriggerEntry[]> = {
   tax_profile_saved: ["tax-report"],
   bank_details_saved: ["online-payments", "add-logo"],
   logo_uploaded: ["open-store"],
-  stay_booking_logged: ["stays-calendar-sync", "online-payments"],
+  stay_booking_logged: ["stays-calendar-sync", "hotel-rooms", "online-payments"],
   business_niche_saved: ["open-store", "track-stock"],
 };
 
