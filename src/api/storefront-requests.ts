@@ -17,7 +17,18 @@ export interface StorefrontRequest {
   amount: string;
   created_at: string;
   lines: Array<{ description: string; product_id: number | null; quantity: number; unit_price: number }>;
+  tracking_url?: string | null;
+  /** "seller" when the business logged the order from a DM or call. */
+  source?: "store" | "seller";
+  notes?: string | null;
+  pickup_address?: string | null;
+  rider_name?: string | null;
+  rider_phone?: string | null;
+  rider_url?: string | null;
+  rider_location?: RiderLocation | null;
 }
+
+export interface RiderLocation { lat: number; lng: number; updated_at: string }
 
 const path = "/inventory/storefront/requests";
 export const requestKey = ["storefront-requests"] as const;
@@ -60,6 +71,14 @@ export interface ActiveOrder {
   balance_due?: string | null;
   balance_invoice_id?: string | null;
   can_send_balance?: boolean;
+  /** "seller" when the business logged the order from a DM or call. */
+  source?: "store" | "seller";
+  notes?: string | null;
+  pickup_address?: string | null;
+  rider_name?: string | null;
+  rider_phone?: string | null;
+  rider_url?: string | null;
+  rider_location?: RiderLocation | null;
 }
 
 export interface MeasurementEntry { name: string; value: string }
@@ -128,4 +147,64 @@ export async function getTopCustomers() {
     "/inventory/storefront/top-customers",
   );
   return data;
+}
+
+export interface LogOrderItem { product_id?: number | null; description?: string | null; quantity: number; unit_price: string }
+
+export interface LogOrderInput {
+  customer_name: string;
+  customer_phone?: string | null;
+  customer_email?: string | null;
+  items: LogOrderItem[];
+  fulfilment_method?: "pickup" | "delivery" | null;
+  delivery_address?: string | null;
+  pickup_address?: string | null;
+  needed_by?: string | null;
+  duration_minutes?: number | null;
+  notes?: string | null;
+  rider_name?: string | null;
+  rider_phone?: string | null;
+}
+
+export async function logOrder(input: LogOrderInput) {
+  const { data } = await apiClient.post<StorefrontRequest & { warnings: string[] }>(`${path}/log`, input);
+  return data;
+}
+
+export interface OrderDraft {
+  customer_name: string | null;
+  customer_phone: string | null;
+  customer_email: string | null;
+  items: { product_id: number | null; description: string; quantity: number; unit_price: string | null }[];
+  /** "YYYY-MM-DDTHH:MM" in Lagos time. */
+  needed_by_local: string | null;
+  fulfilment_method: "pickup" | "delivery" | null;
+  delivery_address: string | null;
+  pickup_address: string | null;
+  notes: string | null;
+}
+
+export async function draftOrderFromChat(text: string) {
+  const { data } = await apiClient.post<{ draft: OrderDraft; ai_generated: boolean; notice: string | null; warnings: string[] }>(
+    `${path}/draft-from-chat`, { text },
+  );
+  return data;
+}
+
+export interface RiderLink { rider_url: string; share_url: string; rider_name: string | null; rider_phone: string | null }
+
+export async function createRiderLink(id: number, body: { rider_name?: string | null; rider_phone?: string | null; regenerate?: boolean }) {
+  const { data } = await apiClient.post<RiderLink>(`${path}/${id}/rider-link`, body);
+  return data;
+}
+
+export async function revokeRiderLink(id: number) {
+  await apiClient.delete(`${path}/${id}/rider-link`);
+}
+
+export interface Rider { name: string; phone: string | null }
+
+export async function getRecentRiders() {
+  const { data } = await apiClient.get<{ riders: Rider[] }>("/inventory/storefront/riders");
+  return data.riders;
 }

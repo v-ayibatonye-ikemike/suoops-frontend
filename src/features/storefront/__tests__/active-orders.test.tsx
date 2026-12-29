@@ -76,3 +76,19 @@ it("edits this buyer's saved measurements", async () => {
     entries: [{ name: "Chest", value: "40 in" }, { name: "Sleeve", value: "25 in" }],
   }));
 });
+
+it("creates a rider link and sends it to the rider on WhatsApp", async () => {
+  mount({ fulfilment_method: "delivery", delivery_address: "5 Admiralty Way", rider_name: "Musa Bello", rider_phone: "+2348051112222" });
+  vi.mocked(apiClient.post).mockResolvedValue({ data: {
+    rider_url: "https://suoops.com/ride/r", share_url: "https://wa.me/2348051112222?text=x", rider_name: "Musa Bello",
+    rider_phone: "+2348051112222",
+  } });
+  expect(await screen.findByText("Rider: Musa Bello · +2348051112222")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Create rider link" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Create rider link" }));
+  expect(await screen.findByRole("link", { name: "Send to Musa on WhatsApp" }))
+    .toHaveAttribute("href", "https://wa.me/2348051112222?text=x");
+  expect(apiClient.post).toHaveBeenCalledWith("/inventory/storefront/requests/7/rider-link", {
+    rider_name: "Musa Bello", rider_phone: "+2348051112222", regenerate: false,
+  });
+});

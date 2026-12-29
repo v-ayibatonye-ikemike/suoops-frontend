@@ -60,6 +60,8 @@ export function InvoiceCreateForm({
       : [emptyLine()],
   );
   const [reviewingDraft, setReviewingDraft] = useState(Boolean(initialDraft));
+  // Orders the seller logged from a DM or call: they typed the contact details and need a payment link.
+  const loggedOrder = storefrontRequest?.source === "seller";
   const requestChannel = storefrontRequest
     ? [storefrontRequest.has_phone && "WhatsApp", storefrontRequest.has_email && "email"].filter(Boolean).join(" and ")
     : "";
@@ -142,7 +144,7 @@ export function InvoiceCreateForm({
     return sum + price * item.quantity;
   }, 0);
   const online = quota?.online_invoice_billing === true;
-  const conversionBlocked = storefrontRequest && online;
+  const conversionBlocked = storefrontRequest && online && !loggedOrder;
   const paid = quota?.paid_this_month;
   const fee = Number.isSafeInteger(previewKobo) && previewKobo >= MIN_SALE_NAIRA * 100
     ? (online ? onlineInvoiceFeeKobo(previewKobo, paid) / 100 : manualInvoiceFee(previewKobo / 100, paid)) : null;
@@ -331,12 +333,14 @@ export function InvoiceCreateForm({
       )}
       {storefrontRequest?.fulfilment_method === "delivery" && (
         <p className="whitespace-pre-line break-words text-sm">
-          {storefrontRequest.delivery_area ? `Delivery area: ${storefrontRequest.delivery_area}` : "Delivery requested"}. The full address appears after you send the invoice.
+          {loggedOrder ? `Delivery to ${storefrontRequest.delivery_address ?? storefrontRequest.delivery_area ?? "the customer"}.`
+            : <>{storefrontRequest.delivery_area ? `Delivery area: ${storefrontRequest.delivery_area}` : "Delivery requested"}. The full address appears after you send the invoice.</>}
         </p>
       )}
 
       <p className="text-sm text-brand-textMuted">
-        {storefrontRequest ? "Confirm stock and prices. Add any agreed delivery charge as a separate item before sending this manual invoice."
+        {loggedOrder ? "Check the items and prices you agreed. Add any delivery charge as a separate item."
+          : storefrontRequest ? "Confirm stock and prices. Add any agreed delivery charge as a separate item before sending this manual invoice."
           : "Enter prices in naira (₦). Customers choose an available payment method at checkout."}
       </p>
       {storefrontRequest && <fieldset className="space-y-2 rounded-lg border border-brand-border p-3 text-sm">
@@ -368,7 +372,9 @@ export function InvoiceCreateForm({
         onCustomerNameChange={setCustomerName}
         onCustomerPhoneChange={setCustomerPhone}
         onCustomerEmailChange={setCustomerEmail}
-        contactNote={storefrontRequest
+        contactNote={loggedOrder
+          ? "SuoOps sends this invoice to the phone number or email you logged with the order."
+          : storefrontRequest
           ? `SuoOps sends this invoice to the buyer's ${requestChannel || "contact"} from their request. You'll see their contact details after you send it.`
           : undefined}
       />
@@ -452,7 +458,8 @@ export function InvoiceCreateForm({
         {customerName.trim() && <p>Customer: {customerName.trim()}</p>}
         {customerPhone.trim() && <p>WhatsApp: {customerPhone.trim()}</p>}
         {customerEmail.trim() && <p>Email: {customerEmail.trim()}</p>}
-        {storefrontRequest && <p>Sent to the buyer&apos;s {requestChannel || "contact"} from their request.</p>}
+        {storefrontRequest && <p>{loggedOrder ? "Sent to the contact you logged with the order."
+          : <>Sent to the buyer&apos;s {requestChannel || "contact"} from their request.</>}</p>}
         {!sendsInvoice && <p>You can share the payment link after saving.</p>}
         {fee !== null && <div className="space-y-1 border-t border-brand-border pt-2 tabular-nums">
           <p>Invoice total: ₦{(previewKobo / 100).toLocaleString("en-NG", { minimumFractionDigits: 2 })}</p>

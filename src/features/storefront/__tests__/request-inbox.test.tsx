@@ -103,3 +103,21 @@ it("never sends client-side contact details for a storefront request", async () 
   expect(body).not.toHaveProperty("customer_email");
   expect(body).not.toHaveProperty("customer_phone");
 });
+
+it("lets the seller invoice an order they logged even when online payments are on", async () => {
+  const logged = {
+    ...request, id: 40, source: "seller" as const, customer_name: "Ada", customer_phone: "+2348031234567",
+    has_phone: true, has_email: false, has_photo: false, delivery_address: "5 Admiralty Way, Lekki", notes: "Wants it boxed",
+  };
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  vi.mocked(apiClient.get).mockImplementation(async path => path === "/invoices/online-payments-status"
+    ? { data: { enabled: true } } : { data: { items: [logged], total: 1 } });
+  render(<QueryClientProvider client={client}><RequestInbox /></QueryClientProvider>);
+  expect(await screen.findByText("Logged by you")).toBeVisible();
+  expect(screen.getByText("+2348031234567")).toBeVisible();
+  expect(screen.getByText("Delivery to 5 Admiralty Way, Lekki")).toBeVisible();
+  expect(screen.getByText("Note: Wants it boxed")).toBeVisible();
+  fireEvent.click(await screen.findByRole("button", { name: /Review & create/ }));
+  expect(await screen.findByText(/phone number or email you logged with the order/)).toBeVisible();
+  expect(screen.queryByText(/Ask the buyer to check out online/)).toBeNull();
+});
