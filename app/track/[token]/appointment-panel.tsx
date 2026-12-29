@@ -15,6 +15,7 @@ const when = (iso: string) => new Date(iso).toLocaleString("en-NG", {
 const STATUS: Record<string, string> = {
   confirmed: "You confirmed this booking.",
   cancelled: "This booking is cancelled.",
+  no_show: "This booking was marked as missed.",
 };
 
 /** Confirm, reschedule or cancel a time-slot booking from the customer's tracking link. */

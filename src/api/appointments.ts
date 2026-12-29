@@ -11,7 +11,7 @@ export interface BookingPolicy {
   summary: string;
 }
 
-export type ConfirmationStatus = "confirmed" | "no_reply" | "cancelled" | "not_sent";
+export type ConfirmationStatus = "confirmed" | "no_reply" | "cancelled" | "no_show" | "not_sent";
 
 /** What the customer can do with a time-slot booking (tracking page). */
 export interface CustomerAppointment {
@@ -34,6 +34,7 @@ export interface SellerAppointment {
   reminded_at: string | null;
   confirmed_at: string | null;
   cancelled_by_customer: boolean;
+  no_show?: boolean;
   reschedule_count: number;
 }
 
@@ -86,6 +87,14 @@ export async function getSellerSlots(requestId: number, date: string) {
 export async function sellerReschedule(requestId: number, startsAt: string) {
   const { data } = await apiClient.post<{ id: number; needed_by: string; appointment: SellerAppointment | null }>(
     `${sellerPath}/${requestId}/reschedule`, { starts_at: startsAt },
+  );
+  return data;
+}
+
+/** The customer didn't turn up. The invoice is kept; any deposit follows the seller's policy. */
+export async function markNoShow(requestId: number) {
+  const { data } = await apiClient.post<{ id: number; message: string; appointment: SellerAppointment | null }>(
+    `${sellerPath}/${requestId}/no-show`,
   );
   return data;
 }

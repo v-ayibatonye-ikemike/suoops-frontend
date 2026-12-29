@@ -7,6 +7,7 @@ import {
   activeOrdersKey, getActiveOrders, getOrderSchedule, requestLimit, sendBalanceInvoice, updateOrderProgress,
   type ActiveOrder,
 } from "@/api/storefront-requests";
+import { markNoShow } from "@/api/appointments";
 import { ConfirmationBadge, SellerReschedule } from "@/features/appointments/seller-booking";
 import { Measurements } from "./measurements";
 import { RiderLinkPanel } from "./rider-link";
@@ -59,6 +60,10 @@ export function ActiveOrders() {
     mutationFn: sendBalanceInvoice,
     onSettled: () => client.invalidateQueries({ queryKey: activeOrdersKey }),
   });
+  const noShow = useMutation({
+    mutationFn: markNoShow,
+    onSettled: () => client.invalidateQueries({ queryKey: activeOrdersKey }),
+  });
   const total = orders.data?.total ?? 0;
   const copy = async (order: ActiveOrder) => {
     if (!order.tracking_url) return;
@@ -76,6 +81,8 @@ export function ActiveOrders() {
     {orders.isError && <p role="alert">Could not load orders. <button className="underline" onClick={() => void orders.refetch()}>Retry</button></p>}
     {progress.isError && <p role="alert">Could not update that order. Refresh and try again.</p>}
     {balance.isError && <p role="alert">Could not send the balance invoice. Refresh and try again.</p>}
+    {noShow.isError && <p role="alert">Could not mark that booking as a no-show. Refresh and try again.</p>}
+    {noShow.data && <p role="status" className="rounded-lg bg-slate-50 p-3">{noShow.data.message}</p>}
     {orders.data && total === 0 && <p>No orders in progress. Invoiced storefront requests appear here.</p>}
     {orders.data?.items.map(order => <article key={order.id} className="space-y-2 break-words border-t pt-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -118,6 +125,11 @@ export function ActiveOrders() {
         <a className="min-h-11 content-center underline" href={`/dashboard/invoices/${encodeURIComponent(order.invoice_id)}`}>Invoice</a>
         {order.appointment && order.appointment.confirmation !== "cancelled" && order.next_statuses.length > 0
           && order.needed_by && new Date(order.needed_by) > new Date() && <SellerReschedule requestId={order.id} />}
+        {order.appointment && !["cancelled", "no_show"].includes(order.appointment.confirmation) && order.next_statuses.length > 0
+          && order.needed_by && new Date(order.needed_by) <= new Date() && <button type="button" className="min-h-11 underline"
+          disabled={noShow.isPending} onClick={() => {
+            if (window.confirm(`Mark ${order.customer_name} as a no-show? The invoice stays; any deposit follows your cancellation policy.`)) noShow.mutate(order.id);
+          }}>Mark no-show</button>}
         {order.tracking_url && <button type="button" className="min-h-11 underline" onClick={() => void copy(order)}>
           {copied === order.id ? "Tracking link copied" : "Copy tracking link"}
         </button>}

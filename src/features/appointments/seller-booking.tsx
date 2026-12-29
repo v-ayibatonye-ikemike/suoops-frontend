@@ -11,6 +11,7 @@ const BADGE: Record<SellerAppointment["confirmation"], { label: string; classNam
   confirmed: { label: "Customer confirmed", className: "bg-emerald-100 text-emerald-900" },
   no_reply: { label: "No reply yet — call them", className: "bg-amber-100 text-amber-900" },
   cancelled: { label: "Cancelled by customer", className: "bg-rose-100 text-rose-900" },
+  no_show: { label: "No-show", className: "bg-rose-100 text-rose-900" },
   not_sent: { label: "Reminder not sent yet", className: "bg-slate-100 text-slate-700" },
 };
 
