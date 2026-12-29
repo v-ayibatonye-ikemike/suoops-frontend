@@ -89,6 +89,13 @@ export function middleware(request: NextRequest) {
   // -- Content Security Policy (nonce-based, see buildCsp) --
   headers.set("Content-Security-Policy", csp);
 
+  // Stop Cloudflare rewriting HTML (Email Obfuscation, Rocket Loader): the
+  // scripts it injects carry no nonce, so the CSP blocks them and the rewritten
+  // markup breaks React hydration.
+  if (request.headers.get("accept")?.includes("text/html")) {
+    headers.set("Cache-Control", "private, no-cache, no-store, max-age=0, must-revalidate, no-transform");
+  }
+
   return response;
 }
 
