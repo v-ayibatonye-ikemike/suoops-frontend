@@ -1,5 +1,41 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+const SCRIPT_HOSTS = [
+  "https://accounts.google.com",
+  "https://www.googletagmanager.com",
+  "https://www.google-analytics.com",
+  "https://googleads.g.doubleclick.net",
+  "https://www.googleadservices.com",
+  "https://static.cloudflareinsights.com",
+];
+
+/**
+ * Builds the nonce-based Content-Security-Policy.
+ *
+ * Modern (CSP3) browsers only run scripts that carry the per-request nonce, plus
+ * scripts those scripts load ('strict-dynamic'); host allow-lists, https: and
+ * 'unsafe-inline' are then ignored and only act as fallbacks for CSP2 browsers.
+ * Styles keep 'unsafe-inline' (Tailwind/next/font/React inline styles) since
+ * style injection is far lower risk than script injection.
+ */
+export function buildCsp(nonce: string, isDev = process.env.NODE_ENV === "development") {
+  return [
+    "default-src 'self'",
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' ${SCRIPT_HOSTS.join(" ")} 'unsafe-inline' https:${isDev ? " 'unsafe-eval'" : ""}`,
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com",
+    "img-src 'self' data: blob: https:",
+    "connect-src 'self' https://api.suoops.com https://*.sentry.io https://accounts.google.com https://www.googletagmanager.com https://*.google-analytics.com https://analytics.google.com https://www.google.com https://googleads.g.doubleclick.net https://www.googleadservices.com https://stats.g.doubleclick.net https://ad.doubleclick.net https://pagead2.googlesyndication.com https://cloudflareinsights.com",
+    "frame-src https://www.youtube.com https://www.openstreetmap.org https://accounts.google.com https://www.googletagmanager.com https://googleads.g.doubleclick.net",
+    // Sentry Session Replay compresses in a blob: worker.
+    "worker-src 'self' blob:",
+    "object-src 'none'",
+    "frame-ancestors 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ].join("; ");
+}
+
 /**
  * Security headers middleware.
  *
@@ -7,7 +43,16 @@ import { NextResponse, type NextRequest } from "next/server";
  * to every response served by the Next.js application.
  */
 export function middleware(request: NextRequest) {
-  const response = NextResponse.next();
+  const nonce = btoa(crypto.randomUUID());
+  const csp = buildCsp(nonce);
+
+  // Next.js reads the CSP request header to stamp the nonce on its own
+  // bootstrap scripts; app/layout.tsx reads x-nonce for our scripts.
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-nonce", nonce);
+  requestHeaders.set("Content-Security-Policy", csp);
+
+  const response = NextResponse.next({ request: { headers: requestHeaders } });
   const headers = response.headers;
 
   // -- HSTS --
@@ -41,21 +86,7 @@ export function middleware(request: NextRequest) {
     `camera=${camera}, microphone=(), geolocation=(self), interest-cohort=()`
   );
 
-  // -- Content Security Policy --
-  // Allow self, inline styles (Tailwind), Sentry, YouTube embeds, Google OAuth
-  const csp = [
-    "default-src 'self'",
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://accounts.google.com https://www.googletagmanager.com https://www.google-analytics.com https://googleads.g.doubleclick.net https://www.googleadservices.com https://static.cloudflareinsights.com",
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src 'self' https://fonts.gstatic.com",
-    "img-src 'self' data: blob: https:",
-    "connect-src 'self' https://api.suoops.com https://*.sentry.io https://accounts.google.com https://www.googletagmanager.com https://*.google-analytics.com https://analytics.google.com https://www.google.com https://googleads.g.doubleclick.net https://www.googleadservices.com https://stats.g.doubleclick.net https://ad.doubleclick.net https://pagead2.googlesyndication.com https://cloudflareinsights.com",
-    "frame-src https://www.youtube.com https://www.openstreetmap.org https://accounts.google.com https://www.googletagmanager.com https://googleads.g.doubleclick.net",
-    "frame-ancestors 'none'",
-    "base-uri 'self'",
-    "form-action 'self'",
-  ].join("; ");
-
+  // -- Content Security Policy (nonce-based, see buildCsp) --
   headers.set("Content-Security-Policy", csp);
 
   return response;
