@@ -4,9 +4,9 @@ import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 
-vi.mock("next/font/google", () => ({
-  Inter: () => ({ variable: "font-inter" }),
-  Poppins: () => ({ variable: "font-poppins" }),
+vi.mock("../../fonts", () => ({
+  inter: { variable: "font-inter" },
+  poppins: { variable: "font-poppins" },
 }));
 vi.mock("next/script", () => ({ default: () => null }));
 vi.mock("@/lib/react-query-provider", () => ({
