@@ -56,32 +56,41 @@ export function RequestInbox() {
         : payments.data?.enabled && <p>Online payments are enabled. Ask buyers to check out online instead, then dismiss their requests.</p>}
     </>}
     {dismiss.isError && <p role="alert">Unable to dismiss this request. Please try again.</p>}
-    {requests.data?.items.map(request => <article key={request.id} className="space-y-2 break-words border-t pt-3">
+    {requests.data?.items.map(request => {
+      const logged = request.source === "seller";
+      return <article key={request.id} className="space-y-2 break-words border-t pt-3">
       <h3 className="font-semibold">{request.customer_name} · ₦{Number(request.amount).toLocaleString("en-NG")}</h3>
-      <p className="text-slate-600">
+      {logged ? <>
+        <p><span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-900">Logged by you</span></p>
+        <p className="text-slate-600">{[request.customer_phone, request.customer_email].filter(Boolean).join(" · ")}</p>
+      </> : <p className="text-slate-600">
         {[request.has_phone && "WhatsApp", request.has_email && "email"].filter(Boolean).join(" and ") || "Contact"} provided. Contact details appear after you send the invoice.
-      </p>
+      </p>}
       {request.needed_by && <p className="font-medium">{request.duration_minutes ? "Booking" : "Needed by"} {new Date(request.needed_by).toLocaleString("en-NG", {
         weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Africa/Lagos",
       })}{request.duration_minutes ? ` · ${request.duration_minutes} min` : ""}</p>}
       {request.fulfilment_method === "pickup" && <p>Pickup</p>}
-      {request.fulfilment_method === "delivery" && <p>{request.delivery_area ? `Delivery area: ${request.delivery_area}` : "Delivery requested"}</p>}
+      {request.fulfilment_method === "delivery" && (logged
+        ? <p>{request.pickup_address ? `Pick up: ${request.pickup_address} → Drop off: ` : "Delivery to "}{request.delivery_address}</p>
+        : <p>{request.delivery_area ? `Delivery area: ${request.delivery_area}` : "Delivery requested"}</p>)}
+      {request.notes && <p className="whitespace-pre-line text-slate-600">Note: {request.notes}</p>}
       {request.has_photo && <PhotoToggle id={request.id} />}
       <time className="text-xs text-slate-600" dateTime={request.created_at}>{new Date(request.created_at).toLocaleString("en-NG")}</time>
       <ul>{request.lines.map((line, index) => <li key={index}>{line.quantity} × {line.description} · ₦{line.unit_price.toLocaleString("en-NG")} each</li>)}</ul>
       {(request.has_phone || request.has_email) && <Measurements requestId={request.id} />}
       <div className="flex flex-wrap gap-3">
-        {manual && <button className="min-h-11 rounded-xl bg-brand-evergreen px-4 text-white" disabled={dismiss.isPending}
+        {(manual || logged) && <button className="min-h-11 rounded-xl bg-brand-evergreen px-4 text-white" disabled={dismiss.isPending}
           onClick={() => setReview(request)}>Review & create invoice</button>}
         <button className="min-h-11 underline" disabled={dismiss.isPending} onClick={() => {
           if (window.confirm(`Dismiss the request from ${request.customer_name} without invoicing?`)) dismiss.mutate(request.id);
         }}>Dismiss</button>
       </div>
-    </article>)}
+    </article>;
+    })}
     {offset > 0 && <button className="mr-3 min-h-11 underline" onClick={() => setOffset(offset - requestLimit)}>Previous requests</button>}
     {offset + requestLimit < total && <button className="min-h-11 underline" onClick={() => setOffset(offset + requestLimit)}>Next requests</button>}
-    {review && <Drawer open onClose={() => setReview(null)} title="Review manual invoice">
-      {manual ? <BankDetailsRequiredGate><InvoiceCreateForm embedded storefrontRequest={review} /></BankDetailsRequiredGate>
+    {review && <Drawer open onClose={() => setReview(null)} title={review.source === "seller" ? "Create invoice" : "Review manual invoice"}>
+      {manual || review.source === "seller" ? <BankDetailsRequiredGate><InvoiceCreateForm embedded storefrontRequest={review} /></BankDetailsRequiredGate>
         : <p role="alert">Manual invoicing is unavailable. Check your online payment settings.</p>}
     </Drawer>}
   </section>;

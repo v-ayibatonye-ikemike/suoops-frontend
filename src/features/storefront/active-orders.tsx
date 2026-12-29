@@ -7,6 +7,7 @@ import {
   type ActiveOrder,
 } from "@/api/storefront-requests";
 import { Measurements } from "./measurements";
+import { RiderLinkPanel } from "./rider-link";
 
 const LAGOS = "Africa/Lagos";
 const ACTION: Record<string, string> = {
@@ -75,11 +76,12 @@ export function ActiveOrders() {
       </div>
       {order.needed_by && <p className="font-medium">{order.duration_minutes ? "Booking" : "Needed by"} {dueTime(order.needed_by)}{order.duration_minutes ? ` · ${order.duration_minutes} min` : ""}</p>}
       <p>
-        {order.fulfilment_method === "delivery" ? `Delivery to ${order.delivery_address ?? "address not given"}`
+        {order.fulfilment_method === "delivery" ? `${order.pickup_address ? `Pick up: ${order.pickup_address} → ` : ""}Delivery to ${order.delivery_address ?? "address not given"}`
           : order.fulfilment_method === "pickup" ? "Pickup" : "No pickup or delivery needed"}
       </p>
       <p className="text-slate-600">{[order.customer_phone, order.customer_email].filter(Boolean).join(" · ")}</p>
       <ul>{order.lines.map((line, index) => <li key={index}>{line.quantity} × {line.description}</li>)}</ul>
+      {order.notes && <p className="whitespace-pre-line text-slate-600">Note: {order.notes}</p>}
       {order.deposit_amount && <p>
         Deposit ₦{Number(order.deposit_amount).toLocaleString("en-NG")}
         {order.balance_due && ` · balance due ₦${Number(order.balance_due).toLocaleString("en-NG")}`}
@@ -94,6 +96,7 @@ export function ActiveOrders() {
         Send balance invoice
       </button>}
       <Measurements requestId={order.id} />
+      {order.fulfilment_method === "delivery" && order.stage !== "completed" && <RiderLinkPanel order={order} />}
       <div className="flex flex-wrap items-center gap-3">
         {order.next_statuses.map(next => <button key={next.status} type="button" disabled={progress.isPending}
           onClick={() => {

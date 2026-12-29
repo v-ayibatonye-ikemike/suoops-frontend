@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { getConfig } from "@/lib/config";
 import { orderUpdatesLink } from "@/constants/whatsapp";
+import { LiveDelivery, type DeliveryInfo } from "./live-delivery";
 
 type Tracking = {
   store: { name: string | null; slug: string | null; logo_url: string | null; whatsapp_url: string | null };
@@ -17,6 +18,7 @@ type Tracking = {
   deposit_amount?: string | null;
   pay_url: string | null;
   payment_confirmation: "suoops" | "business" | "under_review" | null;
+  delivery?: DeliveryInfo | null;
 };
 
 type RouteProps = { params: Promise<{ token: string }> };
@@ -106,6 +108,8 @@ export default async function TrackOrderPage({ params }: RouteProps) {
           ))}
         </ol>
       )}
+
+      {order.delivery && !closed && <LiveDelivery token={token} stage={order.stage} delivery={order.delivery} />}
 
       <section aria-labelledby="items" className="mt-6 border-t pt-4 text-sm">
         <h2 id="items" className="font-semibold">Your order</h2>

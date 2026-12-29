@@ -56,3 +56,23 @@ it("offers Order again once an order is completed", async () => {
   expect(screen.getByRole("link", { name: "Order again" }))
     .toHaveAttribute("href", "/store/ada-cakes?reorder=abc123abc123abc123abc123");
 });
+
+it("shows the rider's latest position on a free map while the order is out for delivery", async () => {
+  const updated = new Date(Date.now() - 3 * 60_000).toISOString();
+  await show(Response.json({
+    ...order, stage: "out_for_delivery", stage_label: "Out for delivery", fulfilment_method: "delivery", pay_url: null,
+    delivery: {
+      pickup_area: "Ikeja, Lagos", dropoff_area: "Lekki, Lagos", is_job: true, rider_name: "Musa",
+      rider_phone: "+2348051112222", location: { lat: 6.4281, lng: 3.4219, updated_at: updated },
+    },
+  }));
+  expect(screen.getByText("From Ikeja, Lagos → to Lekki, Lagos")).toBeVisible();
+  expect(screen.getByText("Musa is on the way.")).toBeVisible();
+  expect(screen.getByRole("link", { name: "Call rider" })).toHaveAttribute("href", "tel:+2348051112222");
+  expect(screen.getByTitle("Rider's last location").getAttribute("src")).toContain("openstreetmap.org/export/embed.html");
+  expect(screen.getByTitle("Rider's last location").getAttribute("src")).toContain("marker=6.4281,3.4219");
+  expect(screen.getByRole("link", { name: "Open in Google Maps" }))
+    .toHaveAttribute("href", "https://www.google.com/maps/search/?api=1&query=6.4281,3.4219");
+  expect(screen.getByText("Updated 3 min ago")).toBeVisible();
+  expect(screen.getByText(/WhatsApp live location/)).toBeVisible();
+});

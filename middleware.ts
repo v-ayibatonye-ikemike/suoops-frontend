@@ -23,14 +23,15 @@ export function middleware(request: NextRequest) {
   headers.set("X-Content-Type-Options", "nosniff");
 
   // -- Referrer policy --
-  // Private capability links (PDF shares, order tracking) never send their path.
-  headers.set("Referrer-Policy", /^\/(pdf|track)\//.test(request.nextUrl.pathname)
+  // Private capability links (PDF shares, order tracking, rider pages) never send their path.
+  headers.set("Referrer-Policy", /^\/(pdf|track|ride)\//.test(request.nextUrl.pathname)
     ? "no-referrer"
     : "strict-origin-when-cross-origin");
 
   // -- Restrict browser features --
   // geolocation is allowed for our own pages (self) — the storefront checkout uses
-  // it for buyer-protection location capture; camera/microphone stay blocked.
+  // it for buyer-protection location capture and the rider page shares delivery
+  // location; camera/microphone stay blocked.
   headers.set(
     "Permissions-Policy",
     "camera=(), microphone=(), geolocation=(self), interest-cohort=()"
@@ -45,7 +46,7 @@ export function middleware(request: NextRequest) {
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' data: blob: https: http:",
     "connect-src 'self' https://api.suoops.com https://*.sentry.io https://accounts.google.com https://www.googletagmanager.com https://*.google-analytics.com https://analytics.google.com https://www.google.com https://googleads.g.doubleclick.net https://www.googleadservices.com https://stats.g.doubleclick.net https://ad.doubleclick.net https://pagead2.googlesyndication.com https://cloudflareinsights.com",
-    "frame-src https://www.youtube.com https://accounts.google.com https://www.googletagmanager.com https://googleads.g.doubleclick.net",
+    "frame-src https://www.youtube.com https://www.openstreetmap.org https://accounts.google.com https://www.googletagmanager.com https://googleads.g.doubleclick.net",
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'",
