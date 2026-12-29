@@ -28,6 +28,7 @@ import { StorefrontSetupGuide } from "./storefront-setup-guide";
 import { StorefrontAdviser } from "./storefront-adviser";
 import { BrandPreview, StoreManagement } from "./merchant-hub";
 import { ShareStore } from "@/features/storefront/share-store";
+import { StoreLinksEditor } from "./store-links-editor";
 
 // The generated OpenAPI types don't yet include online_payments_enabled on the
 // bank-details response; extend locally until types are regenerated.
@@ -296,7 +297,8 @@ export function PaymentsStorefrontSection({ mode = "storefront" }: { mode?: "pay
 
   const editing = panel === "storefront-details" || panel === "delivery";
   const visibility = panel === "visibility";
-  const focused = editing || visibility;
+  const linksPanel = panel === "store-links";
+  const focused = editing || visibility || linksPanel;
   useEffect(() => {
     if (isStore && storefront.isSuccess && bankDetails.isSuccess) {
       document.getElementById("storefront")?.focus({ preventScroll: true });
@@ -426,7 +428,7 @@ export function PaymentsStorefrontSection({ mode = "storefront" }: { mode?: "pay
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2">
             <Store className="h-4 w-4 text-brand-jade" />
-            <h3 className="text-base font-semibold text-brand-text">{visibility ? "Store visibility" : panel === "delivery" ? "Delivery & pickup" : editing ? "Store information" : "Public storefront"}</h3>
+            <h3 className="text-base font-semibold text-brand-text">{visibility ? "Store visibility" : linksPanel ? "Social & contact links" : panel === "delivery" ? "Delivery & pickup" : editing ? "Store information" : "Public storefront"}</h3>
           </div>
           <span
             className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
@@ -483,6 +485,7 @@ export function PaymentsStorefrontSection({ mode = "storefront" }: { mode?: "pay
         {storeEnabled && link ? (
           <div className="mt-3 space-y-3">
             {!focused && canShare && <>
+            <h4 className="text-sm font-semibold text-brand-text">Your link</h4>
             <div className="flex flex-wrap items-center gap-2 rounded-lg bg-slate-50 px-3 py-2">
               <span className="min-w-0 flex-1 basis-full truncate text-sm text-brand-text sm:basis-auto">{link}</span>
               <button
@@ -519,6 +522,10 @@ export function PaymentsStorefrontSection({ mode = "storefront" }: { mode?: "pay
                 {showCard ? "Hide business card" : "Business card"}
               </button>
             </div>
+            <p className="text-xs text-brand-textMuted">
+              Put this link in your Instagram and TikTok bio and your WhatsApp status — buyers can order, book, track
+              orders and chat with you from one page. <a href="#store-links" className="font-semibold text-brand-jadeText underline">Add your social links</a>
+            </p>
             {showCard ? (
               <div className="rounded-lg border border-brand-border bg-white p-4">
                 <ShareCard productName={bank?.business_name || "store"} />
@@ -733,6 +740,7 @@ export function PaymentsStorefrontSection({ mode = "storefront" }: { mode?: "pay
             </div>
 
             </div>}
+            {linksPanel && <StoreLinksEditor saved={saved?.links} />}
             {visibility && <>
             {/* Social media auto-promotion opt-in — a curated daily batch,
                 not every product, on SuoOps's own Facebook/Instagram. */}
