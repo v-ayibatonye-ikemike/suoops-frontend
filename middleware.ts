@@ -23,8 +23,8 @@ export function middleware(request: NextRequest) {
   headers.set("X-Content-Type-Options", "nosniff");
 
   // -- Referrer policy --
-  // Private capability links (PDF shares, order tracking, rider pages, tickets) never send their path.
-  headers.set("Referrer-Policy", /^\/(pdf|track|ride|ticket)\//.test(request.nextUrl.pathname)
+  // Private capability links (PDF shares, order tracking, rider pages, tickets, group orders) never send their path.
+  headers.set("Referrer-Policy", /^\/(pdf|track|ride|ticket|group)\//.test(request.nextUrl.pathname)
     ? "no-referrer"
     : "strict-origin-when-cross-origin");
 
