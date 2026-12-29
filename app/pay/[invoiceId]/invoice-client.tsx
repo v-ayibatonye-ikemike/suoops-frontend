@@ -10,6 +10,7 @@ import { formatPaidAt } from "../../../src/utils/formatDate";
 import { printPdf } from "../../../src/utils/printPdf";
 import { UsdtCheckout } from "./usdt-checkout";
 import { CryptoCheckout } from "./crypto-checkout";
+import { InvoiceTickets } from "./invoice-tickets";
 import { formatUsdt, usdtDecimal } from "@/lib/invoice-usdt";
 
 const CONFIRMATION = {
@@ -21,6 +22,7 @@ const CONFIRMATION = {
 type InvoicePublic = components["schemas"]["InvoicePublicOut"] & {
   payment_confirmation?: "suoops" | "business" | "under_review" | null;
   tracking_url?: string | null;
+  has_tickets?: boolean;
   payment_reference?: string | null;
   amount_paid?: string | null;
   balance_due?: string | null;
@@ -427,6 +429,7 @@ export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl, returning
                 <CircleCheck size={40} className="text-emerald-700" />
                 <h2 role="status" className="text-2xl font-semibold">Payment Confirmed</h2>
                 <p>Thank you for paying {business}.</p>
+                {invoice.has_tickets && <InvoiceTickets apiBaseUrl={apiBaseUrl} invoiceId={invoiceId} />}
                 {invoice.receipt_pdf_url && (
                   <a href={invoice.receipt_pdf_url} download target="_blank" rel="noopener noreferrer" className={action}>
                     <Download size={18} /> Download Receipt

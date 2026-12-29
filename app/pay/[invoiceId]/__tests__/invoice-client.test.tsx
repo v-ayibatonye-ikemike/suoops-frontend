@@ -46,6 +46,17 @@ describe("Paid invoice provenance", () => {
       invoiceId="INV-1" apiBaseUrl="http://api.test" />);
     expect(screen.getByText(label)).toBeVisible();
   });
+
+  it("lists event tickets bought with a paid invoice", async () => {
+    window.history.replaceState({}, "", "/pay/INV-1");
+    const fetchMock = vi.fn().mockResolvedValue(json({ items: [
+      { code: "ABCDEFGHJKMNPQRSTVWX", display_code: "ABCD", event_name: "Jazz Night", starts_label: "Sat 15 Jun", seq: 1 },
+    ] }));
+    vi.stubGlobal("fetch", fetchMock);
+    render(<InvoiceClient initialInvoice={{ ...invoice, has_tickets: true }} invoiceId="INV-1" apiBaseUrl="http://api.test" />);
+    expect(await screen.findByRole("link", { name: "Jazz Night · Ticket #1" })).toHaveAttribute("href", "/ticket/ABCDEFGHJKMNPQRSTVWX");
+    expect(fetchMock).toHaveBeenCalledWith("http://api.test/public/tickets/invoice/INV-1", { cache: "no-store" });
+  });
 });
 
 describe("Payment return recovery", () => {
