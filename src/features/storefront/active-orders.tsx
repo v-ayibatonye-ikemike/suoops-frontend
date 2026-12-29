@@ -7,6 +7,7 @@ import {
   activeOrdersKey, getActiveOrders, getOrderSchedule, requestLimit, sendBalanceInvoice, updateOrderProgress,
   type ActiveOrder,
 } from "@/api/storefront-requests";
+import { ConfirmationBadge, SellerReschedule } from "@/features/appointments/seller-booking";
 import { Measurements } from "./measurements";
 import { RiderLinkPanel } from "./rider-link";
 
@@ -82,6 +83,7 @@ export function ActiveOrders() {
         <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold">{order.stage_label}</span>
       </div>
       {order.needed_by && <p className="font-medium">{order.duration_minutes ? "Booking" : "Needed by"} {dueTime(order.needed_by)}{order.duration_minutes ? ` · ${order.duration_minutes} min` : ""}</p>}
+      {order.appointment && <ConfirmationBadge appointment={order.appointment} />}
       <p>
         {order.fulfilment_method === "delivery" ? `${order.pickup_address ? `Pick up: ${order.pickup_address} → ` : ""}Delivery to ${order.delivery_address ?? "address not given"}`
           : order.fulfilment_method === "pickup" ? "Pickup" : "No pickup or delivery needed"}
@@ -114,6 +116,8 @@ export function ActiveOrders() {
           {next.status === "ready" && order.fulfilment_method === "pickup" ? "Mark ready for pickup" : ACTION[next.status]}
         </button>)}
         <a className="min-h-11 content-center underline" href={`/dashboard/invoices/${encodeURIComponent(order.invoice_id)}`}>Invoice</a>
+        {order.appointment && order.appointment.confirmation !== "cancelled" && order.next_statuses.length > 0
+          && order.needed_by && new Date(order.needed_by) > new Date() && <SellerReschedule requestId={order.id} />}
         {order.tracking_url && <button type="button" className="min-h-11 underline" onClick={() => void copy(order)}>
           {copied === order.id ? "Tracking link copied" : "Copy tracking link"}
         </button>}

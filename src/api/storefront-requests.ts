@@ -1,4 +1,5 @@
 import { apiClient } from "./client";
+import type { SellerAppointment } from "./appointments";
 
 export interface StorefrontRequest {
   id: number;
@@ -71,6 +72,8 @@ export interface ActiveOrder {
   balance_due?: string | null;
   balance_invoice_id?: string | null;
   can_send_balance?: boolean;
+  /** Time-slot bookings only: did the customer confirm after the reminder? */
+  appointment?: SellerAppointment | null;
   /** "seller" when the business logged the order from a DM or call. */
   source?: "store" | "seller";
   notes?: string | null;

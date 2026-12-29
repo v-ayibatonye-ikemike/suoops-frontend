@@ -61,6 +61,9 @@ export interface FeatureUsage {
   /** Stays (shortlets/hotels). Optional so older API responses still type-check. */
   has_stays?: boolean;
   has_calendar_sync?: boolean;
+  /** Appointment reminders: a cancellation policy is saved / a service has a rebook interval. */
+  has_booking_policy?: boolean;
+  has_rebook_nudges?: boolean;
   business_niche?: string | null;
   business_niche_set?: boolean;
 }
@@ -241,6 +244,25 @@ const list: Suggestion[] = [
     ctaLabel: "Add a service",
     href: "/dashboard/inventory?create=1&assistant=product&type=service",
     isRelevant: (u) => !u.has_bookable_services,
+  },
+  {
+    id: "booking-reminders",
+    icon: CalendarClock,
+    title: "Cut no-shows on bookings",
+    why: "Customers get a reminder the evening before and 2 hours before, and tap to confirm, change or cancel. Add your cancellation policy so deposit terms are clear upfront.",
+    ctaLabel: "Set booking terms",
+    href: "/dashboard/storefront#storefront-details",
+    ownerOnly: true,
+    isRelevant: (u) => u.has_bookable_services && !u.has_booking_policy,
+  },
+  {
+    id: "rebook-nudges",
+    icon: Repeat,
+    title: "Remind customers to book again",
+    why: "Set \"remind to book again\" on a service, like a retouch after 4 weeks, and SuoOps sends them a friendly message with your booking link.",
+    ctaLabel: "Edit my services",
+    href: "/dashboard/inventory",
+    isRelevant: (u) => u.has_bookable_services && !u.has_rebook_nudges,
   },
   {
     id: "log-chat-orders",
@@ -469,11 +491,13 @@ export const TRIGGER_SUGGESTIONS: Record<NextStepTrigger, TriggerEntry[]> = {
   product_added: [
     { id: "stays-calendar-sync", when: (_u, ctx) => ctx.fulfilmentType === "stay" },
     { id: "stays-calendar", when: (_u, ctx) => ctx.fulfilmentType === "stay" },
+    { id: "booking-reminders", when: (_u, ctx) => ctx.fulfilmentType === "service" },
+    { id: "rebook-nudges", when: (_u, ctx) => ctx.fulfilmentType === "service" },
     "open-store",
     { id: "group-orders", when: (_u, ctx) => ctx.fulfilmentType === "physical" },
   ],
   storefront_order_accepted: ["update-order-progress", "rider-link"],
-  order_completed: ["invite-customers-back", "order-profit"],
+  order_completed: ["invite-customers-back", "rebook-nudges", "order-profit"],
   rider_link_created: ["order-profit"],
   group_order_created: ["share-group-link"],
   ticket_event_created: ["ticket-check-in"],
@@ -498,6 +522,8 @@ export const HOME_SUGGESTIONS: string[] = [
   "match-bank-alerts",
   "add-product-photos",
   "bookable-service",
+  "booking-reminders",
+  "rebook-nudges",
   "invite-team",
   "expense-on-whatsapp",
   "buyer-protection-delivery",
