@@ -10,6 +10,7 @@ import { StoreReviews } from "@/features/storefront/store-reviews";
 import { BuyerProtectionNotice } from "@/features/storefront/buyer-protection-notice";
 import { ConfirmReceipt } from "@/features/storefront/confirm-receipt";
 import { BuyerMessages } from "@/features/storefront/order-messages";
+import { StoreLinkHub, type StoreLinks } from "@/features/storefront/store-link-hub";
 
 type StoreProduct = {
   id: number;
@@ -36,6 +37,7 @@ type Storefront = {
   merchant_verified?: boolean;
   merchant_tier?: MerchantTier;
   whatsapp_url: string | null;
+  links?: StoreLinks | null;
   announcement: string | null;
   location: {
     address: string | null;
@@ -243,6 +245,13 @@ export default async function StorePage({ params }: RouteProps) {
       </header>
 
       <main className="mx-auto max-w-5xl px-4 py-6">
+        <StoreLinkHub
+          storeName={name}
+          links={store.links}
+          whatsappUrl={store.whatsapp_url}
+          hasProducts={store.products.length > 0}
+          hasServices={store.products.some((p) => p.fulfilment_type === "service")}
+        />
         {store.online_payments_enabled && <>
         <FeaturePreview feature="Storefront, online payments and delivery" />
         <details className="mb-4 rounded-xl bg-white px-4">
@@ -270,6 +279,7 @@ export default async function StorePage({ params }: RouteProps) {
             <a href="/stores" className="mt-4 inline-flex min-h-11 items-center font-semibold text-brand-jadeText underline">Explore other stores</a>
           </div>
         ) : (
+          <div id="products" className="scroll-mt-4">
           <StoreCatalog
             slug={store.slug}
             storeName={name}
@@ -281,6 +291,7 @@ export default async function StorePage({ params }: RouteProps) {
             cryptoAssets={store.crypto_assets}
             hours={store.hours}
           />
+          </div>
         )}
         {online ? <>
           <ConfirmReceipt slug={store.slug} />

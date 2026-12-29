@@ -35,6 +35,19 @@ export interface StorefrontStatus {
   suggestions?: string[];
   social_promotion_opt_in?: boolean;
   booking_capacity?: number;
+  /** Saved link-in-bio links; WhatsApp is stored as digits, others as https URLs. */
+  links?: StorefrontLinks;
+}
+
+export interface StorefrontLinks {
+  instagram?: string;
+  tiktok?: string;
+  facebook?: string;
+  x?: string;
+  youtube?: string;
+  whatsapp?: string;
+  website?: string;
+  custom?: { label: string; url: string }[];
 }
 
 export interface StorefrontUpdate {
@@ -47,6 +60,7 @@ export interface StorefrontUpdate {
   announcement?: string;
   social_promotion_opt_in?: boolean;
   booking_capacity?: number;
+  links?: StorefrontLinks;
 }
 
 export interface StorefrontQr {
