@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { BadgeCheck, Building2, ChevronRight, Circle, CreditCard, ImageIcon, Link2, Package, Receipt, Store, Ticket, Truck, Users } from "lucide-react";
+import { BadgeCheck, Building2, ChevronRight, Circle, CreditCard, ImageIcon, Link2, Package, Receipt, Store, Ticket, Truck, Users, UsersRound } from "lucide-react";
 import { apiClient } from "@/api/client";
 import { getBankDetails } from "@/api/bank-details";
 import { getMerchantVerification } from "@/api/merchant-verification";
@@ -94,6 +94,7 @@ export function StoreManagement({ live }: { live: boolean }) {
     ["Products & inventory", "/dashboard/inventory", Package],
     ["Customer orders", "/dashboard/storefront/orders", Receipt],
     ["Event tickets", "/dashboard/storefront/tickets", Ticket],
+    ["Group orders", "/dashboard/storefront/groups", UsersRound],
     ["Store appearance", settings + "logo", ImageIcon],
     ["Store information", "#storefront-details", Store],
     ["Social & contact links", "#store-links", Link2],
