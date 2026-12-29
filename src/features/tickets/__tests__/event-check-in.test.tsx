@@ -58,4 +58,13 @@ describe("event check-in", () => {
     if (response.result === "wrong_event") expect(screen.getByText(/for Comedy Night/)).toBeVisible();
     await waitFor(() => expect(screen.getByLabelText("Ticket code")).toHaveValue(""));
   });
+
+  it("undoes a mistaken check-in from the attendee list so the ticket can be scanned again", async () => {
+    const user = userEvent.setup();
+    vi.mocked(apiClient.post).mockResolvedValue({ data: { result: "undone", holder_name: "Ada Obi" } });
+    setup();
+    await user.click(await screen.findByRole("button", { name: "Undo check-in for Ada Obi ticket #1" }));
+    expect(apiClient.post).toHaveBeenCalledWith("/tickets/events/7/check-in/undo", { code: "ABCD-EFGH-JKMN-PQRS-TVWX" });
+    expect(await screen.findByText(/Check-in undone for Ada Obi/)).toBeVisible();
+  });
 });

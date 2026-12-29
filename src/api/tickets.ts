@@ -86,6 +86,13 @@ export async function checkIn(productId: number, code: string) {
   return data;
 }
 
+export type UndoCheckInResult = { result: "undone" | "not_checked_in" | "not_found"; holder_name?: string };
+
+export async function undoCheckIn(productId: number, code: string) {
+  const { data } = await apiClient.post<UndoCheckInResult>(`/tickets/events/${productId}/check-in/undo`, { code });
+  return data;
+}
+
 /** Store product field: present when the product is an event ticket. */
 export interface StoreEvent {
   starts_at: string;
