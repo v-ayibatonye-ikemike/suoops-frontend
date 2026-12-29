@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { isAxiosError } from "axios";
 import { Download } from "lucide-react";
 
 import { apiClient } from "@/api/client";
@@ -8,6 +9,33 @@ import { getApiErrorMessage } from "@/api/errors";
 import { useTeamRole } from "@/features/settings/use-team-role";
 
 export const RECORDS_PROMISE = "Your records are yours. Download them anytime.";
+
+const EXPORT_FALLBACK = "Could not prepare your records. Please try again in a little while.";
+
+function readBlobText(blob: Blob): Promise<string> {
+  if (typeof blob.text === "function") return blob.text();
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result ?? ""));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsText(blob);
+  });
+}
+
+// Blob downloads return error bodies as a Blob, so read the JSON `detail` out of it.
+async function exportErrorMessage(err: unknown): Promise<string> {
+  const data: unknown = isAxiosError(err) ? err.response?.data : undefined;
+  if (data instanceof Blob) {
+    try {
+      const body = JSON.parse(await readBlobText(data)) as { detail?: unknown };
+      if (typeof body?.detail === "string" && body.detail.trim()) return body.detail;
+    } catch {
+      /* not JSON — use the generic message */
+    }
+    return EXPORT_FALLBACK;
+  }
+  return getApiErrorMessage(err, EXPORT_FALLBACK);
+}
 
 export function RecordsExportSection() {
   const { isAdmin, loading } = useTeamRole();
@@ -31,7 +59,7 @@ export function RecordsExportSection() {
         setTimeout(URL.revokeObjectURL.bind(URL, url), 1000);
       }
     } catch (err) {
-      setError(getApiErrorMessage(err, "Could not prepare your records. Please try again in a little while."));
+      setError(await exportErrorMessage(err));
     } finally {
       setBusy(false);
     }

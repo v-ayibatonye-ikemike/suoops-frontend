@@ -44,7 +44,7 @@ export default function ProductsArticle() {
               <h3 className="font-semibold text-emerald-900 mb-1">Invoice in Seconds</h3>
               <p className="text-sm text-emerald-800">
                 Instead of typing product names and prices every time, just select from your catalog. 
-                Suoops automatically fills in all the details.
+                SuoOps automatically fills in all the details.
               </p>
             </div>
           </div>
@@ -54,7 +54,7 @@ export default function ProductsArticle() {
         <article className="prose prose-slate prose-emerald max-w-none">
           <h2>What is a Product?</h2>
           <p>
-            A product is any physical item or service you sell regularly. By saving products in Suoops:
+            A product is any physical item or service you sell regularly. By saving products in SuoOps:
           </p>
           <ul>
             <li><strong>Invoice faster</strong> - Pick from a list instead of typing each time</li>
@@ -67,7 +67,7 @@ export default function ProductsArticle() {
 
           <h3>Step 1: Go to Inventory</h3>
           <ol>
-            <li>Log in to your Suoops dashboard</li>
+            <li>Log in to your SuoOps dashboard</li>
             <li>Click <strong>&quot;Inventory&quot;</strong> in the sidebar</li>
             <li>Click the <strong>&quot;Add Product&quot;</strong> button</li>
           </ol>
@@ -156,7 +156,7 @@ export default function ProductsArticle() {
             <li>Click <strong>&quot;New Invoice&quot;</strong></li>
             <li>In the line items section, click <strong>&quot;Add from Inventory&quot;</strong></li>
             <li>Select your product from the list</li>
-            <li>Suoops fills in:
+            <li>SuoOps fills in:
               <ul>
                 <li>Product name</li>
                 <li>Unit price</li>
@@ -176,7 +176,7 @@ export default function ProductsArticle() {
                 </p>
                 <p className="text-sm text-blue-800">
                   You can add multiple products to one invoice. Select product A (2 units), 
-                  product B (5 units), etc. Suoops calculates the total automatically.
+                  product B (5 units), etc. SuoOps calculates the total automatically.
                 </p>
               </div>
             </div>

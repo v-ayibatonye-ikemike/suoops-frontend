@@ -1,9 +1,10 @@
 "use client";
 
 import React, { Suspense, useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuthStore } from "@/features/auth/auth-store";
-import { exchangeOAuthCode, OAuthExchangeError } from "@/features/auth/oauth-client";
+import { exchangeOAuthCode, OAUTH_CLIENT_STATE_PARAM, OAuthExchangeError } from "@/features/auth/oauth-client";
 import { getSafeRedirectPath } from "@/features/auth/safe-redirect";
 import { telemetry } from "@/lib/telemetry";
 
@@ -33,7 +34,12 @@ function CallbackContent() {
           throw new OAuthExchangeError("provider_cancelled", message);
         }
 
-        const data = await exchangeOAuthCode(code, state, { provider: "google", retries: 2, timeoutMs: 12000 });
+        const data = await exchangeOAuthCode(code, state, {
+          provider: "google",
+          retries: 2,
+          timeoutMs: 12000,
+          clientState: searchParams?.get(OAUTH_CLIENT_STATE_PARAM),
+        });
         const accessExpiresAt = typeof data.access_expires_at === "string"
           ? data.access_expires_at
           : new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
@@ -114,6 +120,14 @@ function CallbackContent() {
           <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-600" role="alert">
             {error}
           </p>
+          {/no account|register/i.test(error) ? (
+            <Link
+              href="/register"
+              className="inline-flex min-h-11 items-center justify-center rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-green-700"
+            >
+              Create account
+            </Link>
+          ) : null}
           <div className="flex gap-3">
             <button
               onClick={() => router.push("/login")}

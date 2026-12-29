@@ -34,6 +34,33 @@ export interface ExchangeOptions {
   backoffBaseMs?: number; // base backoff
   provider: string; // e.g. 'google'
   apiBaseUrl?: string; // override base URL
+  // Browser-bound nonce echoed back via the redirect_uri (see createOAuthClientState).
+  clientState?: string | null;
+}
+
+export const OAUTH_EXPECTED_STATE_KEY = "oauth_expected_state";
+export const OAUTH_CLIENT_STATE_PARAM = "client_state";
+
+function randomToken(): string {
+  const c = globalThis.crypto;
+  if (c?.randomUUID) return c.randomUUID();
+  if (c?.getRandomValues) {
+    const bytes = c.getRandomValues(new Uint8Array(16));
+    return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  }
+  throw new Error("Secure random generator unavailable");
+}
+
+/**
+ * The backend issues and validates the provider `state`, but it only proves the
+ * flow started on SuoOps — not in this browser. Before redirecting to Google we
+ * store a random nonce in sessionStorage and pass it through the redirect_uri;
+ * the callback must echo the exact same value (login-CSRF protection).
+ */
+export function createOAuthClientState(): string {
+  const value = randomToken();
+  sessionStorage.setItem(OAUTH_EXPECTED_STATE_KEY, value);
+  return value;
 }
 
 function sleep(ms: number) {
@@ -42,7 +69,7 @@ function sleep(ms: number) {
 
 function getExpectedState(): string | null {
   if (typeof window === "undefined") return null;
-  return sessionStorage.getItem("oauth_expected_state");
+  return sessionStorage.getItem(OAUTH_EXPECTED_STATE_KEY);
 }
 
 function getOrCreateTraceId(): string {
@@ -62,14 +89,18 @@ export async function exchangeOAuthCode(
   state: string | null,
   opts: ExchangeOptions
 ): Promise<OAuthExchangeResult> {
-  const { timeoutMs = 12000, retries = 2, backoffBaseMs = 400, provider, apiBaseUrl } = opts;
+  const { timeoutMs = 12000, retries = 2, backoffBaseMs = 400, provider, apiBaseUrl, clientState } = opts;
 
   if (!code || !state) {
     throw new OAuthExchangeError("missing_params", "Missing code/state parameters.");
   }
 
   const expectedState = getExpectedState();
-  if (expectedState && expectedState !== state) {
+  // Single-use: clear before any network call so the nonce cannot be replayed.
+  if (typeof window !== "undefined") {
+    sessionStorage.removeItem(OAUTH_EXPECTED_STATE_KEY);
+  }
+  if (!expectedState || !clientState || expectedState !== clientState) {
     throw new OAuthExchangeError("invalid_state", "State mismatch. Possible CSRF/expired flow.");
   }
 
@@ -122,10 +153,6 @@ export async function exchangeOAuthCode(
       }
 
       const data = (await res.json()) as OAuthExchangeResult;
-      // Success - clear expected state to prevent replay
-      if (typeof window !== "undefined") {
-        sessionStorage.removeItem("oauth_expected_state");
-      }
       telemetry.oauthExchangeSuccess(provider, attempt);
       return data;
     } catch (err) {

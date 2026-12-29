@@ -253,9 +253,20 @@ export function StoreCatalog({
   }, [productById]);
 
   // "Order again" link from a tracking page: /store/{slug}?reorder={token}.
+  // The token is private, so it is read once and stripped from the address bar
+  // (keeps it out of analytics, shares and history); the ref survives re-runs.
+  const reorderTokenRef = useRef<string | null | undefined>(undefined);
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const token = new URLSearchParams(window.location.search).get("reorder");
+    if (reorderTokenRef.current === undefined) {
+      const url = new URL(window.location.href);
+      reorderTokenRef.current = url.searchParams.get("reorder");
+      if (reorderTokenRef.current) {
+        url.searchParams.delete("reorder");
+        window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+      }
+    }
+    const token = reorderTokenRef.current;
     if (!token) return;
     let cancelled = false;
     void (async () => {
@@ -1354,7 +1365,7 @@ function NotifyModal({
               <span className="font-semibold text-slate-900">{product.name}</span> is sold out.
               Drop your number and we&apos;ll text you when it&apos;s back.
             </p>
-            <input
+            <input aria-label="Your phone number"
               type="tel"
               inputMode="tel"
               value={phone}

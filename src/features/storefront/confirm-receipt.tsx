@@ -93,7 +93,7 @@ function ConfirmModal({
               Enter the <span className="font-semibold">release code</span> we sent you
               (also shown on your payment page). It&apos;s not the rider&apos;s code.
             </p>
-            <input
+            <input aria-label="6-digit release code"
               type="text"
               inputMode="numeric"
               value={code}
@@ -175,7 +175,7 @@ function ReportModal({
               Your payment is safely held. Tell us what went wrong and our team will step in —
               enter your 6-digit release code so we know it&apos;s you.
             </p>
-            <input
+            <input aria-label="6-digit release code"
               type="text"
               inputMode="numeric"
               value={code}
@@ -183,7 +183,7 @@ function ReportModal({
               placeholder="6-digit release code"
               className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-center text-lg tracking-[0.3em] focus:border-brand-jade focus:outline-none focus:ring-2 focus:ring-brand-jade/20"
             />
-            <textarea
+            <textarea aria-label="What went wrong"
               value={reason}
               onChange={(e) => setReason(e.target.value.slice(0, 255))}
               rows={3}

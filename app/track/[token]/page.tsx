@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { getConfig } from "@/lib/config";
+import { PoweredByLink } from "@/components/powered-by-link";
 import { orderUpdatesLink } from "@/constants/whatsapp";
 import { LiveDelivery, type DeliveryInfo } from "./live-delivery";
 
@@ -135,6 +136,7 @@ export default async function TrackOrderPage({ params }: RouteProps) {
         )}
         {order.store.slug && <a className="inline-flex min-h-11 items-center underline" href={`/store/${encodeURIComponent(order.store.slug)}`}>Visit store</a>}
       </div>
+      <PoweredByLink surface="track" className="mt-8" />
     </main>
   );
 }

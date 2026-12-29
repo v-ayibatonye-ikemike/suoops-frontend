@@ -32,7 +32,7 @@ const CATEGORIES: { label: string; term: string; emoji: string }[] = [
 /**
  * Marketplace hero band — the first thing on the landing page.
  *
- * Signals loudly that Suoops is a marketplace: a big headline, a product/shop
+ * Signals loudly that SuoOps is a marketplace: a big headline, a product/shop
  * search that deep-links into /stores, and a live strip of real shops.
  */
 export function Marketplace() {
@@ -73,7 +73,7 @@ export function Marketplace() {
       <div className="mx-auto max-w-5xl text-center">
         <span className="inline-flex items-center gap-2 rounded-full bg-brand-jade/10 px-4 py-1.5 text-xs font-bold uppercase tracking-wide text-brand-teal">
           <ShoppingBag className="h-3.5 w-3.5" />
-          Suoops Marketplace
+          SuoOps Marketplace
         </span>
         <h2 className="mt-4 font-heading text-3xl font-bold text-brand-evergreen sm:text-4xl lg:text-5xl">
           Buy from real Nigerian shops — protected
@@ -99,7 +99,7 @@ export function Marketplace() {
               <circle cx="11" cy="11" r="7" />
               <path d="m21 21-4.3-4.3" />
             </svg>
-            <input
+            <input aria-label="Search products, categories or shops"
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}

@@ -28,10 +28,21 @@ const GADS_FIRST_INVOICE_LABEL = process.env.NEXT_PUBLIC_GADS_FIRST_INVOICE_LABE
 
 type GtagFn = (...args: unknown[]) => void;
 
+/**
+ * Returns gtag, or — if the gtag snippet hasn't run yet — the standard
+ * dataLayer queue stub, so events fired early (e.g. sign_up right after OTP)
+ * are replayed by gtag.js once it loads instead of being dropped.
+ */
 function getGtag(): GtagFn | null {
   if (typeof window === "undefined") return null;
-  const g = (window as unknown as Record<string, unknown>).gtag;
-  return typeof g === "function" ? (g as GtagFn) : null;
+  const w = window as unknown as { gtag?: unknown; dataLayer?: unknown[] };
+  if (typeof w.gtag === "function") return w.gtag as GtagFn;
+  const dataLayer = (w.dataLayer = w.dataLayer || []);
+  return function gtag() {
+    // gtag.js only processes Arguments objects, not plain arrays.
+    // eslint-disable-next-line prefer-rest-params
+    dataLayer.push(arguments);
+  };
 }
 
 /** Fire a Google Ads conversion for the given label (no-op if unset). */

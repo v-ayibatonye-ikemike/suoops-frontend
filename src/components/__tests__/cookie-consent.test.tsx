@@ -27,4 +27,22 @@ describe("cookie consent placement", () => {
     fireEvent.click(screen.getByRole("button", { name: "Accept" }));
     expect(localStorage.getItem("suoops_cookie_consent")).toBe("granted");
   });
+
+  it.each([["Accept", "granted"], ["Decline", "denied"]] as const)(
+    "pushes a consent update to gtag on %s",
+    (button, choice) => {
+      route.pathname = "/";
+      const gtag = vi.fn();
+      (window as unknown as { gtag?: unknown }).gtag = gtag;
+      render(<CookieConsent />);
+      fireEvent.click(screen.getByRole("button", { name: button }));
+      expect(gtag).toHaveBeenCalledWith("consent", "update", {
+        ad_storage: choice,
+        ad_user_data: choice,
+        ad_personalization: choice,
+        analytics_storage: choice,
+      });
+      delete (window as unknown as { gtag?: unknown }).gtag;
+    },
+  );
 });

@@ -32,7 +32,11 @@ it("shows the merchant's order progress, items and payment link", async () => {
   expect(screen.getByRole("link", { name: "View and pay invoice" })).toHaveAttribute("href", order.pay_url);
   expect(screen.getByRole("list", { name: "Order progress" })).toHaveTextContent(/Payment received \(not yet\)/);
   expect(screen.getByText("Birthday cake")).toBeVisible();
-  expect(screen.queryByText(/SuoOps/)).toBeNull();
+  // The merchant owns the page; SuoOps only appears in the subtle growth link.
+  expect(screen.getAllByText(/SuoOps/)).toHaveLength(1);
+  expect(screen.getByRole("link", { name: /free on SuoOps/ })).toHaveAttribute(
+    "href", "/register?utm_source=track&utm_medium=powered_by",
+  );
   expect(screen.queryByRole("link", { name: "Order again" })).toBeNull();
   const updates = new URL(screen.getByRole("link", { name: "Get updates on WhatsApp" }).getAttribute("href")!);
   expect(updates.searchParams.get("text")).toContain("TRK-abc123abc123abc123abc123");

@@ -25,7 +25,7 @@ const faqCategories: FAQCategory[] = [
         answer: "You have two options: (1) From the dashboard, click 'New Invoice', fill in customer name, phone, and line items, then click 'Create'. (2) Via WhatsApp, message our bot with: 'Invoice [Name] [Phone], [Amount] [Item]' - e.g., 'Invoice Joy 08012345678, 12000 wig'."
       },
       {
-        question: "Is Suoops free to use?",
+        question: "Is SuoOps free to use?",
         answer: "No subscription. Manual invoices and Quick Sale start at 0.2%, online invoices at 1%. New invoice fees drop after 15 paid in a Lagos calendar month. Shop orders stay at 3%. Minimum ₦50; see Billing for caps."
       },
       {

@@ -3,12 +3,17 @@ import { Suspense } from "react";
 import Link from "next/link";
 
 import { Navigation, Footer } from "@/components/landing/layout";
+import { publicPageSeo } from "@/lib/seo";
 import { AboutCTA } from "./about-cta";
 
+const ABOUT_TITLE = "About — The operating system for African commerce";
+const ABOUT_DESCRIPTION =
+  "SuoOps exists to end business by memory. We organize orders, payments, delivery, inventory, invoices, and expenses into one traceable system for every African business, big or small.";
+
 export const metadata: Metadata = {
-  title: "About — The operating system for African commerce",
-  description:
-    "SuoOps exists to end business by memory. We organize orders, payments, delivery, inventory, invoices, and expenses into one traceable system for every African business, big or small.",
+  title: ABOUT_TITLE,
+  description: ABOUT_DESCRIPTION,
+  ...publicPageSeo("/about", `${ABOUT_TITLE} | SuoOps`, ABOUT_DESCRIPTION),
 };
 
 const PILLARS = [

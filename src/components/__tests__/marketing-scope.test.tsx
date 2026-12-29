@@ -23,6 +23,17 @@ describe("MarketingScope", () => {
     expect(renderAt("/verify", "tags")).toBeNull();
   });
 
+  it.each(["/track/tok", "/ride/tok", "/ticket/CODE", "/group/tok", "/team/accept", "/payments/confirm"])(
+    "never loads tags on tokenised buyer page %s",
+    (path) => {
+      expect(renderAt(path, "tags")).toBeNull();
+    },
+  );
+
+  it.each(["/tracking-guide", "/team"])("still loads tags on look-alike path %s", (path) => {
+    expect(renderAt(path, "tags")).not.toBeNull();
+  });
+
   it("hides marketing UI on invoice pages", () => {
     expect(renderAt("/dashboard/invoices")).toBeNull();
     expect(renderAt("/pricing")).not.toBeNull();

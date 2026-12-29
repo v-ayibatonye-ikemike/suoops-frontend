@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { FeaturePreview } from "@/components/feature-preview";
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PoweredByLink } from "@/components/powered-by-link";
 
 import { getConfig } from "@/lib/config";
 import { MerchantBadge, type MerchantTier } from "@/components/merchant-badge";
@@ -86,11 +88,11 @@ export async function generateMetadata({ params }: RouteProps): Promise<Metadata
   const { apiBaseUrl } = getConfig();
   try {
     const store = await fetchStore(slug, apiBaseUrl);
-    if (!store) return { title: "Store Not Found — Suoops" };
+    if (!store) return { title: "Store Not Found — SuoOps" };
     const name = store.business_name || "Store";
-    if (store.offline) return { title: `${name} — currently offline · Suoops` };
+    if (store.offline) return { title: `${name} — currently offline · SuoOps` };
     const base = store.description || `Browse ${name}'s products and services.`;
-    const title = store.online_payments_enabled ? `${name} — Shop safely on Suoops` : name;
+    const title = store.online_payments_enabled ? `${name} — Shop safely on SuoOps` : name;
     const description = store.online_payments_enabled
       ? `${base} Eligible orders include SuoOps payment protection through delivery.`
       : store.products.length ? `${base} Choose your items and request an invoice.` : store.description || name;
@@ -99,10 +101,11 @@ export async function generateMetadata({ params }: RouteProps): Promise<Metadata
       ...(store.logo_url && { icons: { icon: store.logo_url, apple: store.logo_url } }),
       description,
       manifest: `/store/${slug}/manifest.webmanifest`,
+      alternates: { canonical: `/store/${slug}` },
       openGraph: {
         title,
         description,
-        siteName: store.online_payments_enabled ? "Suoops" : name,
+        siteName: store.online_payments_enabled ? "SuoOps" : name,
         type: "website",
         url: `https://suoops.com/store/${slug}`,
       },
@@ -113,7 +116,7 @@ export async function generateMetadata({ params }: RouteProps): Promise<Metadata
       },
     };
   } catch {
-    return { title: "Store — Suoops" };
+    return { title: "Store — SuoOps" };
   }
 }
 
@@ -151,7 +154,7 @@ export default async function StorePage({ params }: RouteProps) {
           Contact SuoOps about an existing order
         </a>
         <a
-          href="https://suoops.com"
+          href="/"
           className="mt-6 rounded-full bg-brand-evergreen px-5 py-2 text-sm font-medium text-white transition hover:opacity-90"
         >
           Discover other stores
@@ -221,7 +224,13 @@ export default async function StorePage({ params }: RouteProps) {
                 </span>
               )}
             </div>}
-            {online && <p className="mt-2 text-xs text-emerald-100">Powered by SuoOps</p>}
+            {online && (
+              <p className="mt-2 text-xs text-emerald-100">
+                <Link href="/register?utm_source=store&utm_medium=powered_by" className="hover:text-white hover:underline">
+                  Powered by SuoOps
+                </Link>
+              </p>
+            )}
           </div>
         </div>
         {online && <div className="relative mx-auto mt-3 flex w-full max-w-5xl flex-wrap items-center justify-between gap-x-4 text-white">
@@ -303,6 +312,9 @@ export default async function StorePage({ params }: RouteProps) {
           <ReportMerchant slug={store.slug} />
         </details>}
       </main>
+      <footer className="mx-auto max-w-5xl px-4 pb-8">
+        <PoweredByLink surface="store" />
+      </footer>
     </div>
   );
 }

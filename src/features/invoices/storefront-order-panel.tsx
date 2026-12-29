@@ -412,14 +412,14 @@ export function StorefrontOrderPanel({ invoiceId }: { invoiceId: string | null }
                   seller to type them. Self-shipped orders still show these. */}
               {!escrow.delivery_courier && (
                 <>
-                  <input
+                  <input aria-label="Courier or waybill tracking code (optional)"
                     type="text"
                     value={tracking}
                     onChange={(e) => setTracking(e.target.value.slice(0, 120))}
                     placeholder="Courier / waybill tracking code (optional)"
                     className="block w-full rounded-lg border border-brand-border bg-white px-3 py-2 text-sm text-brand-text focus:border-brand-jade focus:outline-none focus:ring-1 focus:ring-brand-jade"
                   />
-                  <input
+                  <input aria-label="Courier or company name (optional)"
                     type="text"
                     value={carrier}
                     onChange={(e) => setCarrier(e.target.value.slice(0, 80))}
@@ -430,6 +430,7 @@ export function StorefrontOrderPanel({ invoiceId }: { invoiceId: string | null }
                     Expected delivery date (optional)
                   </label>
                   <input
+                    aria-label="Expected delivery date (optional)"
                     type="date"
                     value={sentEta}
                     onChange={(e) => setSentEta(e.target.value)}
@@ -437,7 +438,7 @@ export function StorefrontOrderPanel({ invoiceId }: { invoiceId: string | null }
                   />
                 </>
               )}
-              <textarea
+              <textarea aria-label="Dispatch note (optional)"
                 value={sentNote}
                 onChange={(e) => setSentNote(e.target.value.slice(0, 255))}
                 rows={2}
@@ -519,7 +520,7 @@ export function StorefrontOrderPanel({ invoiceId }: { invoiceId: string | null }
         <div className="mt-3">
           {open ? (
             <div className="space-y-2">
-              <textarea
+              <textarea aria-label="Delivery note (optional)"
                 value={note}
                 onChange={(e) => setNote(e.target.value.slice(0, 255))}
                 rows={2}

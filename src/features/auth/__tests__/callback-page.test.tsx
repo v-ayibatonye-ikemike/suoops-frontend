@@ -33,9 +33,13 @@ vi.mock("@/features/auth/oauth-client", () => {
       if (!code || !state) {
         throw new OAuthExchangeError("missing_params", "Missing code/state parameters.");
       }
+      if (code === "noacct") {
+        throw new OAuthExchangeError("client", "No account found for this email. Please register with your WhatsApp number first.");
+      }
       return { access_token: `tok-${code}`, access_expires_at: new Date(Date.now() + 60000).toISOString() };
     }),
     OAuthExchangeError,
+    OAUTH_CLIENT_STATE_PARAM: "client_state",
   };
 });
 
@@ -94,5 +98,19 @@ describe("OAuthCallbackPage", () => {
     await waitFor(() => {
       expect(mockRouterReplace).toHaveBeenCalledWith("/dashboard");
     });
+  });
+
+  it("offers a Create account button when the backend says to register first", async () => {
+    global.__TEST_PARAMS__ = "code=noacct&state=xyz";
+    render(<OAuthCallbackPage />);
+    const link = await screen.findByRole("link", { name: "Create account" });
+    expect(link).toHaveAttribute("href", "/register");
+  });
+
+  it("does not show Create account for other errors", async () => {
+    global.__TEST_PARAMS__ = "error=access_denied";
+    render(<OAuthCallbackPage />);
+    await screen.findByRole("alert");
+    expect(screen.queryByRole("link", { name: "Create account" })).toBeNull();
   });
 });

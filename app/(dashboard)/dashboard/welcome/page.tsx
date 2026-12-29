@@ -59,7 +59,7 @@ function markOnboardingComplete(userId?: number) {
 export default function WelcomeOnboardingPage() {
   const { start } = useBusinessWorkflow();
   const router = useRouter();
-  const { data: user } = useQuery<UserData>({
+  const { data: user, isLoading, isError, refetch } = useQuery<UserData>({
     queryKey: ["currentUser"],
     queryFn: async () => (await apiClient.get<UserData>("/users/me")).data,
     staleTime: 60_000,
@@ -81,9 +81,32 @@ export default function WelcomeOnboardingPage() {
     `Hi, I just signed up as ${firstName}. Help me create my first invoice!`
   )}`;
 
+  if (isLoading) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-gradient-to-b from-brand-evergreen to-brand-teal">
+        <div role="status" className="flex flex-col items-center gap-4 text-white">
+          <div className="h-10 w-10 animate-spin rounded-full border-4 border-white/30 border-t-white" aria-hidden="true" />
+          <p className="text-sm font-medium text-white/90">Setting up your workspace…</p>
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main className="min-h-screen bg-gradient-to-b from-brand-evergreen to-brand-teal">
       <div className="mx-auto max-w-2xl w-full px-4 py-8 sm:px-6 sm:py-12">
+        {isError ? (
+          <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white px-4 py-3 text-sm text-slate-800">
+            <span>We couldn&apos;t load your account details. You can still get started below.</span>
+            <button
+              type="button"
+              onClick={() => void refetch()}
+              className="min-h-11 rounded-lg bg-brand-jade px-4 font-semibold text-white hover:bg-brand-teal"
+            >
+              Retry
+            </button>
+          </div>
+        ) : null}
 
         {/* ── Above the fold: Hero + CTAs ── */}
         <div className="text-center text-white mb-6">
@@ -91,7 +114,7 @@ export default function WelcomeOnboardingPage() {
             Welcome to SuoOps, {firstName}! 🎉
           </h1>
           <p className="mt-2 text-base text-white/80">
-            Send professional invoices and get paid faster — let&apos;s create your first one now
+            Take orders and bookings, send professional invoices and get paid faster — let&apos;s create your first invoice now
           </p>
         </div>
 
@@ -101,13 +124,13 @@ export default function WelcomeOnboardingPage() {
           target="_blank"
           rel="noopener noreferrer"
           onClick={() => markOnboardingComplete(user?.id)}
-          className="flex w-full items-center justify-center gap-3 rounded-2xl bg-[#25D366] px-6 py-5 text-lg font-bold text-white shadow-lg transition hover:bg-[#20bd5a] hover:shadow-xl active:scale-[0.98]"
+          className="flex w-full items-center justify-center gap-3 rounded-2xl bg-[#128C7E] px-6 py-5 text-lg font-bold text-white shadow-lg transition hover:bg-[#0F7A6D] hover:shadow-xl active:scale-[0.98]"
         >
           <MessageCircle className="h-7 w-7 shrink-0" />
           Create Your First Invoice
         </a>
-        <p className="text-center text-xs text-white/50 mt-2">
-          Opens WhatsApp — type what you sold, get a PDF
+        <p className="text-center text-xs text-white/80 mt-2">
+          Opens WhatsApp — type what you sold, get a PDF. Orders and bookings from your store link show up in your dashboard too.
         </p>
 
         {/* Secondary CTA — Web dashboard */}
@@ -120,7 +143,7 @@ export default function WelcomeOnboardingPage() {
           <ArrowRight className="h-4 w-4" />
         </Link>
 
-        <p className="text-center text-xs text-white/50 mt-6">
+        <p className="text-center text-xs text-white/80 mt-6">
           New accounts start with <span className="font-semibold text-brand-chartreuse">₦100 in wallet credit</span> — no card required. Manual invoices cost ₦{MANUAL_INVOICE_MIN_FEE}–₦{MANUAL_INVOICE_MAX_FEE} each.
         </p>
         <p className="mb-6 mt-2 text-center text-sm text-white/80">

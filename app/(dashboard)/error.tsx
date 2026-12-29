@@ -34,15 +34,17 @@ export default function DashboardError({
             />
           </svg>
         </div>
-        <h2 className="font-heading text-xl font-semibold text-white">
+        <h2 className="font-heading text-xl font-semibold text-slate-900">
           Something went wrong
         </h2>
-        <p className="mt-2 text-sm text-white/70">
+        <p className="mt-2 text-sm text-slate-600">
           We ran into an unexpected error. Check whether your last action completed before retrying.
         </p>
-        <ErrorSupportNotice error={error} />
+        <div className="text-slate-700">
+          <ErrorSupportNotice error={error} tone="light" />
+        </div>
         {error.digest && (
-          <p className="mt-2 text-xs text-white/50">Ref: {error.digest}</p>
+          <p className="mt-2 text-xs text-slate-500">Ref: {error.digest}</p>
         )}
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <button
@@ -54,7 +56,7 @@ export default function DashboardError({
           </button>
           <Link
             href="/dashboard"
-            className="rounded-full border border-white/30 px-6 py-2 text-sm font-semibold text-white transition hover:border-white hover:bg-white/10"
+            className="rounded-full border border-slate-300 px-6 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-400 hover:bg-slate-100"
           >
             Back to Dashboard
           </Link>

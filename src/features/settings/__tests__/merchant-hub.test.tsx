@@ -46,7 +46,7 @@ it("finds storefront sales beyond a page of unrelated invoices", async () => {
   fireEvent.click(await screen.findByRole("button", { name: /Check older/ }));
   expect(await screen.findByRole("link", { name: /shop-2/ })).toHaveAttribute("href", "/dashboard/invoices/shop-2");
   expect(screen.queryByText("local")).toBeNull();
-  expect(apiClient.get).toHaveBeenLastCalledWith("/invoices/", { params: { invoice_type: "revenue", skip: 50, limit: 50 } });
+  expect(apiClient.get).toHaveBeenLastCalledWith("/invoices/", { params: { invoice_type: "revenue", skip: 50, limit: 50, channel: "storefront" } });
 });
 it("falls back to clipboard without native sharing", async () => {
   vi.mocked(copyText).mockResolvedValueOnce(true);

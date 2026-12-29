@@ -23,8 +23,9 @@ export function middleware(request: NextRequest) {
   headers.set("X-Content-Type-Options", "nosniff");
 
   // -- Referrer policy --
-  // Private capability links (PDF shares, order tracking, rider pages, tickets, group orders) never send their path.
-  headers.set("Referrer-Policy", /^\/(pdf|track|ride|ticket|group)\//.test(request.nextUrl.pathname)
+  // Private capability links (PDF shares, order tracking, rider pages, tickets,
+  // group orders, team invites) never send their path or token.
+  headers.set("Referrer-Policy", /^\/(?:(?:pdf|track|ride|ticket|group)\/|team\/accept(?:\/|$))/.test(request.nextUrl.pathname)
     ? "no-referrer"
     : "strict-origin-when-cross-origin");
 
@@ -47,7 +48,7 @@ export function middleware(request: NextRequest) {
     "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://accounts.google.com https://www.googletagmanager.com https://www.google-analytics.com https://googleads.g.doubleclick.net https://www.googleadservices.com https://static.cloudflareinsights.com",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
-    "img-src 'self' data: blob: https: http:",
+    "img-src 'self' data: blob: https:",
     "connect-src 'self' https://api.suoops.com https://*.sentry.io https://accounts.google.com https://www.googletagmanager.com https://*.google-analytics.com https://analytics.google.com https://www.google.com https://googleads.g.doubleclick.net https://www.googleadservices.com https://stats.g.doubleclick.net https://ad.doubleclick.net https://pagead2.googlesyndication.com https://cloudflareinsights.com",
     "frame-src https://www.youtube.com https://www.openstreetmap.org https://accounts.google.com https://www.googletagmanager.com https://googleads.g.doubleclick.net",
     "frame-ancestors 'none'",

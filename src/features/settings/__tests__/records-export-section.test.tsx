@@ -34,3 +34,14 @@ it("shows an error when the export fails and hides the button for team members",
   expect(screen.queryByRole("button", { name: "Download all my records" })).toBeNull();
   expect(screen.getByText(/Only the account owner/)).toBeInTheDocument();
 });
+
+it.each([429, 403])("shows the server's detail message from a %s Blob error body", async (status) => {
+  const detail = status === 429 ? "You can download your records again in 10 minutes." : "Only the account owner can export records.";
+  get.mockRejectedValue({
+    isAxiosError: true,
+    response: { status, data: new Blob([JSON.stringify({ detail })], { type: "application/json" }) },
+  });
+  render(<RecordsExportSection />);
+  fireEvent.click(screen.getByRole("button", { name: "Download all my records" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(detail);
+});
