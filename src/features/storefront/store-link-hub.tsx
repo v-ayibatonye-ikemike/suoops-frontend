@@ -41,12 +41,14 @@ const safe = (url: unknown): url is string => typeof url === "string" && url.sta
 
 const pill = "inline-flex min-h-11 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-800 shadow-sm transition hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-jade";
 
-export function StoreLinkHub({ storeName, links, whatsappUrl, hasProducts, hasServices }: {
+export function StoreLinkHub({ storeName, links, whatsappUrl, hasProducts, hasServices, primaryCta }: {
   storeName: string;
   links?: StoreLinks | null;
   whatsappUrl?: string | null;
   hasProducts: boolean;
   hasServices: boolean;
+  /** Main button wording from the business niche (e.g. "Book a time"); defaults to "Order". */
+  primaryCta?: string | null;
 }) {
   const inputId = useId();
   const [code, setCode] = useState("");
@@ -71,10 +73,10 @@ export function StoreLinkHub({ storeName, links, whatsappUrl, hasProducts, hasSe
       <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
         {hasProducts && (
           <a href="#products" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand-evergreen px-4 text-sm font-semibold text-white shadow-sm transition hover:opacity-90">
-            <ShoppingBag aria-hidden className="h-4 w-4" /> Order
+            <ShoppingBag aria-hidden className="h-4 w-4" /> {primaryCta || "Order"}
           </a>
         )}
-        {hasServices && (
+        {hasServices && !(primaryCta && /book/i.test(primaryCta)) && (
           <a href="#products" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand-jade px-4 text-sm font-semibold text-white shadow-sm transition hover:opacity-90">
             <CalendarCheck aria-hidden className="h-4 w-4" /> Book
           </a>

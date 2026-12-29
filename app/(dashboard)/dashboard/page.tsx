@@ -19,6 +19,7 @@ import { SellerWorklist } from "@/features/dashboard/seller-worklist";
 import { CustomerActivity } from "@/features/dashboard/customer-activity";
 import { useTeamRole } from "@/features/settings/use-team-role";
 import { NextStepsHomeCard } from "@/features/next-steps/next-steps-home-card";
+import { NicheConfirmCard } from "@/features/business-niche/niche-confirm-card";
 
 type CurrentUser = components["schemas"]["UserOut"];
 
@@ -115,6 +116,7 @@ export default function DashboardPage() {
                 <CashPositionCard />
 
                 <DashboardNudges />
+                <NicheConfirmCard enabled={canManageBusiness} />
                 {role.error && <div role="alert" className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
                   Could not check setup permissions. Sales and invoice history remain available.
                   <button type="button" onClick={() => void role.refresh()} className="ml-2 font-semibold underline">

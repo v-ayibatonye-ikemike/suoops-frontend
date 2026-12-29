@@ -7,6 +7,7 @@ import { useDashboardRoute } from "./use-dashboard-route";
 import { useQuery } from "@tanstack/react-query";
 import {
   BarChart3,
+  BedDouble,
   FileText,
   HandCoins,
   Landmark,
@@ -24,6 +25,8 @@ import {
 
 import { apiClient } from "@/api/client";
 import { components } from "@/api/types.generated";
+import { usesStays } from "@/features/business-niche/niches";
+import { useFeatureUsage } from "@/features/next-steps/use-feature-usage";
 import { useNewInvoiceDrawer } from "@/features/dashboard/new-invoice-provider";
 import { WhatsAppQuickCreate } from "@/features/dashboard/whatsapp-quick-create";
 
@@ -33,7 +36,7 @@ interface TabItem {
   href: string;
   label: string;
   Icon: typeof FileText;
-  gate: "CASH_DASHBOARD" | "INVENTORY" | "TAX_REPORTS" | "INFLUENCER" | null;
+  gate: "CASH_DASHBOARD" | "INVENTORY" | "TAX_REPORTS" | "INFLUENCER" | "STAYS" | null;
   description?: string;
   section?: "sell" | "understand" | "account";
 }
@@ -65,6 +68,14 @@ const MORE_TABS: TabItem[] = [
     description: "Manage your shop, products and orders",
     Icon: Store,
     gate: null,
+    section: "sell",
+  },
+  {
+    href: "/dashboard/stays",
+    label: "Stays",
+    description: "Bookings calendar, check-ins and caution fees",
+    Icon: BedDouble,
+    gate: "STAYS",
     section: "sell",
   },
   {
@@ -153,8 +164,10 @@ export function MobileTabBar() {
     (t) => t.gate !== "INFLUENCER" || Boolean(user?.is_influencer),
   );
 
+  const { data: usage } = useFeatureUsage();
+  const showStays = usage?.has_stays === true || usesStays(usage?.business_niche);
   const moreTabsToShow = MORE_TABS.filter(
-    (t) => t.gate !== "INFLUENCER" || Boolean(user?.is_influencer),
+    (t) => (t.gate !== "INFLUENCER" || Boolean(user?.is_influencer)) && (t.gate !== "STAYS" || showStays),
   );
   const moreSections = [
     { id: "sell", label: "Sell & get paid" },

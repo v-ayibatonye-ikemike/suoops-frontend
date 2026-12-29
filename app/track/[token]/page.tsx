@@ -3,7 +3,9 @@ import type { Metadata } from "next";
 import { getConfig } from "@/lib/config";
 import { PoweredByLink } from "@/components/powered-by-link";
 import { orderUpdatesLink } from "@/constants/whatsapp";
+import type { TrackingStay } from "@/features/stays/types";
 import { LiveDelivery, type DeliveryInfo } from "./live-delivery";
+import { StayStatus } from "./stay-status";
 
 type Tracking = {
   store: { name: string | null; slug: string | null; logo_url: string | null; whatsapp_url: string | null };
@@ -20,6 +22,7 @@ type Tracking = {
   pay_url: string | null;
   payment_confirmation: "suoops" | "business" | "under_review" | null;
   delivery?: DeliveryInfo | null;
+  stay?: TrackingStay | null;
 };
 
 type RouteProps = { params: Promise<{ token: string }> };
@@ -109,6 +112,8 @@ export default async function TrackOrderPage({ params }: RouteProps) {
           ))}
         </ol>
       )}
+
+      {order.stay && <StayStatus stay={order.stay} payUrl={order.pay_url} hostContact={order.store.whatsapp_url} />}
 
       {order.delivery && !closed && <LiveDelivery token={token} stage={order.stage} delivery={order.delivery} />}
 

@@ -8,6 +8,7 @@ import StoreOrders from "../../../../app/(dashboard)/dashboard/storefront/orders
 import { apiClient } from "@/api/client";
 import { copyText } from "@/lib/download";
 vi.mock("@/lib/download", () => ({ copyText: vi.fn() }));
+vi.mock("@/features/stays/stays-link", () => ({ StaysLink: () => null }));
 
 const api = vi.hoisted(() => ({
   store: vi.fn(), bank: vi.fn(), level: vi.fn(), insights: vi.fn(),

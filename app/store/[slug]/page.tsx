@@ -13,6 +13,8 @@ import { BuyerProtectionNotice } from "@/features/storefront/buyer-protection-no
 import { ConfirmReceipt } from "@/features/storefront/confirm-receipt";
 import { BuyerMessages } from "@/features/storefront/order-messages";
 import { StoreLinkHub, type StoreLinks } from "@/features/storefront/store-link-hub";
+import { getNiche } from "@/features/business-niche/niches";
+import type { PublicStayInfo } from "@/features/stays/types";
 
 type StoreProduct = {
   id: number;
@@ -23,7 +25,8 @@ type StoreProduct = {
   image_url: string | null;
   in_stock: boolean;
   category: string | null;
-  fulfilment_type?: "physical" | "service" | "digital" | null;
+  fulfilment_type?: "physical" | "service" | "digital" | "stay" | null;
+  stay?: PublicStayInfo | null;
 };
 
 type Storefront = {
@@ -53,6 +56,8 @@ type Storefront = {
   open_to: string | null;
   reviews: { count: number; average: number | null };
   products: StoreProduct[];
+  /** The owner's business niche, or null until chosen. */
+  business_niche?: string | null;
   // Present only when the slug exists but the store isn't live (owner hasn't
   // enabled it yet, or it's under moderation). Other fields may be absent.
   offline?: boolean;
@@ -260,6 +265,7 @@ export default async function StorePage({ params }: RouteProps) {
           whatsappUrl={store.whatsapp_url}
           hasProducts={store.products.length > 0}
           hasServices={store.products.some((p) => p.fulfilment_type === "service")}
+          primaryCta={getNiche(store.business_niche)?.storefrontCta}
         />
         {store.online_payments_enabled && <>
         <FeaturePreview feature="Storefront, online payments and delivery" />
