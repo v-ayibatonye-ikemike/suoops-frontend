@@ -1,15 +1,12 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { Inter, Poppins } from "next/font/google";
+import { inter, poppins } from "../src/fonts";
 import Script from "next/script";
 import { ReactQueryProvider } from "@/lib/react-query-provider";
 import { AuthProvider } from "@/features/auth/auth-provider";
 import { CookieConsent } from "@/components/cookie-consent";
 import { MarketingScope } from "@/components/marketing-scope";
 import { Toaster } from "react-hot-toast";
-
-const inter = Inter({ subsets: ["latin"], display: "swap", variable: "--font-body" });
-const poppins = Poppins({ subsets: ["latin"], weight: ["600", "700"], display: "swap", variable: "--font-heading" });
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://suoops.com"),
