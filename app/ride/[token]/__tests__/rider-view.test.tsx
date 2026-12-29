@@ -53,3 +53,33 @@ it("explains a replaced link", async () => {
   render(<RiderView token="gone" />);
   expect(await screen.findByText("Delivery link not found")).toBeVisible();
 });
+
+it("asks for the delivery code and cash at drop-off and shows a wrong code", async () => {
+  const codRide = { ...ride, stage: "out_for_delivery", stage_label: "Out for delivery", actions: ["completed"],
+    cod_amount: "15000.00", cod_collected: null, code_required: true, code_locked: false };
+  let attempts = 0;
+  const fetchMock = vi.fn(async (url: string) => {
+    if (url.endsWith("/deliver")) {
+      attempts += 1;
+      return attempts === 1
+        ? Response.json({ detail: "That code is wrong. 4 tries left." }, { status: 403 })
+        : Response.json({ stage: "completed" });
+    }
+    return Response.json(attempts > 1 ? { ...codRide, stage: "completed", actions: [], cod_collected: "14000.00" } : codRide);
+  });
+  vi.stubGlobal("fetch", fetchMock);
+
+  render(<RiderView token={"t".repeat(32)} />);
+  expect(await screen.findByText(/Collect ₦15,000/)).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Delivered" })).toBeNull();
+  fireEvent.change(screen.getByLabelText("Delivery code from the customer"), { target: { value: "12a34" } });
+  fireEvent.change(screen.getByLabelText(/Amount collected/), { target: { value: "14000" } });
+  fireEvent.click(screen.getByLabelText("Transfer"));
+  fireEvent.click(screen.getByRole("button", { name: "Confirm delivered" }));
+  expect(await screen.findByText("That code is wrong. 4 tries left.")).toBeVisible();
+  const body = JSON.parse(String(fetchMock.mock.calls.find(([url]) => String(url).endsWith("/deliver"))![1]!.body));
+  expect(body).toEqual({ code: "1234", collected_amount: "14000", method: "transfer" });
+
+  fireEvent.click(screen.getByRole("button", { name: "Confirm delivered" }));
+  expect(await screen.findByText(/You confirmed ₦14,000 collected/)).toBeVisible();
+});

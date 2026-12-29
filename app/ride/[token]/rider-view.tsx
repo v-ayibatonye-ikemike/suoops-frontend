@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 
 import { SUOOPS_WHATSAPP } from "@/constants/whatsapp";
 import { getConfig } from "@/lib/config";
+import { formatNaira } from "@/features/stays/dates";
 import { updatedAgo, useNow } from "@/features/storefront/rider-map";
 
 type Ride = {
@@ -22,6 +23,10 @@ type Ride = {
   needed_by: string | null;
   lines: { description: string; quantity: number }[];
   suoops_whatsapp?: string | null;
+  cod_amount?: string | null;
+  cod_collected?: string | null;
+  code_required?: boolean;
+  code_locked?: boolean;
 };
 
 /** Send at most one position every 15 seconds. */
@@ -124,6 +129,28 @@ export function RiderView({ token }: { token: string }) {
     }
   };
 
+  const finish = async (body: FinishBody) => {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`${base}/deliver`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+      });
+      if (!res.ok) {
+        const detail = await res.json().catch(() => null) as { detail?: unknown } | null;
+        setError(typeof detail?.detail === "string" ? detail.detail : "Couldn't finish this delivery. Try again.");
+        if (res.status === 423) await load();
+        return;
+      }
+      stopSharing();
+      await load();
+    } catch {
+      setError("No connection. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   if (state !== "ready" || !ride) {
     return <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6 text-center">
       <h1 className="text-xl font-bold text-slate-900">
@@ -136,6 +163,7 @@ export function RiderView({ token }: { token: string }) {
 
   const store = ride.store.name || "the seller";
   const done = ["completed", "declined", "cancelled"].includes(ride.stage);
+  const needsDropOff = Boolean(ride.cod_amount) || Boolean(ride.code_required);
   return <main className="mx-auto min-h-screen max-w-md space-y-5 px-4 py-6 text-slate-900">
     <header>
       <p className="text-sm text-slate-500">Delivery for {store}</p>
@@ -146,6 +174,9 @@ export function RiderView({ token }: { token: string }) {
     </p>}
     {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-900">{error}</p>}
 
+    {!done && ride.cod_amount && <p role="status" className="rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-900">
+      Collect {formatNaira(ride.cod_amount)} from the customer
+    </p>}
     {!done && <section aria-label="Route" className="space-y-3 rounded-2xl border p-4 text-sm">
       {ride.pickup_address && <div>
         <h2 className="text-xs font-semibold uppercase text-slate-500">Pick up</h2>
@@ -182,9 +213,13 @@ export function RiderView({ token }: { token: string }) {
       {ride.sharing && (sharing
         ? <button onClick={stopSharing} className="min-h-12 rounded-xl border border-slate-300 px-4 font-semibold">Stop sharing location</button>
         : <button onClick={startSharing} className="min-h-12 rounded-xl bg-emerald-700 px-4 font-semibold text-white">Share my location</button>)}
-      {ride.actions.includes("completed") && <button disabled={busy} onClick={() => void move("completed")}
+      {ride.actions.includes("completed") && !needsDropOff && <button disabled={busy} onClick={() => void move("completed")}
         className="min-h-12 rounded-xl border-2 border-emerald-700 px-4 font-semibold text-emerald-800 disabled:opacity-50">Delivered</button>}
     </div>}
+    {!done && needsDropOff && ride.actions.includes("completed") && <DropOffForm ride={ride} busy={busy} onFinish={finish} />}
+    {ride.stage === "completed" && ride.cod_collected && <p className="text-sm">
+      You confirmed {formatNaira(ride.cod_collected)} collected. Hand it over to {store} as agreed.
+    </p>}
 
     {ride.sharing && <p className="text-xs text-slate-600" role="status">
       {sharing ? "Sharing your location" : "Not sharing your location"}
@@ -194,6 +229,49 @@ export function RiderView({ token }: { token: string }) {
     {!done && <WhatsAppLocationTip digits={ride.suoops_whatsapp || SUOOPS_WHATSAPP} />}
     {ride.stage === "completed" && <p className="text-sm">Thank you. This delivery is complete and your location is no longer shared.</p>}
   </main>;
+}
+
+type FinishBody = { code?: string; collected_amount?: string; method?: "cash" | "transfer" };
+
+function DropOffForm({ ride, busy, onFinish }: { ride: Ride; busy: boolean; onFinish: (body: FinishBody) => Promise<void> }) {
+  const [code, setCode] = useState("");
+  const [amount, setAmount] = useState(ride.cod_amount ? String(Number(ride.cod_amount)) : "");
+  const [method, setMethod] = useState<"cash" | "transfer">("cash");
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    const body: FinishBody = {};
+    if (ride.code_required) body.code = code;
+    if (ride.cod_amount) Object.assign(body, { collected_amount: amount || "0", method });
+    void onFinish(body);
+  };
+  return <form onSubmit={submit} aria-label="Finish delivery" className="space-y-3 rounded-2xl border-2 border-emerald-700 p-4">
+    <h2 className="font-semibold">At drop-off</h2>
+    {ride.code_required && (ride.code_locked
+      ? <p role="alert" className="text-sm text-rose-900">Too many wrong codes. Ask the seller to send the customer a new code.</p>
+      : <label className="block text-sm">
+        Delivery code from the customer
+        <input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{4}" maxLength={4} required
+          value={code} onChange={event => setCode(event.target.value.replace(/\D/g, ""))}
+          className="mt-1 block min-h-12 w-full rounded-xl border border-slate-300 px-3 text-lg tracking-widest" />
+      </label>)}
+    {ride.cod_amount && <>
+      <label className="block text-sm">
+        Amount collected (₦) — expected {formatNaira(ride.cod_amount)}
+        <input inputMode="decimal" required value={amount} onChange={event => setAmount(event.target.value.replace(/[^\d.]/g, ""))}
+          className="mt-1 block min-h-12 w-full rounded-xl border border-slate-300 px-3 text-lg" />
+      </label>
+      <fieldset className="flex gap-3 text-sm">
+        <legend className="mb-1">How did the customer pay?</legend>
+        {(["cash", "transfer"] as const).map(option => <label key={option}
+          className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-slate-300 px-3">
+          <input type="radio" name="method" value={option} checked={method === option} onChange={() => setMethod(option)} />
+          {option === "cash" ? "Cash" : "Transfer"}
+        </label>)}
+      </fieldset>
+    </>}
+    <button type="submit" disabled={busy || (ride.code_required && ride.code_locked)}
+      className="min-h-12 w-full rounded-xl bg-emerald-700 px-4 font-semibold text-white disabled:opacity-50">Confirm delivered</button>
+  </form>;
 }
 
 function WhatsAppLocationTip({ digits }: { digits: string }) {

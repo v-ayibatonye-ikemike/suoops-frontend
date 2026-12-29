@@ -61,6 +61,10 @@ export interface FeatureUsage {
   /** Stays (shortlets/hotels). Optional so older API responses still type-check. */
   has_stays?: boolean;
   has_calendar_sync?: boolean;
+  /** Production board, cash on delivery and dispatch merchants. Optional for older API responses. */
+  has_board_card?: boolean;
+  has_cod?: boolean;
+  has_dispatch_merchant?: boolean;
   business_niche?: string | null;
   business_niche_set?: boolean;
 }
@@ -279,6 +283,35 @@ const list: Suggestion[] = [
     isRelevant: (u) => !u.has_rider_link,
   },
   {
+    id: "production-board",
+    icon: ListChecks,
+    title: "See every job by its due date",
+    why: "The production board groups your orders into overdue, today, tomorrow and this week, flags jobs at risk, and sends you a 7am list of what is due.",
+    ctaLabel: "Open the board",
+    href: "/dashboard/board",
+    isRelevant: (u) => !u.has_board_card && u.storefront_orders_count >= 1,
+  },
+  {
+    id: "cash-on-delivery",
+    icon: HandCoins,
+    title: "Track cash on delivery",
+    why: "Mark a delivery as pay-on-delivery. Your rider confirms what they collected, and you see who still has cash to hand over each day.",
+    ctaLabel: "Set up cash on delivery",
+    href: "/dashboard/deliveries",
+    ownerOnly: true,
+    isRelevant: (u) => !u.has_cod,
+  },
+  {
+    id: "merchant-statements",
+    icon: Truck,
+    title: "Send merchants a clear statement",
+    why: "Deliver for other sellers? Add their deliveries in bulk and share a statement of cash collected, your fees and what you owe them.",
+    ctaLabel: "Add a merchant",
+    href: "/dashboard/deliveries/merchants",
+    ownerOnly: true,
+    isRelevant: (u) => !u.has_dispatch_merchant,
+  },
+  {
     id: "invite-customers-back",
     icon: Repeat,
     title: "Bring your best customers back",
@@ -472,9 +505,9 @@ export const TRIGGER_SUGGESTIONS: Record<NextStepTrigger, TriggerEntry[]> = {
     "open-store",
     { id: "group-orders", when: (_u, ctx) => ctx.fulfilmentType === "physical" },
   ],
-  storefront_order_accepted: ["update-order-progress", "rider-link"],
+  storefront_order_accepted: ["update-order-progress", "production-board", "rider-link"],
   order_completed: ["invite-customers-back", "order-profit"],
-  rider_link_created: ["order-profit"],
+  rider_link_created: ["cash-on-delivery", "order-profit"],
   group_order_created: ["share-group-link"],
   ticket_event_created: ["ticket-check-in"],
   transfers_matched: ["follow-up-unpaid", "online-payments"],

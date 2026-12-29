@@ -8,6 +8,8 @@ import { useQuery } from "@tanstack/react-query";
 import {
   BarChart3,
   BedDouble,
+  Bike,
+  ListChecks,
   ChevronDown,
   FileText,
   HandCoins,
@@ -28,7 +30,7 @@ import {
 import { useLogout } from "@/features/auth/use-auth-session";
 import { apiClient } from "@/api/client";
 import { components } from "@/api/types.generated";
-import { usesStays } from "@/features/business-niche/niches";
+import { usesDeliveries, usesProductionBoard, usesStays } from "@/features/business-niche/niches";
 import { useFeatureUsage } from "@/features/next-steps/use-feature-usage";
 import { useNewInvoiceDrawer } from "@/features/dashboard/new-invoice-provider";
 import { WhatsAppQuickCreate } from "@/features/dashboard/whatsapp-quick-create";
@@ -40,7 +42,7 @@ interface NavItem {
   href: string;
   label: string;
   Icon: typeof FileText;
-  gate: "CASH_DASHBOARD" | "INVENTORY" | "TAX_REPORTS" | "INFLUENCER" | "STAYS" | null;
+  gate: "CASH_DASHBOARD" | "INVENTORY" | "TAX_REPORTS" | "INFLUENCER" | "STAYS" | "BOARD" | "DELIVERIES" | null;
 }
 
 const allNavItems: NavItem[] = [
@@ -53,6 +55,8 @@ const allNavItems: NavItem[] = [
   { href: "/dashboard/business", label: "My Business", Icon: Building2, gate: null },
   { href: "/dashboard/storefront", label: "My Storefront", Icon: Store, gate: null },
   { href: "/dashboard/stays", label: "Stays", Icon: BedDouble, gate: "STAYS" },
+  { href: "/dashboard/board", label: "Production board", Icon: ListChecks, gate: "BOARD" },
+  { href: "/dashboard/deliveries", label: "Deliveries & cash", Icon: Bike, gate: "DELIVERIES" },
   { href: "/dashboard/settings#online-payments", label: "Payments", Icon: CreditCard, gate: null },
   { href: "/dashboard/earnings", label: "Earnings", Icon: TrendingUp, gate: "INFLUENCER" },
   { href: "/dashboard/settings", label: "Account settings", Icon: SettingsIcon, gate: null },
@@ -123,6 +127,10 @@ export function DashboardNav() {
 
   const { data: usage } = useFeatureUsage();
   const showStays = usage?.has_stays === true || usesStays(usage?.business_niche);
+  const showBoard = usage?.has_board_card === true || (usage?.storefront_orders_count ?? 0) > 0
+    || usesProductionBoard(usage?.business_niche);
+  const showDeliveries = usage?.has_cod === true || usage?.has_dispatch_merchant === true
+    || usage?.has_rider_link === true || usesDeliveries(usage?.business_niche);
 
   const initial = (user?.name || user?.email || "U").trim().charAt(0).toUpperCase();
 
@@ -130,6 +138,8 @@ export function DashboardNav() {
   const navItems = allNavItems.filter((item) => {
     if (item.gate === "INFLUENCER") return user?.is_influencer === true;
     if (item.gate === "STAYS") return showStays;
+    if (item.gate === "BOARD") return showBoard;
+    if (item.gate === "DELIVERIES") return showDeliveries;
     return true;
   });
 
