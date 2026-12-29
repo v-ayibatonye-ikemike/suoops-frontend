@@ -2,13 +2,14 @@
  * Phone Number Section
  *
  * Allows users to add their WhatsApp phone number.
- * Phone is auto-verified on save — no OTP needed.
+ * A saved number is pending until verified via the WhatsApp bot or a code.
  */
 
 "use client";
 
 import { useCallback, useState, useEffect } from "react";
 import { requestPhoneChangeOtp, savePhone } from "./phone-api";
+import { PhoneCodeVerify } from "./phone-code-verify";
 import { Button } from "@/components/ui/button";
 
 /**
@@ -54,6 +55,10 @@ export function PhoneNumberSection({
   // Step-up OTP challenge (shown when CHANGING an existing number).
   const [otpChallenge, setOtpChallenge] = useState(false);
   const [otpCode, setOtpCode] = useState("");
+  // A saved number the owner still has to prove (bot message or code).
+  const [awaitingVerify, setAwaitingVerify] = useState<string | null>(
+    pendingPhone && pendingPhone !== currentPhone ? pendingPhone : null,
+  );
 
   useEffect(() => {
     if (currentPhone) {
@@ -103,12 +108,16 @@ export function PhoneNumberSection({
           phone: normalizedPhone,
           otp: isChange ? otpCode.trim() : undefined,
         });
-        setPhone(normalizedPhone);
-        setStep("verified");
         setOtpChallenge(false);
         setOtpCode("");
         setSuccess(result.detail || "Phone number saved!");
-        onPhoneVerified?.(normalizedPhone);
+        if (normalizedPhone === currentPhone) {
+          setPhone(normalizedPhone);
+          setStep("verified");
+          onPhoneVerified?.(normalizedPhone);
+        } else {
+          setAwaitingVerify(normalizedPhone);
+        }
       } catch (err) {
         const message =
           (err as { response?: { data?: { detail?: string } } })?.response?.data
@@ -120,6 +129,43 @@ export function PhoneNumberSection({
     },
     [onPhoneVerified, currentPhone, pendingPhone, otpChallenge, otpCode],
   );
+
+  if (awaitingVerify) {
+    return (
+      <div className="space-y-4">
+        {success && (
+          <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+            {success}
+          </div>
+        )}
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          <p className="font-semibold">Verify {awaitingVerify.replace(/\d(?=(?:\D*\d){4})/g, "•")}</p>
+          <p className="mt-1">
+            Message the SuoOps bot from this number, or get a code on WhatsApp.
+            {currentPhone ? " Your current number stays active until then." : ""}
+          </p>
+          <a
+            href="https://wa.me/2348106865807?text=Hi"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-3 inline-flex min-h-11 items-center font-semibold text-emerald-700 underline"
+          >
+            Open WhatsApp
+          </a>
+          <PhoneCodeVerify
+            phone={awaitingVerify}
+            onVerified={() => {
+              setPhone(awaitingVerify);
+              setAwaitingVerify(null);
+              setStep("verified");
+              setSuccess("Phone verified.");
+              onPhoneVerified?.(awaitingVerify);
+            }}
+          />
+        </div>
+      </div>
+    );
+  }
 
   // ── Verified state ────────────────────────────────────────────────
   if (step === "verified") {
