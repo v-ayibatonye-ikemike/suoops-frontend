@@ -32,7 +32,25 @@ export interface ProductCategoryUpdate {
 }
 
 // Product Types
-export interface Product {
+export type FulfilmentType = "physical" | "service" | "digital" | "stay";
+
+/** Stay (shortlet/hotel unit) fields. Money is in naira; `stay_address`/`stay_directions` are private. */
+export interface StayFields {
+  weekend_price?: number | string | null;
+  units_available?: number | null;
+  min_nights?: number | null;
+  max_nights?: number | null;
+  max_guests?: number | null;
+  check_in_time?: string | null;
+  check_out_time?: string | null;
+  cleaning_fee?: number | string | null;
+  caution_fee?: number | string | null;
+  house_rules?: string | null;
+  stay_address?: string | null;
+  stay_directions?: string | null;
+}
+
+export interface Product extends StayFields {
   id: number;
   sku: string;
   name: string;
@@ -48,7 +66,7 @@ export interface Product {
   unit: string;
   is_active: boolean;
   track_stock: boolean;
-  fulfilment_type: "physical" | "service" | "digital";
+  fulfilment_type: FulfilmentType;
   duration_minutes?: number | null;
   image_url?: string | null;
   storefront_featured?: boolean;
@@ -62,7 +80,7 @@ export interface Product {
   updated_at?: string | null;
 }
 
-export interface ProductCreate {
+export interface ProductCreate extends StayFields {
   sku: string;
   name: string;
   description?: string | null;
@@ -75,12 +93,12 @@ export interface ProductCreate {
   reorder_quantity?: number;
   unit?: string;
   track_stock?: boolean;
-  fulfilment_type?: "physical" | "service" | "digital";
+  fulfilment_type?: FulfilmentType;
   duration_minutes?: number | null;
   image_url?: string | null;
 }
 
-export interface ProductUpdate {
+export interface ProductUpdate extends StayFields {
   sku?: string;
   name?: string;
   description?: string | null;
@@ -94,7 +112,7 @@ export interface ProductUpdate {
   unit?: string;
   track_stock?: boolean;
   is_active?: boolean;
-  fulfilment_type?: "physical" | "service" | "digital";
+  fulfilment_type?: FulfilmentType;
   duration_minutes?: number | null;
   image_url?: string | null;
 }

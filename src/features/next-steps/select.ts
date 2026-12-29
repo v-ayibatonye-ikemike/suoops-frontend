@@ -7,6 +7,7 @@ import {
   type Suggestion,
   type TriggerContext,
 } from "./registry";
+import { nicheNextSteps } from "@/features/business-niche/niches";
 
 export const COOLDOWN_MS = 10 * 60 * 1000;
 export const MAX_NUDGES_PER_DAY = 3;
@@ -63,7 +64,8 @@ export function canNudge(state: NextStepState, now: number): boolean {
 
 export function pickForTrigger(trigger: NextStepTrigger, input: SelectionInput): Suggestion | null {
   if (!canNudge(input.state, input.now)) return null;
-  for (const entry of TRIGGER_SUGGESTIONS[trigger] ?? []) {
+  const nicheFirst = trigger === "business_niche_saved" ? nicheNextSteps(input.ctx?.niche) : [];
+  for (const entry of [...nicheFirst, ...(TRIGGER_SUGGESTIONS[trigger] ?? [])]) {
     const id = typeof entry === "string" ? entry : entry.id;
     if (typeof entry !== "string" && !entry.when(input.usage, input.ctx ?? {})) continue;
     const suggestion = SUGGESTIONS[id];
@@ -72,8 +74,14 @@ export function pickForTrigger(trigger: NextStepTrigger, input: SelectionInput):
   return null;
 }
 
+/** Home order: the business niche's own steps first (when set), then the default order. */
+export function homeOrder(niche: string | null | undefined): string[] {
+  const first = nicheNextSteps(niche);
+  return [...first, ...HOME_SUGGESTIONS.filter((id) => !first.includes(id))];
+}
+
 export function pickForHome(input: SelectionInput, limit = 3): Suggestion[] {
-  return HOME_SUGGESTIONS.map((id) => SUGGESTIONS[id])
+  return homeOrder(input.usage.business_niche).map((id) => SUGGESTIONS[id])
     .filter((suggestion): suggestion is Suggestion => Boolean(suggestion) && isAvailable(suggestion, input))
     .slice(0, limit);
 }

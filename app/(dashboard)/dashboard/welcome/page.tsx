@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   MessageCircle,
@@ -10,6 +10,7 @@ import {
   Bell,
   BarChart3,
   Smartphone,
+  CheckCircle2,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -17,6 +18,10 @@ import { apiClient } from "@/api/client";
 import { onboardingCompleteKey } from "@/features/dashboard/new-user-onboarding";
 import { useBusinessWorkflow } from "@/features/dashboard/business-workflows";
 import { MANUAL_INVOICE_MAX_FEE, MANUAL_INVOICE_MIN_FEE } from "@/constants/pricing";
+import { getApiErrorMessage } from "@/api/errors";
+import { useBusinessNiche, useSetBusinessNiche } from "@/features/business-niche/api";
+import { NichePicker } from "@/features/business-niche/niche-picker";
+import { getNiche } from "@/features/business-niche/niches";
 
 const BOT_NUMBER = "2348106865807";
 
@@ -41,10 +46,44 @@ function markOnboardingComplete(userId?: number) {
   }
 }
 
+/** Step 1: what kind of business is this? Pre-selects the server suggestion. */
+function NicheStep({ suggested, onDone }: { suggested: string | null; onDone: () => void }) {
+  const save = useSetBusinessNiche();
+  const [choice, setChoice] = useState<string | null>(suggested);
+  return (
+    <section aria-labelledby="niche-step-title" className="mb-6 rounded-2xl bg-white/10 p-5 text-white backdrop-blur">
+      <p className="text-xs font-semibold uppercase tracking-wide text-brand-chartreuse">Step 1 of 2</p>
+      <h2 id="niche-step-title" className="mt-1 text-lg font-bold">What kind of business do you run?</h2>
+      <p className="mt-1 text-sm text-white/80">We use this to set up your store button, your item types and the tips you see. You can change it later in Settings.</p>
+      <div className="mt-4">
+        <NichePicker value={choice} onChange={setChoice} suggested={suggested} tone="dark" disabled={save.isPending} />
+      </div>
+      {save.isError && (
+        <p role="alert" className="mt-3 rounded-lg bg-white px-3 py-2 text-sm text-red-800">
+          {getApiErrorMessage(save.error, "Could not save your business type. Please try again.")}
+        </p>
+      )}
+      <button
+        type="button"
+        disabled={!choice || save.isPending}
+        onClick={() => choice && save.mutate(choice, { onSuccess: onDone })}
+        className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-chartreuse px-5 text-base font-bold text-brand-evergreen disabled:opacity-60"
+      >
+        {save.isPending ? "Saving…" : "Continue"}
+        <ArrowRight aria-hidden className="h-4 w-4" />
+      </button>
+      <button type="button" onClick={onDone} className="mt-2 min-h-11 w-full text-sm font-medium text-white/80 underline">
+        Skip for now
+      </button>
+    </section>
+  );
+}
+
 /**
  * Post-signup welcome screen.
  *
  * Structure (top to bottom):
+ *   0. Business type (only until it is confirmed or skipped)
  *   1. Hero + two equal CTAs above the fold (WhatsApp + Web)
  *   2. How to create an invoice (step-by-step)
  *   3. What SuoOps does for your business (benefits)
@@ -74,6 +113,11 @@ export default function WelcomeOnboardingPage() {
       router.replace("/dashboard");
     }
   }, [user, router]);
+
+  const nicheQuery = useBusinessNiche();
+  const [nicheStepDone, setNicheStepDone] = useState(false);
+  const showNicheStep = !nicheStepDone && nicheQuery.data != null && !nicheQuery.data.business_niche_confirmed;
+  const niche = getNiche(nicheQuery.data?.business_niche);
 
   const firstName = user?.name?.split(" ")[0] || "there";
   const bizName = user?.business_name || "your business";
@@ -118,6 +162,10 @@ export default function WelcomeOnboardingPage() {
           </p>
         </div>
 
+        {showNicheStep ? (
+          <NicheStep suggested={nicheQuery.data?.suggested_niche ?? null} onDone={() => setNicheStepDone(true)} />
+        ) : (
+        <>
         {/* Primary CTA — WhatsApp */}
         <a
           href={whatsappLink}
@@ -191,6 +239,16 @@ export default function WelcomeOnboardingPage() {
         {/* Benefits */}
         <div className="mb-6 rounded-2xl bg-white/10 backdrop-blur p-5 text-white">
           <h2 className="text-base font-bold mb-4">What SuoOps does for {bizName}</h2>
+          {niche && (
+            <ul aria-label={`For ${niche.label.toLowerCase()}`} className="mb-4 space-y-2">
+              {niche.points.map((point) => (
+                <li key={point} className="flex items-start gap-3 text-sm">
+                  <CheckCircle2 aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-brand-chartreuse" />
+                  <span>{point}</span>
+                </li>
+              ))}
+            </ul>
+          )}
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="flex items-start gap-3">
               <Zap className="h-5 w-5 text-brand-chartreuse shrink-0 mt-0.5" />
@@ -253,6 +311,8 @@ export default function WelcomeOnboardingPage() {
           <MessageCircle className="h-5 w-5" />
           Create Your First Invoice
         </a>
+        </>
+        )}
       </div>
     </main>
   );

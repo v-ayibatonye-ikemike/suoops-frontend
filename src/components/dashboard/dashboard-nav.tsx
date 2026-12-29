@@ -7,6 +7,7 @@ import { useDashboardRoute } from "./use-dashboard-route";
 import { useQuery } from "@tanstack/react-query";
 import {
   BarChart3,
+  BedDouble,
   ChevronDown,
   FileText,
   HandCoins,
@@ -27,6 +28,8 @@ import {
 import { useLogout } from "@/features/auth/use-auth-session";
 import { apiClient } from "@/api/client";
 import { components } from "@/api/types.generated";
+import { usesStays } from "@/features/business-niche/niches";
+import { useFeatureUsage } from "@/features/next-steps/use-feature-usage";
 import { useNewInvoiceDrawer } from "@/features/dashboard/new-invoice-provider";
 import { WhatsAppQuickCreate } from "@/features/dashboard/whatsapp-quick-create";
 import { SupportErrorBanner } from "@/features/support/support-error-banner";
@@ -37,7 +40,7 @@ interface NavItem {
   href: string;
   label: string;
   Icon: typeof FileText;
-  gate: "CASH_DASHBOARD" | "INVENTORY" | "TAX_REPORTS" | "INFLUENCER" | null;
+  gate: "CASH_DASHBOARD" | "INVENTORY" | "TAX_REPORTS" | "INFLUENCER" | "STAYS" | null;
 }
 
 const allNavItems: NavItem[] = [
@@ -49,6 +52,7 @@ const allNavItems: NavItem[] = [
   { href: "/dashboard/tax", label: "Tax", Icon: Landmark, gate: "TAX_REPORTS" },
   { href: "/dashboard/business", label: "My Business", Icon: Building2, gate: null },
   { href: "/dashboard/storefront", label: "My Storefront", Icon: Store, gate: null },
+  { href: "/dashboard/stays", label: "Stays", Icon: BedDouble, gate: "STAYS" },
   { href: "/dashboard/settings#online-payments", label: "Payments", Icon: CreditCard, gate: null },
   { href: "/dashboard/earnings", label: "Earnings", Icon: TrendingUp, gate: "INFLUENCER" },
   { href: "/dashboard/settings", label: "Account settings", Icon: SettingsIcon, gate: null },
@@ -117,11 +121,15 @@ export function DashboardNav() {
     return () => document.removeEventListener("keydown", handler);
   }, [newInvoice]);
 
+  const { data: usage } = useFeatureUsage();
+  const showStays = usage?.has_stays === true || usesStays(usage?.business_niche);
+
   const initial = (user?.name || user?.email || "U").trim().charAt(0).toUpperCase();
 
   // Filter nav items: feature gates are all free now; only INFLUENCER is gated.
   const navItems = allNavItems.filter((item) => {
     if (item.gate === "INFLUENCER") return user?.is_influencer === true;
+    if (item.gate === "STAYS") return showStays;
     return true;
   });
 

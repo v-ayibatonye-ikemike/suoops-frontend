@@ -18,6 +18,7 @@ import { AIPreferencesSection } from "@/features/settings/ai-preferences-section
 import { MerchantVerificationSection } from "@/features/settings/merchant-verification-section";
 import { SettingsNavigation, type SettingsScreen } from "@/features/settings/settings-navigation";
 import { RecordsExportSection } from "@/features/settings/records-export-section";
+import { BusinessNicheSection } from "@/features/business-niche/business-niche-section";
 
 type CurrentUser = components["schemas"]["UserOut"] & { wallet_balance_kobo?: number; pending_phone?: string | null };
 const panel = "divide-y divide-brand-border rounded-xl border border-brand-border bg-white px-5";
@@ -40,8 +41,12 @@ export default function SettingsPage() {
   function screen(id: SettingsScreen) {
     switch (id) {
       case "business-profile":
+        return <div className={panel}>
+          <div className="py-5"><BankDetailsForm key={id} mode="business" /></div>
+          <BusinessNicheSection />
+        </div>;
       case "bank":
-        return <div className={`${panel} py-5`}><BankDetailsForm key={id} mode={id === "bank" ? "bank" : "business"} /></div>;
+        return <div className={`${panel} py-5`}><BankDetailsForm key={id} mode="bank" /></div>;
       case "logo":
         return <div className={panel}>
           <section className="py-5"><h3 className="mb-3 font-semibold">Business logo</h3><LogoUpload /></section>

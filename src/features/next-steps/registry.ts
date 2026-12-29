@@ -1,8 +1,10 @@
 import {
   BarChart3,
+  BedDouble,
   Bike,
   Building2,
   CalendarClock,
+  CalendarDays,
   Camera,
   CreditCard,
   Download,
@@ -10,6 +12,7 @@ import {
   HandCoins,
   ImageIcon,
   Landmark,
+  Link2,
   ListChecks,
   MessageCircle,
   Package,
@@ -55,6 +58,11 @@ export interface FeatureUsage {
   bank_details_set: boolean;
   tax_profile_set: boolean;
   team_members_count: number;
+  /** Stays (shortlets/hotels). Optional so older API responses still type-check. */
+  has_stays?: boolean;
+  has_calendar_sync?: boolean;
+  business_niche?: string | null;
+  business_niche_set?: boolean;
 }
 
 /** Completed actions that can hand off to a next feature. Each is fired from a real success handler. */
@@ -75,13 +83,17 @@ export type NextStepTrigger =
   | "tax_report_downloaded"
   | "tax_profile_saved"
   | "bank_details_saved"
-  | "logo_uploaded";
+  | "logo_uploaded"
+  | "stay_booking_logged"
+  | "business_niche_saved";
 
 export interface TriggerContext {
   invoiceId?: string;
   productId?: number;
   groupOrderId?: number;
   fulfilmentType?: string;
+  /** Business niche key just saved; its own next steps are tried first. */
+  niche?: string;
 }
 
 export interface Suggestion {
@@ -294,6 +306,43 @@ const list: Suggestion[] = [
     isRelevant: (_u, ctx) => Boolean(ctx.productId),
   },
   {
+    id: "add-stay-unit",
+    icon: BedDouble,
+    title: "List your apartment or rooms",
+    why: "Add each apartment or room type with a nightly price. Guests pick dates on your store and only free nights can be booked.",
+    ctaLabel: "Add a stay",
+    href: "/dashboard/inventory?create=1&assistant=product&type=stay",
+    isRelevant: (u) => !u.has_stays,
+  },
+  {
+    id: "stays-calendar",
+    icon: CalendarDays,
+    title: "See who is checking in",
+    why: "Your stays calendar shows booked and free nights, today's arrivals and departures, and lets you block nights you are not taking guests.",
+    ctaLabel: "Open stays calendar",
+    href: "/dashboard/stays",
+    isRelevant: (u) => Boolean(u.has_stays),
+  },
+  {
+    id: "stays-calendar-sync",
+    icon: Link2,
+    title: "Stop double bookings with Airbnb or Booking.com",
+    why: "Copy your SuoOps calendar link into Airbnb or Booking.com, and paste theirs into SuoOps, so nights booked anywhere are blocked everywhere.",
+    ctaLabel: "Connect calendars",
+    href: "/dashboard/stays#calendar-sync",
+    ownerOnly: true,
+    isRelevant: (u) => Boolean(u.has_stays) && !u.has_calendar_sync,
+  },
+  {
+    id: "sell-tickets",
+    icon: Ticket,
+    title: "Sell tickets for your event",
+    why: "Create a ticket item, share your store link, and check each guest in once at the door.",
+    ctaLabel: "Create tickets",
+    href: "/dashboard/storefront/tickets",
+    isRelevant: (u) => !u.has_ticket_event,
+  },
+  {
     id: "records-export",
     icon: Download,
     title: "Keep a copy of all your records",
@@ -418,6 +467,8 @@ export const TRIGGER_SUGGESTIONS: Record<NextStepTrigger, TriggerEntry[]> = {
   store_published: ["add-product-photos", "bookable-service", "online-payments"],
   store_link_copied: ["log-chat-orders", "group-orders"],
   product_added: [
+    { id: "stays-calendar-sync", when: (_u, ctx) => ctx.fulfilmentType === "stay" },
+    { id: "stays-calendar", when: (_u, ctx) => ctx.fulfilmentType === "stay" },
     "open-store",
     { id: "group-orders", when: (_u, ctx) => ctx.fulfilmentType === "physical" },
   ],
@@ -431,6 +482,8 @@ export const TRIGGER_SUGGESTIONS: Record<NextStepTrigger, TriggerEntry[]> = {
   tax_profile_saved: ["tax-report"],
   bank_details_saved: ["online-payments", "add-logo"],
   logo_uploaded: ["open-store"],
+  stay_booking_logged: ["stays-calendar-sync", "online-payments"],
+  business_niche_saved: ["open-store", "track-stock"],
 };
 
 /** Dashboard "Next steps for your business" order (the top three available are shown). */

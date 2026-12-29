@@ -8,6 +8,7 @@ import { ActiveOrders, OrderSchedule } from "@/features/storefront/active-orders
 import { LogOrder } from "@/features/storefront/log-order";
 import { RequestInbox } from "@/features/storefront/request-inbox";
 import { TopCustomers } from "@/features/storefront/top-customers";
+import { StaysLink } from "@/features/stays/stays-link";
 
 export default function StoreOrders() {
   const history = useInfiniteQuery({
@@ -24,6 +25,7 @@ export default function StoreOrders() {
   return <main className="mx-auto max-w-3xl space-y-4 px-4 py-6 text-brand-text">
     <Link className="inline-flex min-h-11 items-center text-brand-jadeText" href="/dashboard/storefront">← My Storefront</Link>
     <h1 className="text-2xl font-bold">Customer orders</h1>
+    <StaysLink />
     <LogOrder />
     <RequestInbox />
     <OrderSchedule />

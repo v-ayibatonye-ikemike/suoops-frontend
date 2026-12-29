@@ -19,6 +19,8 @@ import type { components } from "@/api/types";
 import { InventoryAdviser } from "@/features/inventory/inventory-adviser";
 import { useTeamRole } from "@/features/settings/use-team-role";
 import { PurchaseOrders } from "@/features/inventory/purchase-orders";
+import { useBusinessNiche } from "@/features/business-niche/api";
+import { defaultItemType, type NicheItemType } from "@/features/business-niche/niches";
 
 type CurrentUser = components["schemas"]["UserOut"];
 
@@ -27,7 +29,7 @@ export default function InventoryPage() {
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [adjustingProduct, setAdjustingProduct] = useState<Product | null>(null);
   const [guided, setGuided] = useState(false);
-  const [initialType, setInitialType] = useState<"physical" | "service">("physical");
+  const [initialType, setInitialType] = useState<NicheItemType>("physical");
   const [entryError, setEntryError] = useState<string | null>(null);
   const [showAdvice, setShowAdvice] = useState(false);
   const role = useTeamRole();
@@ -37,6 +39,8 @@ export default function InventoryPage() {
   const stockFilter = requestedStock === "low" || requestedStock === "out" ? requestedStock : "all";
   const pathname = usePathname();
   const router = useRouter();
+  const nicheQuery = useBusinessNiche();
+  const niche = nicheQuery.data?.business_niche ?? null;
   const handledCreate = useRef<string | null>(null);
 
   // Fetch current user to check plan
@@ -54,13 +58,16 @@ export default function InventoryPage() {
       handledCreate.current = null;
       return;
     }
-    if (isLoading || role.loading || role.error) return;
+    if (isLoading || role.loading || role.error || nicheQuery.isLoading) return;
     const key = searchParams.toString();
     if (handledCreate.current === key) return;
     handledCreate.current = key;
     const params = new URLSearchParams(key);
     const guidedProduct = params.get("assistant") === "product";
-    const itemType = guidedProduct && params.get("type") === "service" ? "service" : "physical";
+    const requestedType = guidedProduct ? params.get("type") : null;
+    const itemType: NicheItemType = requestedType === "service" || requestedType === "stay"
+      ? requestedType
+      : requestedType === "physical" ? "physical" : defaultItemType(niche);
     params.delete("create");
     if (guidedProduct) {
       params.delete("assistant");
@@ -80,7 +87,7 @@ export default function InventoryPage() {
     setGuided(guidedProduct);
     setInitialType(itemType);
     setShowProductForm(true);
-  }, [searchParams, pathname, router, isLoading, role.loading, role.error, canEdit, showProductForm, adjustingProduct]);
+  }, [searchParams, pathname, router, isLoading, role.loading, role.error, canEdit, showProductForm, adjustingProduct, niche, nicheQuery.isLoading]);
 
   const closeProductForm = useCallback(() => {
     setShowProductForm(false);
@@ -102,7 +109,7 @@ export default function InventoryPage() {
     setEntryError(null);
     setEditingProduct(null);
     setGuided(false);
-    setInitialType("physical");
+    setInitialType(defaultItemType(niche));
     setShowProductForm(true);
   };
 
@@ -179,6 +186,7 @@ export default function InventoryPage() {
           product={editingProduct}
           guided={guided}
           initialType={initialType}
+          niche={niche}
           onClose={closeProductForm}
         />
       )}

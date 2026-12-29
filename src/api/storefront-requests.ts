@@ -164,6 +164,12 @@ export interface LogOrderInput {
   notes?: string | null;
   rider_name?: string | null;
   rider_phone?: string | null;
+  /** Stays only: dates are `YYYY-MM-DD`; nights run [check_in, check_out). */
+  check_in?: string | null;
+  check_out?: string | null;
+  guests?: number | null;
+  /** Stays only: true secures the dates now (guest already paid or trusted). */
+  confirmed?: boolean;
 }
 
 export async function logOrder(input: LogOrderInput) {

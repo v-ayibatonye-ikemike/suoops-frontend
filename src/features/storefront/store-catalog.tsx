@@ -12,6 +12,8 @@ import { orderUpdatesLink } from "@/constants/whatsapp";
 import { BuyerShoppingAssistant } from "./buyer-shopping-assistant";
 import { CurrentLocationCapture, type CapturedLocation } from "./current-location-capture";
 import type { StoreEvent } from "@/api/tickets";
+import { StayBooking, type StayProduct } from "@/features/stays/stay-booking";
+import type { PublicStayInfo } from "@/features/stays/types";
 
 async function preparePhoto(file: File) {
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) {
@@ -50,12 +52,19 @@ export type StoreProduct = {
   in_stock: boolean;
   category?: string | null;
   category_id?: number | null;
-  fulfilment_type?: "physical" | "service" | "digital" | null;
+  fulfilment_type?: "physical" | "service" | "digital" | "stay" | null;
   duration_minutes?: number | null;
   pack_price?: number | null;
   /** Present when the product is an event ticket. */
   event?: StoreEvent | null;
+  /** Present when the product is a stay (shortlet/hotel unit). */
+  stay?: PublicStayInfo | null;
 };
+
+/** Stays are booked by dates in their own drawer, never through the cart. */
+const asStay = (p: StoreProduct | undefined): StayProduct | null =>
+  p && p.fulfilment_type === "stay" && p.stay ? { id: p.id, name: p.name, description: p.description, stay: p.stay } : null;
+const STAY_CTA = "Check availability";
 
 /** Ticket sales close when the event starts; such products can't be restocked, so no "Notify me". */
 const salesClosed = (p: StoreProduct) => p.event?.sale_state === "started" || p.event?.sale_state === "ended";
@@ -176,6 +185,7 @@ export function StoreCatalog({
 
   // "Notify me when back in stock" for a sold-out product.
   const [notifyFor, setNotifyFor] = useState<StoreProduct | null>(null);
+  const [stayFor, setStayFor] = useState<StayProduct | null>(null);
 
   const categories = useMemo(() => {
     const set = new Set<string>();
@@ -208,6 +218,7 @@ export function StoreCatalog({
 
   const canAdd = (id: number) =>
     !submitting &&
+    !asStay(productById.get(id)) &&
     Boolean(productById.get(id)?.in_stock) &&
     (cart[id] ?? 0) < MAX_PRODUCT_QUANTITY &&
     ((cart[id] ?? 0) > 0 || cartEntries.length < MAX_CART_PRODUCTS);
@@ -246,6 +257,11 @@ export function StoreCatalog({
     const pid = Number(new URLSearchParams(window.location.search).get("p"));
     if (!pid) return;
     const product = productById.get(pid);
+    const stay = asStay(product);
+    if (stay) {
+      setStayFor(stay);
+      return;
+    }
     if (product && product.in_stock) {
       setCart((c) => (c[pid] ? c : { ...c, [pid]: 1 }));
       setCheckoutOpen(true);
@@ -280,7 +296,7 @@ export function StoreCatalog({
         const next: Record<number, number> = {};
         for (const line of order.lines) {
           const product = line.product_id ? productById.get(line.product_id) : undefined;
-          if (product?.in_stock && Object.keys(next).length < MAX_CART_PRODUCTS) {
+          if (product?.in_stock && !asStay(product) && Object.keys(next).length < MAX_CART_PRODUCTS) {
             next[product.id] = Math.min(MAX_PRODUCT_QUANTITY, (next[product.id] ?? 0) + line.quantity);
           }
         }
@@ -629,7 +645,9 @@ export function StoreCatalog({
     <>
       {!onlinePaymentsEnabled && (
         <div className="mb-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-center text-sm text-slate-600">
-          Choose items to request an invoice. You can add a reference photo and, for physical items, a delivery address. No payment is taken here.
+          {products.length > 0 && products.every((p) => asStay(p))
+            ? "Tap Check availability, choose your dates and request to book. The host sends you an invoice. No payment is taken here."
+            : "Choose items to request an invoice. You can add a reference photo and, for physical items, a delivery address. No payment is taken here."}
         </div>
       )}
       {merchantVerified && (
@@ -639,7 +657,11 @@ export function StoreCatalog({
           products={products}
           cartProductIds={cartEntries.map(([id]) => Number(id))}
           canAddToCart
-          onAdd={add}
+          onAdd={(id) => {
+            const stay = asStay(productById.get(id));
+            if (stay) setStayFor(stay);
+            else add(id);
+          }}
         />
       )}
       {/* Search + category filter */}
@@ -794,7 +816,15 @@ export function StoreCatalog({
                   )}
                 </div>
 
-                {p.in_stock ? (
+                {asStay(p) && p.in_stock ? (
+                  <button
+                    type="button"
+                    onClick={() => setStayFor(asStay(p))}
+                    className="mt-2 min-h-11 rounded-xl bg-brand-evergreen py-2 text-sm font-semibold text-white transition hover:bg-brand-jadeHover"
+                  >
+                    {STAY_CTA}
+                  </button>
+                ) : p.in_stock ? (
                   qty > 0 ? (
                     <div className="mt-2 flex items-center justify-between rounded-lg bg-brand-jade/10 py-1 [&_button]:h-11 [&_button]:w-11">
                       <button
@@ -845,6 +875,8 @@ export function StoreCatalog({
         })}
       </div>
 
+      <StayBooking slug={slug} product={stayFor} onlinePaymentsEnabled={onlinePaymentsEnabled} onClose={() => setStayFor(null)} />
+
       <Drawer open={!!detail} onClose={() => setDetailId(null)} title={detail?.name ?? "Product details"} size="max-w-md">
         {detail && <div className="space-y-4 break-words">
           {detail.image_url && !failedImages.has(detail.image_url) && (
@@ -861,7 +893,15 @@ export function StoreCatalog({
           </p>}
           <p>{detail.in_stock ? "In stock" : unavailableLabel(detail)}{detail.category && ` · ${detail.category}`}</p>
           {detail.description && <p className="whitespace-pre-wrap">{detail.description}</p>}
-          {detail.in_stock && <button type="button" disabled={!canAdd(detail.id)}
+          {detail.stay && <p className="text-sm">
+            Check-in from {detail.stay.check_in_time} · Check-out by {detail.stay.check_out_time}
+            {detail.stay.max_guests ? ` · Sleeps ${detail.stay.max_guests}` : ""}
+            {detail.stay.min_nights > 1 ? ` · Minimum ${detail.stay.min_nights} nights` : ""}
+          </p>}
+          {detail.in_stock && asStay(detail) && <button type="button"
+            className="min-h-12 w-full rounded-xl bg-brand-evergreen font-semibold text-white"
+            onClick={() => { setStayFor(asStay(detail)); setDetailId(null); }}>{STAY_CTA}</button>}
+          {detail.in_stock && !asStay(detail) && <button type="button" disabled={!canAdd(detail.id)}
             className="min-h-12 w-full rounded-xl bg-brand-evergreen font-semibold text-white disabled:opacity-50"
             onClick={() => { add(detail.id); setDetailId(null); }}>Add to cart</button>}
           {!detail.in_stock && !salesClosed(detail) && <button type="button" className="min-h-12 w-full rounded-xl border font-semibold"
@@ -869,7 +909,7 @@ export function StoreCatalog({
         </div>}
       </Drawer>
       {count > 0 && (
-        <div hidden={checkoutOpen || !!detail || !!notifyFor} className="sticky bottom-0 z-40 border-t border-slate-200 bg-white p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
+        <div hidden={checkoutOpen || !!detail || !!notifyFor || !!stayFor} className="sticky bottom-0 z-40 border-t border-slate-200 bg-white p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
           <button
             type="button"
             onClick={() => { setRequestSent(false); setCheckoutOpen(true); }}

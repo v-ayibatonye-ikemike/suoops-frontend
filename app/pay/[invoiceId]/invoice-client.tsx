@@ -170,7 +170,9 @@ export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl, returning
       );
 
       if (!response.ok) {
-        throw new Error("Unable to update invoice. Please try again.");
+        // 409s carry guest-facing reasons (e.g. stay dates taken or booking cancelled).
+        const failure = response.status === 409 ? await response.json().catch(() => null) : null;
+        throw new Error(typeof failure?.detail === "string" ? failure.detail : "Unable to update invoice. Please try again.");
       }
 
       const data = (await response.json()) as InvoicePublic;

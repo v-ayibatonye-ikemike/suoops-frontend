@@ -15,7 +15,9 @@ import { useCurrency } from "@/hooks/use-currency";
 import { getStorefront } from "@/api/payments-storefront";
 import { useBusinessWorkflow } from "@/features/dashboard/business-workflows";
 import { useNextStep } from "@/features/next-steps/next-step-provider";
+import { usesStays } from "@/features/business-niche/niches";
 import { ScanToPayModal } from "./scan-to-pay-modal";
+import { StayFieldsSection, stayDefaults, stayFieldsFrom, stayFieldsError } from "./stay-fields";
 import type { Product, ProductCreate, ProductUpdate } from "./types";
 
 interface ProductFormProps {
@@ -23,11 +25,13 @@ interface ProductFormProps {
   onClose: () => void;
   onSuccess?: () => void;
   guided?: boolean;
-  initialType?: "physical" | "service";
+  initialType?: "physical" | "service" | "stay";
+  /** Business niche key: the Stay option shows directly for stay businesses. */
+  niche?: string | null;
 }
 
 export function ProductForm({
-  product, onClose, onSuccess, guided = false, initialType = "physical",
+  product, onClose, onSuccess, guided = false, initialType = "physical", niche = null,
 }: ProductFormProps) {
   const { complete } = useBusinessWorkflow();
   const { completed } = useNextStep();
@@ -70,7 +74,12 @@ export function ProductForm({
     track_stock: product?.track_stock ?? initialType === "physical",
     fulfilment_type: product?.fulfilment_type ?? initialType,
     duration_minutes: product?.duration_minutes ?? null,
+    ...(product?.fulfilment_type === "stay"
+      ? stayFieldsFrom(product)
+      : !product && initialType === "stay" ? { ...stayDefaults(), track_stock: false, unit: "night" } : {}),
   });
+  const stayFirst = usesStays(niche);
+  const [showMoreTypes, setShowMoreTypes] = useState(false);
 
   const [error, setError] = useState<string | null>(null);
   const [imageFile, setImageFile] = useState<File | null>(null);
@@ -103,6 +112,14 @@ export function ProductForm({
     if (storefrontLoading || storefrontError) {
       setError("Please wait for storefront requirements to load, or retry the check before saving.");
       return;
+    }
+
+    if (formData.fulfilment_type === "stay") {
+      const stayError = stayFieldsError(formData);
+      if (stayError) {
+        setError(stayError);
+        return;
+      }
     }
 
     // Storefront items must show buyers a description and a real photo.
@@ -152,9 +169,36 @@ export function ProductForm({
   const isLoading =
     createProduct.isPending || updateProduct.isPending || uploadImage.isPending;
   const physical = formData.fulfilment_type === "physical";
+  const stay = formData.fulfilment_type === "stay";
+  const service = !physical && !stay;
+  const chooseStay = () =>
+    setFormData((prev) => ({
+      ...stayDefaults(),
+      ...prev,
+      track_stock: false,
+      unit: "night",
+      duration_minutes: null,
+      fulfilment_type: "stay",
+    }));
+  const stayButton = (
+    <button
+      type="button"
+      aria-pressed={stay}
+      onClick={chooseStay}
+      className={`rounded-xl border-2 p-3 text-left transition ${
+        stay
+          ? "border-brand-jade bg-emerald-50 dark:bg-emerald-900/20"
+          : "border-gray-200 dark:border-gray-600 hover:border-gray-300"
+      }`}
+    >
+      <div className="text-xl">🛏️</div>
+      <div className="text-sm font-semibold text-gray-900 dark:text-white">Stay</div>
+      <div className="text-xs text-gray-500">Apartment or room, booked by night</div>
+    </button>
+  );
   const guidance = !formData.name.trim()
     ? {
-        title: physical ? "Name your product" : "Name your service",
+        title: stay ? "Name your apartment or room" : physical ? "Name your product" : "Name your service",
         text: "Use the name customers recognise. Include the size or variant if it matters.",
         button: "Go to name", target: nameRef,
       }
@@ -178,7 +222,9 @@ export function ProductForm({
             }
           : {
               title: "Review before saving",
-              text: physical
+              text: stay
+                ? "Check the nightly price, guests and check-in times. Review the details, then choose Add item to save."
+                : physical
                 ? "Check your opening stock: 0 means out of stock. Review the details, then choose Add item to save."
                 : "Leave availability blank for an unlimited service, or enter a limit. Review the details, then choose Add item to save.",
               button: physical ? "Review opening stock" : "Review and save",
@@ -229,7 +275,7 @@ export function ProductForm({
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
               What are you adding?
             </label>
-            <div className="grid grid-cols-2 gap-3">
+            <div className={`grid gap-3 ${stayFirst ? "grid-cols-3" : "grid-cols-2"}`}>
               <button
                 type="button"
                 aria-pressed={physical}
@@ -238,6 +284,7 @@ export function ProductForm({
                     ...formData,
                     track_stock: true,
                     fulfilment_type: "physical",
+                    ...(stay && { unit: "pcs" }),
                   })
                 }
                 className={`rounded-xl border-2 p-3 text-left transition ${
@@ -252,16 +299,17 @@ export function ProductForm({
               </button>
               <button
                 type="button"
-                aria-pressed={!physical}
+                aria-pressed={service}
                 onClick={() =>
                   setFormData({
                     ...formData,
                     track_stock: false,
                     fulfilment_type: "service",
+                    ...(stay && { unit: "pcs" }),
                   })
                 }
                 className={`rounded-xl border-2 p-3 text-left transition ${
-                  !physical
+                  service
                     ? "border-brand-jade bg-emerald-50 dark:bg-emerald-900/20"
                     : "border-gray-200 dark:border-gray-600 hover:border-gray-300"
                 }`}
@@ -270,7 +318,20 @@ export function ProductForm({
                 <div className="text-sm font-semibold text-gray-900 dark:text-white">Service</div>
                 <div className="text-xs text-gray-500">Freelance, digital — no delivery</div>
               </button>
+              {stayFirst && stayButton}
             </div>
+            {!stayFirst && (stay || showMoreTypes ? (
+              <div className="mt-3 grid grid-cols-2 gap-3">{stayButton}</div>
+            ) : (
+              <button
+                type="button"
+                aria-expanded={false}
+                onClick={() => setShowMoreTypes(true)}
+                className="mt-2 min-h-11 text-sm font-medium text-brand-jade hover:underline"
+              >
+                More item types
+              </button>
+            ))}
             {isEditing && (
               <p className="mt-2 text-xs text-gray-500">
                 Changing this only affects new orders. Orders already placed keep
@@ -299,7 +360,7 @@ export function ProductForm({
           {/* Name — the essential */}
           <div>
             <label htmlFor={`${formId}-name`} className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              {physical ? "Product name" : "Service name"}{" "}
+              {stay ? "Apartment or room name" : physical ? "Product name" : "Service name"}{" "}
               <span className="text-red-500">*</span>
             </label>
             <input
@@ -311,7 +372,9 @@ export function ProductForm({
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
               className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-sm focus:border-brand-jade focus:outline-none focus:ring-1 focus:ring-brand-jade"
               placeholder={
-                physical
+                stay
+                  ? "e.g. 2-bed apartment, Lekki"
+                  : physical
                   ? "e.g. Bag of rice, Red handbag"
                   : "e.g. Logo design, Consulting (per hour), Website build"
               }
@@ -321,7 +384,7 @@ export function ProductForm({
           {/* Price — the essential */}
           <div>
             <label htmlFor={`${formId}-price`} className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Price ({symbol}) <span className="text-red-500">*</span>
+              {stay ? "Nightly price" : "Price"} ({symbol}) <span className="text-red-500">*</span>
             </label>
             <input
               id={`${formId}-price`}
@@ -336,8 +399,19 @@ export function ProductForm({
               className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-sm focus:border-brand-jade focus:outline-none focus:ring-1 focus:ring-brand-jade"
               placeholder="0.00"
             />
-            <p className="mt-1 text-xs text-gray-500">What you charge customers.</p>
+            <p className="mt-1 text-xs text-gray-500">
+              {stay ? "What one night costs. Add a weekend price below if Friday and Saturday nights cost more." : "What you charge customers."}
+            </p>
           </div>
+
+          {stay && (
+            <StayFieldsSection
+              formId={formId}
+              symbol={symbol}
+              value={formData}
+              onChange={(patch) => setFormData((prev) => ({ ...prev, ...patch }))}
+            />
+          )}
 
           {/* Description — required for storefront items (buyer protection) */}
           <div>
@@ -427,7 +501,7 @@ export function ProductForm({
           </label>
 
           {/* Quantity — stock for products, optional availability for services */}
-          {(formData.track_stock || formData.fulfilment_type !== "physical") && (
+          {!stay && (formData.track_stock || formData.fulfilment_type !== "physical") && (
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label htmlFor={`${formId}-quantity`} className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
