@@ -7,6 +7,7 @@ import { useIdentity } from "@/features/tax/identity";
 import { IdentityPanel } from "./identity-panel";
 import { useUpdateTaxProfile } from "@/features/tax/use-update-tax-profile";
 import { useBusinessWorkflow } from "@/features/dashboard/business-workflows";
+import { useNextStep } from "@/features/next-steps/next-step-provider";
 import { action, CacRow, field, heading, panel, primary, Retry, useRegistration, type Registration } from "./tax-ui";
 
 export default function TaxProfileSettings() {
@@ -44,6 +45,7 @@ export default function TaxProfileSettings() {
 function ProfileForm({ registration }: { registration: Registration }) {
   const update = useUpdateTaxProfile();
   const { activeStep, complete } = useBusinessWorkflow();
+  const { completed } = useNextStep();
   const initial = {
     tin: registration.tin || "",
     business_type: registration.business_type || "mixed",
@@ -72,6 +74,7 @@ function ProfileForm({ registration }: { registration: Registration }) {
       }, { onSuccess: () => {
         setDraft(null);
         complete("save-tax-profile");
+        completed("tax_profile_saved");
       } });
     }}>
       <fieldset disabled={update.isPending} className="min-w-0 space-y-4">

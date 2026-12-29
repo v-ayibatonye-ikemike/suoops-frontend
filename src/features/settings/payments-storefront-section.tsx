@@ -21,6 +21,7 @@ import {
 import { getBankDetails } from "@/api/bank-details";
 import { Button } from "@/components/ui/button";
 import { useBusinessWorkflow } from "@/features/dashboard/business-workflows";
+import { useNextStep } from "@/features/next-steps/next-step-provider";
 import { CurrentLocationCapture, type CapturedLocation } from "@/features/storefront/current-location-capture";
 import { copyText, downloadDataUrl } from "@/lib/download";
 import { trackStorefrontEnabled } from "@/lib/gtag-events";
@@ -53,6 +54,7 @@ const clampTime = (v: string): string =>
 
 export function PaymentsStorefrontSection({ mode = "storefront" }: { mode?: "payments" | "storefront" }) {
   const { activeStep, complete } = useBusinessWorkflow();
+  const { completed } = useNextStep();
   const isStore = mode === "storefront";
   const queryClient = useQueryClient();
   const [copied, setCopied] = useState(false);
@@ -129,6 +131,7 @@ export function PaymentsStorefrontSection({ mode = "storefront" }: { mode?: "pay
         toast.success("Storefront enabled.");
       }
       queryClient.invalidateQueries({ queryKey: ["storefrontStatus"] });
+      completed("store_published");
     },
     onError: (error) => toast.error(errorMessage(error, "Could not enable your storefront.")),
   });
@@ -281,6 +284,7 @@ export function PaymentsStorefrontSection({ mode = "storefront" }: { mode?: "pay
     if (await copyText(link)) {
       setCopied(true);
       complete("copy-shop");
+      completed("store_link_copied");
       setTimeout(() => setCopied(false), 2000);
     } else {
       toast.error("Could not copy the link. Select and copy the store link instead.");

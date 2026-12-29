@@ -7,6 +7,7 @@ import { toast } from "react-hot-toast";
 import { apiClient } from "@/api/client";
 import { getApiErrorMessage } from "@/api/errors";
 import type { components } from "@/api/types";
+import { useNextStep } from "@/features/next-steps/next-step-provider";
 import { invalidateSalesQueries } from "./invalidate-sales-queries";
 
 type InvoiceDetail = components["schemas"]["InvoiceOutDetailed"];
@@ -29,6 +30,7 @@ async function updateInvoiceStatus(
 
 export function useUpdateInvoiceStatus(invoiceId: string | null) {
   const queryClient = useQueryClient();
+  const { completed } = useNextStep();
 
   const mutation = useMutation({
     mutationFn: (status: InvoiceStatusUpdate["status"]) => {
@@ -47,6 +49,7 @@ export function useUpdateInvoiceStatus(invoiceId: string | null) {
       queryClient.setQueryData(["invoice", invoiceId], data);
       invalidateSalesQueries(queryClient);
       toast.success(`Status updated to ${data.status}`);
+      if (data.status === "paid" && data.invoice_type !== "expense") completed("payment_recorded", { invoiceId });
     },
     onSettled: () => {
       if (invoiceId) {

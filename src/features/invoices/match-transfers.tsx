@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useNextStep } from "@/features/next-steps/next-step-provider";
 import { apiClient } from "@/api/client";
 
 type Candidate = {
@@ -73,18 +74,20 @@ function CreditRow({ credit, done, onRecord }: {
 /** Paste bank alerts or a statement; SuoOps suggests which unpaid invoice each credit pays. */
 export function MatchTransfers() {
   const client = useQueryClient();
+  const { completed } = useNextStep();
   const [text, setText] = useState("");
   const [recorded, setRecorded] = useState<Record<number, string>>({});
   const match = useMutation({
     mutationFn: async (value: string) => (await apiClient.post<MatchResult>("/invoices/match-transfers", { text: value })).data,
     onSuccess: () => setRecorded({}),
   });
-  const recordOne = async (credit: Credit, invoice: Candidate) => {
+  const recordOne = async (credit: Credit, invoice: Candidate, notify = true) => {
     const amount = Math.min(Number(credit.amount), Number(invoice.balance_due));
     await apiClient.post(`/invoices/${invoice.invoice_id}/payments`, { amount: amount.toFixed(2), source_text: credit.text });
     setRecorded(current => ({ ...current, [credit.index]: invoice.display_number ?? invoice.invoice_id }));
     void client.invalidateQueries({ queryKey: ["invoices"] });
     void client.invalidateQueries({ queryKey: ["invoice", invoice.invoice_id] });
+    if (notify) completed("transfers_matched");
   };
   const exact = match.data?.credits.filter(c => c.status === "matched" && c.match && !recorded[c.index]) ?? [];
   const [bulk, setBulk] = useState("");
@@ -92,8 +95,9 @@ export function MatchTransfers() {
     setBulk("");
     let failed = 0;
     for (const credit of exact) {
-      try { await recordOne(credit, credit.match!); } catch { failed += 1; }
+      try { await recordOne(credit, credit.match!, false); } catch { failed += 1; }
     }
+    if (failed < exact.length) completed("transfers_matched");
     if (failed) setBulk(`${failed} couldn't be saved. Try them one by one.`);
   };
   const loadFile = async (file: File | undefined) => { if (file) setText(await file.text()); };

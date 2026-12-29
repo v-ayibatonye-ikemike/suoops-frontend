@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNextStep } from "@/features/next-steps/next-step-provider";
 import {
   activeOrdersKey, getActiveOrders, getOrderSchedule, requestLimit, sendBalanceInvoice, updateOrderProgress,
   type ActiveOrder,
@@ -38,6 +39,7 @@ export function OrderSchedule() {
 
 export function ActiveOrders() {
   const client = useQueryClient();
+  const { completed } = useNextStep();
   const [offset, setOffset] = useState(0);
   const [copied, setCopied] = useState<number | null>(null);
   const orders = useQuery({
@@ -45,6 +47,11 @@ export function ActiveOrders() {
   });
   const progress = useMutation({
     mutationFn: ({ id, status }: { id: number; status: string }) => updateOrderProgress(id, status),
+    onSuccess: (_data, { id, status }) => {
+      if (status !== "completed") return;
+      const invoiceId = orders.data?.items.find((order) => order.id === id)?.invoice_id;
+      completed("order_completed", { invoiceId });
+    },
     onSettled: () => client.invalidateQueries({ queryKey: activeOrdersKey }),
   });
   const balance = useMutation({

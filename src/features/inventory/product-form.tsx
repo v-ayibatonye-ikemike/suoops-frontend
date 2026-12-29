@@ -14,6 +14,7 @@ import {
 import { useCurrency } from "@/hooks/use-currency";
 import { getStorefront } from "@/api/payments-storefront";
 import { useBusinessWorkflow } from "@/features/dashboard/business-workflows";
+import { useNextStep } from "@/features/next-steps/next-step-provider";
 import { ScanToPayModal } from "./scan-to-pay-modal";
 import type { Product, ProductCreate, ProductUpdate } from "./types";
 
@@ -29,6 +30,7 @@ export function ProductForm({
   product, onClose, onSuccess, guided = false, initialType = "physical",
 }: ProductFormProps) {
   const { complete } = useBusinessWorkflow();
+  const { completed } = useNextStep();
   const isEditing = !!product;
   const { symbol } = useCurrency();
   const formId = useId();
@@ -130,7 +132,10 @@ export function ProductForm({
       if (imageFile && productId) {
         await uploadImage.mutateAsync({ id: productId, file: imageFile });
       }
-      if (!isEditing && productId !== undefined) complete("save-product", productId);
+      if (!isEditing && productId !== undefined) {
+        complete("save-product", productId);
+        completed("product_added", { productId, fulfilmentType: formData.fulfilment_type });
+      }
       onSuccess?.();
       // If the user opted in, show the scan-to-pay QR for the saved product
       // instead of closing straight away.

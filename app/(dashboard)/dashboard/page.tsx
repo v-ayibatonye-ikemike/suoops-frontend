@@ -15,10 +15,10 @@ import { DashboardNudges } from "@/features/dashboard/dashboard-nudges";
 import { useNewInvoiceDrawer } from "@/features/dashboard/new-invoice-provider";
 import { WhatsAppQuickCreate } from "@/features/dashboard/whatsapp-quick-create";
 import { ActivationJourney } from "@/features/dashboard/activation-journey";
-import { FeatureDiscoveryTips } from "@/features/dashboard/feature-discovery-tips";
 import { SellerWorklist } from "@/features/dashboard/seller-worklist";
 import { CustomerActivity } from "@/features/dashboard/customer-activity";
 import { useTeamRole } from "@/features/settings/use-team-role";
+import { NextStepsHomeCard } from "@/features/next-steps/next-steps-home-card";
 
 type CurrentUser = components["schemas"]["UserOut"];
 
@@ -137,6 +137,7 @@ export default function DashboardPage() {
                       </Suspense>
                     </div>
                     <CustomerActivity />
+                    <NextStepsHomeCard />
                   </div>
 
                 </div>
@@ -152,7 +153,6 @@ export default function DashboardPage() {
                     <div className="mt-4 grid items-start gap-4 lg:grid-cols-[2fr_1fr]">
                       <CommerceCopilot />
                       <ProfessionalismScoreCard />
-                      <div className="lg:col-span-2"><FeatureDiscoveryTips /></div>
                     </div>
                   )}
                 </details>

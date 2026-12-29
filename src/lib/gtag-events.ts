@@ -119,3 +119,13 @@ export function trackPurchaseConversion(
   getGtag()?.("event", "purchase", params);
   trackAdsConversion(GADS_PURCHASE_LABEL, params);
 }
+
+export type NextStepEvent = "next_step_shown" | "next_step_clicked" | "next_step_dismissed";
+
+/** "What's next" suggestion analytics. Safe when gtag has not loaded (queues on dataLayer). */
+export function trackNextStep(
+  event: NextStepEvent,
+  params: { suggestion_id: string; trigger: string; dismiss_type?: "snooze" | "never" },
+) {
+  getGtag()?.("event", event, params);
+}

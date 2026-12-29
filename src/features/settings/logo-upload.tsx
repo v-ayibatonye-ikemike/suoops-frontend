@@ -9,6 +9,7 @@ import { apiClient } from "@/api/client";
 import type { components } from "@/api/types";
 import { Button } from "@/components/ui/button";
 import { useBusinessWorkflow } from "@/features/dashboard/business-workflows";
+import { useNextStep } from "@/features/next-steps/next-step-provider";
 
 type CurrentUser = components["schemas"]["UserOut"] & {
   storefront_cover_url?: string | null;
@@ -66,6 +67,7 @@ const getErrorMessage = (err: unknown, fallback: string): string => {
 
 function BrandingImageUpload({ kind }: { kind: BrandingImageKind }) {
   const { activeStep, complete } = useBusinessWorkflow();
+  const { completed } = useNextStep();
   const config = BRANDING_IMAGE_CONFIG[kind];
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -100,7 +102,10 @@ function BrandingImageUpload({ kind }: { kind: BrandingImageKind }) {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["currentUser"] });
-      if (kind === "logo") complete("upload-logo");
+      if (kind === "logo") {
+        complete("upload-logo");
+        completed("logo_uploaded");
+      }
       setSelectedFile(null);
       setPreviewUrl(null);
       setError("");

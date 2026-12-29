@@ -39,7 +39,6 @@ vi.mock("@/hooks/use-currency", () => ({
 vi.mock("../../settings/plan-selection-modal", () => ({
   PlanSelectionModal: () => null,
 }));
-vi.mock("../whatsapp-tip", () => ({ WhatsAppTip: () => <span>WhatsApp form tip</span> }));
 vi.mock("@/features/dashboard/whatsapp-quick-create", () => ({
   WhatsAppQuickCreate: () => <span>WhatsApp shortcut</span>,
 }));
@@ -300,7 +299,6 @@ describe("Assistant invoice drawer integration", () => {
     expect(screen.getByRole("textbox", { name: "Customer name" })).toHaveValue("Ada");
     expect(screen.getByPlaceholderText("0.00")).toHaveValue(50000);
     expect(screen.queryByText("WhatsApp shortcut")).not.toBeInTheDocument();
-    expect(screen.queryByText("WhatsApp form tip")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Walk-in sale (paid)" })).not.toBeInTheDocument();
     expect(mutateAsync).not.toHaveBeenCalled();
     expect(document.body.style.overflow).toBe("hidden");
@@ -313,7 +311,6 @@ describe("Assistant invoice drawer integration", () => {
     fireEvent.click(screen.getByRole("button", { name: "New invoice" }));
     expect(screen.getByRole("textbox", { name: "Customer name" })).toHaveValue("");
     expect(screen.getByText("WhatsApp shortcut")).toBeVisible();
-    expect(screen.queryByText("WhatsApp form tip")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Walk-in sale (paid)" })).toBeVisible();
     expect(mutateAsync).not.toHaveBeenCalled();
   });

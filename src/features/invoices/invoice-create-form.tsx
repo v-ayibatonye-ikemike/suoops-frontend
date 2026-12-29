@@ -16,7 +16,6 @@ import { InvoiceDescriptionHelper } from "./invoice-description-helper";
 import type { InterpretedInvoice } from "./invoice-interpretation";
 
 // Components
-import { WhatsAppTip } from "./whatsapp-tip";
 import { RevenueFields } from "./revenue-fields";
 import { InvoiceLineItems, type LineDraft } from "./invoice-line-items";
 import { InternationalCalculator } from "./international-pricing";
@@ -323,7 +322,6 @@ export function InvoiceCreateForm({
       </div>}
 
       {/* WhatsApp Tip */}
-      {!embedded && !reviewingDraft && <WhatsAppTip />}
       {storefrontRequest?.has_photo && <RequestPhoto id={storefrontRequest.id} />}
       {storefrontRequest?.fulfilment_method === "pickup" && <p className="text-sm">Buyer will pick up this order.</p>}
       {storefrontRequest?.needed_by && (
