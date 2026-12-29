@@ -2,7 +2,8 @@
  * Phone Linking API Client
  *
  * Handles phone number addition for WhatsApp bot access.
- * Phone is auto-verified on save — no OTP needed.
+ * A saved number stays pending until the owner proves it, either by messaging
+ * the WhatsApp bot from it or by entering a code sent to it.
  */
 
 import { apiClient } from "@/api/client";
@@ -25,7 +26,7 @@ export interface PhoneVerificationResponse {
 }
 
 /**
- * Save phone number to account (auto-verified)
+ * Save phone number to account (pending until verified)
  *
  * @param request - Phone number to link
  * @returns Promise with save result
@@ -54,9 +55,18 @@ export async function removePhone(): Promise<{ detail: string }> {
   return response.data;
 }
 
+/** Send a verification code by WhatsApp to the number waiting to be verified. */
+export async function sendPhoneVerifyCode(): Promise<{ detail: string }> {
+  const response = await apiClient.post<{ detail: string }>("/users/me/phone/send-otp");
+  return response.data;
+}
+
+/** Prove the pending number with the code sent to it. */
+export async function verifyPhoneCode(request: { phone: string; otp: string }): Promise<PhoneVerificationResponse> {
+  const response = await apiClient.post<PhoneVerificationResponse>("/users/me/phone/verify", request);
+  return response.data;
+}
+
 // Legacy exports for backward compatibility
 export const requestPhoneOTP = savePhone;
-export async function verifyPhoneOTP(_request: { phone: string; otp: string }): Promise<PhoneVerificationResponse> {
-  // No-op: phone is auto-verified on save now
-  return { detail: "Phone verified", phone: _request.phone };
-}
+export const verifyPhoneOTP = verifyPhoneCode;

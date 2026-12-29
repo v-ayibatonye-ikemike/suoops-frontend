@@ -19,7 +19,7 @@ import { MerchantVerificationSection } from "@/features/settings/merchant-verifi
 import { SettingsNavigation, type SettingsScreen } from "@/features/settings/settings-navigation";
 import { RecordsExportSection } from "@/features/settings/records-export-section";
 
-type CurrentUser = components["schemas"]["UserOut"] & { wallet_balance_kobo?: number };
+type CurrentUser = components["schemas"]["UserOut"] & { wallet_balance_kobo?: number; pending_phone?: string | null };
 const panel = "divide-y divide-brand-border rounded-xl border border-brand-border bg-white px-5";
 
 export default function SettingsPage() {
@@ -91,7 +91,7 @@ export default function SettingsPage() {
         <div className="py-5">
           <PhoneNumberSection
             currentPhone={user.phone_verified && user.phone ? user.phone : null}
-            pendingPhone={!user.phone_verified && user.phone ? user.phone : undefined}
+            pendingPhone={user.pending_phone || (!user.phone_verified && user.phone ? user.phone : undefined)}
             onPhoneVerified={() => { void queryClient.invalidateQueries({ queryKey: ["currentUser"] }); }}
           />
         </div>

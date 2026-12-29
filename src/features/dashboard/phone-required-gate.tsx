@@ -5,12 +5,14 @@ import { usePathname } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Phone, ArrowRight, Shield } from "lucide-react";
 import { apiClient } from "@/api/client";
+import { PhoneCodeVerify } from "@/features/settings/phone-code-verify";
 
 const BOT_NUMBER = "2348106865807";
 
 interface UserData {
   phone?: string | null;
   phone_verified?: boolean;
+  pending_phone?: string | null;
   name?: string;
 }
 
@@ -82,7 +84,8 @@ export function PhoneRequiredGate({ children }: { children: React.ReactNode }) {
   };
 
   // Phone saved but not yet verified via WhatsApp
-  if (saved || (user?.phone && !user?.phone_verified)) {
+  const pendingPhone = user?.pending_phone || (user?.phone && !user?.phone_verified ? user.phone : null) || (saved ? phone.trim() : null);
+  if (pendingPhone) {
     const whatsappLink = `https://wa.me/${BOT_NUMBER}?text=Hi`;
     return (
       <main className="min-h-screen flex items-center justify-center px-4 py-10">
@@ -116,6 +119,10 @@ export function PhoneRequiredGate({ children }: { children: React.ReactNode }) {
             >
               I&apos;ve sent a message — refresh
             </button>
+            <PhoneCodeVerify
+              phone={pendingPhone}
+              onVerified={() => queryClient.invalidateQueries({ queryKey: ["currentUser"] })}
+            />
           </div>
         </div>
       </main>
