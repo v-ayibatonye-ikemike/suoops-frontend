@@ -7,9 +7,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatNaira } from "@/features/stays/dates";
 import { useTeamRole } from "@/features/settings/use-team-role";
 
-import { bulkDeliveries, createMerchant, downloadStatementCsv, getMerchants, getStatement, opsError } from "./api";
+import {
+  bulkDeliveries, createMerchant, downloadStatementCsv, getMerchants, getStatement, invoiceMerchant, opsError,
+  updateMerchant,
+} from "./api";
 import { lagosToday } from "./labels";
-import type { BulkResult } from "./types";
+import type { BulkResult, Merchant, MerchantInvoice, Statement } from "./types";
 
 export function MerchantsList() {
   const { isAdmin } = useTeamRole();
@@ -18,11 +21,11 @@ export function MerchantsList() {
     {isAdmin && <NewMerchant />}
     {merchants.isLoading && <p className="text-sm text-brand-textMuted">Loading…</p>}
     {merchants.isError && <p role="alert" className="text-sm text-rose-900">{opsError(merchants.error, "Couldn't load merchants.")}</p>}
-    {merchants.data?.length === 0 && <p className="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm">
+    {merchants.data?.merchants.length === 0 && <p className="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm">
       No merchants yet. Add the sellers you deliver for.
     </p>}
     <ul className="space-y-2">
-      {merchants.data?.map(merchant => <li key={merchant.id}>
+      {merchants.data?.merchants.map(merchant => <li key={merchant.id}>
         <Link href={`/dashboard/deliveries/merchants/${merchant.id}`}
           className="flex min-h-14 items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <span>
@@ -110,6 +113,7 @@ export function MerchantStatement({ merchantId }: { merchantId: number }) {
       <h1 className="text-2xl font-bold">{data.merchant.name}</h1>
       {data.merchant.pickup_address && <p className="text-sm text-brand-textMuted">Pickup: {data.merchant.pickup_address}</p>}
     </div>}
+    {isAdmin && data && <MerchantBilling merchantId={merchantId} statement={data} start={start} end={end} />}
     {isAdmin && <BulkAdd merchantId={merchantId} />}
     <section aria-labelledby="statement-title" className="space-y-3">
       <h2 id="statement-title" className="text-lg font-semibold">Statement</h2>
@@ -147,6 +151,9 @@ export function MerchantStatement({ merchantId }: { merchantId: number }) {
                 {item.collected !== null && ` · collected ${formatNaira(item.collected)}${item.method ? ` by ${item.method}` : ""}`}
                 {` · fee ${formatNaira(item.fee_charged)}`}
               </p>
+              {item.delivered && <p className={item.fee_invoice_id ? "text-xs text-emerald-800" : "text-xs text-amber-900"}>
+                {item.fee_invoice_id ? `Invoiced (${item.fee_invoice_id})` : "Not invoiced yet"}
+              </p>}
             </li>)}
           </ul>}
       </>}
@@ -210,4 +217,68 @@ function BulkAdd({ merchantId }: { merchantId: number }) {
       {message && <p role="status">{message}</p>}
     </form>
   </details>;
+}
+
+/** Every sale goes through a SuoOps invoice: bill the merchant for delivered jobs, by hand or weekly. */
+function MerchantBilling({ merchantId, statement, start, end }: {
+  merchantId: number; statement: Statement; start: string; end: string;
+}) {
+  const queryClient = useQueryClient();
+  const merchants = useQuery({ queryKey: ["ops-merchants"], queryFn: getMerchants });
+  const [result, setResult] = useState<MerchantInvoice | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const merchant: Merchant = merchants.data?.merchants.find(m => m.id === merchantId) ?? statement.merchant;
+  const feeFrom = merchants.data?.invoice_fee_from;
+  const { deliveries_not_invoiced: count, fees_not_invoiced: unbilled, invoice_fee: fee } = statement.totals;
+  const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey: ["ops-statement", merchantId] });
+    void queryClient.invalidateQueries({ queryKey: ["ops-merchants"] });
+    void queryClient.invalidateQueries({ queryKey: ["ops-board"] });
+  };
+  const bill = useMutation({
+    mutationFn: () => invoiceMerchant(merchantId, { start, end }),
+    onSuccess: (data) => { setResult(data); refresh(); },
+    onError: (err) => setError(opsError(err, "Couldn't create the invoice.")),
+  });
+  const auto = useMutation({
+    mutationFn: (on: boolean) => updateMerchant(merchantId, { auto_invoice: on }),
+    onSuccess: refresh,
+    onError: (err) => setError(opsError(err, "Couldn't save.")),
+  });
+  const send = () => {
+    setError(null);
+    setResult(null);
+    const confirmText = `Send ${merchant.name} one invoice for ${count} ${count === 1 ? "delivery" : "deliveries"} `
+      + `(${formatNaira(unbilled)})? It goes to them by WhatsApp/email with your bank details or pay link. `
+      + `The normal SuoOps invoice fee applies${fee ? ` (${formatNaira(fee)})` : ""}.`;
+    if (window.confirm(confirmText)) bill.mutate();
+  };
+  return <section aria-labelledby="billing-title" className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 text-sm">
+    <h2 id="billing-title" className="text-lg font-semibold">Invoice the merchant</h2>
+    {count > 0 ? <p>
+      <strong>{count}</strong> delivered {count === 1 ? "job" : "jobs"} not invoiced yet ({formatNaira(unbilled)} in fees).
+      {fee && ` SuoOps invoice fee: ${formatNaira(fee)}.`}
+    </p> : <p className="text-brand-textMuted">Every delivered job in these dates is on an invoice.</p>}
+    <button type="button" disabled={bill.isPending || count === 0} onClick={send}
+      className="min-h-11 rounded-xl bg-brand-evergreen px-4 font-semibold text-white disabled:opacity-50">
+      Invoice merchant
+    </button>
+    {result && <p role="status" className="text-emerald-900">
+      Invoice {result.invoice_id} for {formatNaira(result.amount)} sent{result.sent_to.length ? ` by ${result.sent_to.join(" and ")}` : ""}.
+      {` SuoOps fee ${formatNaira(result.suoops_fee)}.`}
+      {result.remaining > 0 && ` ${result.remaining} more will go on the next invoice.`}
+    </p>}
+    <label className="flex min-h-11 items-start gap-3">
+      <input type="checkbox" className="mt-1 h-5 w-5" checked={merchant.auto_invoice} disabled={auto.isPending}
+        onChange={event => auto.mutate(event.target.checked)} />
+      <span>
+        Send this merchant an invoice every Monday morning for last week&apos;s deliveries
+        <span className="block text-xs text-brand-textMuted">
+          Each invoice is a normal SuoOps invoice and pays the usual fee{feeFrom ? ` (from ${formatNaira(feeFrom)})` : ""}.
+          Free deliveries go on it too. Cancelling an invoice doesn&apos;t refund the fee.
+        </span>
+      </span>
+    </label>
+    {error && <p role="alert" className="text-rose-900">{error}</p>}
+  </section>;
 }

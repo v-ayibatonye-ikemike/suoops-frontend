@@ -39,6 +39,9 @@ export interface BoardItem {
   blocked_reason: string | null;
   assignee: BoardPerson | null;
   members: { joined: number; paid: number; quantity: number; list: BoardMember[] } | null;
+  /** Every sale goes through a SuoOps invoice: "order" still needs one, "merchant_fee" needs the merchant billed. */
+  invoice_needed: "order" | "merchant_fee" | null;
+  merchant_id: number | null;
 }
 
 export interface OpsSettings {
@@ -87,8 +90,19 @@ export interface Delivery extends DeliveryCash {
   rider_url: string | null;
   merchant: { id: number; name: string } | null;
   balance_due: string | null;
+  /** The invoice the receiver pays; "awaiting_confirmation" once the rider confirmed the cash. */
+  invoice_id: string | null;
+  invoice_status: string | null;
+  /** SuoOps fee for the balance invoice that turning on COD would create and send. */
+  balance_invoice_fee: string | null;
   amount: string;
   is_merchant_job: boolean;
+}
+
+export interface SetCodResult extends DeliveryCash {
+  code_sent_via: string | null;
+  balance_invoice_sent: string | null;
+  balance_invoice_fee: string | null;
 }
 
 export type SettlementFlag = "short" | "over" | "cash_with_rider" | "handed_over_more" | "not_delivered";
@@ -131,6 +145,18 @@ export interface Merchant {
   email: string | null;
   pickup_address: string | null;
   default_fee: string | null;
+  auto_invoice: boolean;
+}
+
+export interface MerchantInvoice {
+  invoice_id: string;
+  amount: string;
+  deliveries: number;
+  remaining: number;
+  period: string;
+  pay_url: string;
+  sent_to: string[];
+  suoops_fee: string;
 }
 
 export interface StatementItem {
@@ -147,6 +173,7 @@ export interface StatementItem {
   method: string | null;
   fee: string;
   fee_charged: string;
+  fee_invoice_id: string | null;
 }
 
 export interface Statement {
@@ -155,7 +182,7 @@ export interface Statement {
   end: string;
   items: StatementItem[];
   totals: { deliveries: number; delivered: number; cod_expected: string; cod_collected: string; fees: string;
-    net_to_remit: string };
+    net_to_remit: string; fees_not_invoiced: string; deliveries_not_invoiced: number; invoice_fee: string | null };
 }
 
 export interface BulkRow {

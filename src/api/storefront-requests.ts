@@ -46,6 +46,11 @@ export async function getRequests(offset: number) {
   return data;
 }
 
+/** One request still waiting for its invoice (404 once invoiced or dismissed). */
+export async function getRequest(id: number) {
+  return (await apiClient.get<StorefrontRequest>(`${path}/${id}`)).data;
+}
+
 export async function dismissRequest(id: number) {
   await apiClient.delete(`${path}/${id}`);
 }

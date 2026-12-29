@@ -2,7 +2,8 @@ import { apiClient } from "@/api/client";
 import { errorDetail } from "@/features/stays/api";
 
 import type {
-  Board, BoardPerson, BoardStage, BulkResult, Delivery, DeliveryCash, Merchant, OpsSettings, Settlement, Statement,
+  Board, BoardPerson, BoardStage, BulkResult, Delivery, DeliveryCash, Merchant, MerchantInvoice, OpsSettings,
+  SetCodResult, Settlement, Statement,
 } from "./types";
 
 /** The message to show for a failed request (FastAPI detail, else the fallback). */
@@ -42,7 +43,7 @@ export async function getDeliveries() {
 }
 
 export async function setCod(id: number, body: { cod: boolean; amount?: string | null; require_code: boolean }) {
-  return (await apiClient.put<DeliveryCash & { code_sent_via: string | null }>(`/ops/deliveries/${id}/cod`, body)).data;
+  return (await apiClient.put<SetCodResult>(`/ops/deliveries/${id}/cod`, body)).data;
 }
 
 export async function clearCod(id: number) {
@@ -67,11 +68,21 @@ export async function deleteHandover(id: number) {
 }
 
 export async function getMerchants() {
-  return (await apiClient.get<{ merchants: Merchant[] }>("/ops/merchants")).data.merchants;
+  return (await apiClient.get<{ merchants: Merchant[]; invoice_fee_from: string }>("/ops/merchants")).data;
 }
 
 export type MerchantInput = { name: string; phone?: string | null; email?: string | null; pickup_address?: string | null;
-  default_fee?: string | null };
+  default_fee?: string | null; auto_invoice?: boolean };
+
+/** One SuoOps invoice (normal fee), sent to the merchant, for delivered jobs not invoiced yet. */
+export async function invoiceMerchant(id: number, body: { start?: string; end?: string } = {}) {
+  return (await apiClient.post<MerchantInvoice>(`/ops/merchants/${id}/invoice`, body)).data;
+}
+
+/** The seller confirms a payment on its invoice (e.g. after the rider confirmed the cash). */
+export async function confirmInvoicePaid(invoiceId: string) {
+  await apiClient.patch(`/invoices/${invoiceId}`, { status: "paid" });
+}
 
 export async function createMerchant(body: MerchantInput) {
   return (await apiClient.post<Merchant>("/ops/merchants", body)).data;

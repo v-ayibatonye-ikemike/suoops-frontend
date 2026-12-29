@@ -18,7 +18,7 @@ const item = (overrides: Partial<BoardItem>): BoardItem => ({
   key: "order:1", kind: "order", id: 1, title: "Ada", summary: "Agbada × 1", amount: "50000.00", source: "store",
   fulfilment_method: "pickup", status_label: "Invoice sent", due_at: null, days_left: 0, due_bucket: "today",
   stage: "todo", at_risk: false, overdue: false, payment: "deposit_paid", cod: false, moves: ["in_progress", "ready", "done"],
-  blocked_reason: null, assignee: null, members: null, ...overrides,
+  blocked_reason: null, assignee: null, members: null, invoice_needed: null, merchant_id: null, ...overrides,
 });
 
 const board: Board = {
@@ -75,6 +75,34 @@ it("filters to my jobs, shows steps, and hides assigning from staff", async () =
   await waitFor(() => expect(get).toHaveBeenLastCalledWith("/ops/board", { params: { assignee: "me" } }));
   fireEvent.click(screen.getByRole("button", { name: "By step" }));
   expect(await screen.findByRole("heading", { name: "To do (3)" })).toBeVisible();
+});
+
+it("flags jobs without an invoice and invoices the merchant in one tap", async () => {
+  const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+  get.mockResolvedValue({ data: { ...board, items: [
+    item({ key: "order:4", id: 4, title: "Delivery for Ada Fabrics", stage: "done", moves: [], payment: "merchant",
+      invoice_needed: "merchant_fee", merchant_id: 12 }),
+    item({ key: "order:5", id: 5, title: "Kemi", payment: "not_invoiced", invoice_needed: "order" }),
+  ] } });
+  post.mockResolvedValue({ data: { invoice_id: "INV-9", amount: "4000.00", deliveries: 2, remaining: 0, period: "",
+    pay_url: "", sent_to: ["WhatsApp"], suoops_fee: "50.00" } });
+  renderBoard();
+  const job = await screen.findByRole("article", { name: "Delivery for Ada Fabrics" });
+  expect(within(job).getByText("No invoice yet")).toBeVisible();
+  expect(within(screen.getByRole("article", { name: "Kemi" })).getByRole("button", { name: "Create invoice" })).toBeVisible();
+  fireEvent.click(within(job).getByRole("button", { name: "Invoice merchant" }));
+  expect(confirm.mock.calls[0][0]).toContain("normal SuoOps invoice fee");
+  await waitFor(() => expect(post).toHaveBeenCalledWith("/ops/merchants/12/invoice", {}));
+  expect(await within(job).findByText(/Invoice INV-9 .* \(SuoOps fee ₦50/)).toBeVisible();
+  confirm.mockRestore();
+});
+
+it("hides the invoice action from staff", async () => {
+  role.isAdmin = false;
+  get.mockResolvedValue({ data: { ...board, items: [item({ invoice_needed: "order" })] } });
+  renderBoard();
+  expect(await screen.findByText("No invoice yet")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Create invoice" })).toBeNull();
 });
 
 it("describes due dates and finds today in Lagos", () => {

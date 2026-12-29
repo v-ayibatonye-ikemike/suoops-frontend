@@ -9,6 +9,7 @@ import { useTeamRole } from "@/features/settings/use-team-role";
 
 import { assignBoardItem, getBoard, moveBoardItem, opsError } from "./api";
 import { BoardSettings } from "./board-settings";
+import { InvoiceNeeded } from "./invoice-needed";
 import { BUCKETS, BUCKET_LABEL, PAYMENT_LABEL, STAGES, STAGE_LABEL, dueText } from "./labels";
 import type { Board, BoardItem, BoardPerson, BoardStage } from "./types";
 
@@ -42,6 +43,7 @@ export function ProductionBoard() {
     onMove: (item, stage) => move.mutate({ item, stage }),
     onAssign: isAdmin ? (item, userId) => assign.mutate({ item, userId }) : undefined,
     people: data?.people ?? [],
+    canInvoice: isAdmin,
   };
 
   return <div className="space-y-4">
@@ -107,6 +109,7 @@ interface CardActions {
   onMove: (item: BoardItem, stage: BoardStage) => void;
   onAssign?: (item: BoardItem, userId: number | null) => void;
   people: BoardPerson[];
+  canInvoice?: boolean;
 }
 
 function DueView({ items, actions }: { items: BoardItem[]; actions: CardActions }) {
@@ -176,6 +179,7 @@ export function JobCard({ item, actions, draggable = false }: { item: BoardItem;
         </li>)}
       </ul>
     </details>}
+    <InvoiceNeeded item={item} canInvoice={Boolean(actions.canInvoice)} />
     {item.blocked_reason && <p className="text-sm text-brand-textMuted">{item.blocked_reason}</p>}
     <div className="flex flex-wrap items-center gap-2">
       {item.moves.map(stage => <button key={stage} type="button" disabled={actions.busy} onClick={() => actions.onMove(item, stage)}
