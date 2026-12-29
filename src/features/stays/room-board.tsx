@@ -51,6 +51,11 @@ export function RoomBoard() {
                     </span>
                   )}
                   {room.status === "out_of_order" && room.out_of_order_reason && <span className="block truncate text-xs">{room.out_of_order_reason}</span>}
+                  {room.out_of_order_planned && room.out_of_order_from && (
+                    <span className="mt-1 block truncate rounded bg-white/70 px-1 text-xs font-semibold text-slate-800">
+                      Out of order from {formatStayDate(room.out_of_order_from)}
+                    </span>
+                  )}
                 </button>
               ))}
             </div>
@@ -72,9 +77,12 @@ function RoomStatusDrawer({ room, onClose }: { room: StayRoom; onClose: () => vo
   const [until, setUntil] = useState(addDays(today, 1));
   const [warnings, setWarnings] = useState<string[]>([]);
   const update = useMutation({
-    mutationFn: (status: RoomStatus) => setRoomStatus(room.id, status === "out_of_order"
-      ? { status, reason: reason.trim(), start, until }
-      : { status }),
+    mutationFn: (args: RoomStatus | { status: RoomStatus; cancel: true }) => {
+      const status = typeof args === "string" ? args : args.status;
+      return setRoomStatus(room.id, status === "out_of_order"
+        ? { status, reason: reason.trim(), start, until }
+        : { status, cancel_out_of_order: typeof args !== "string" });
+    },
     onSuccess: (data) => {
       void queryClient.invalidateQueries({ queryKey: ["stays"] });
       if (data.warnings.length) setWarnings(data.warnings);
@@ -98,6 +106,20 @@ function RoomStatusDrawer({ room, onClose }: { room: StayRoom; onClose: () => vo
               </button>
             ))}
           </div>
+          {room.out_of_order_planned && room.out_of_order_from && (
+            <div className="space-y-2 rounded-xl bg-slate-50 p-3 text-sm">
+              <p>
+                Planned out of order from {formatStayDate(room.out_of_order_from)}
+                {room.out_of_order_until ? ` until ${formatStayDate(room.out_of_order_until)}` : ""}
+                {room.out_of_order_reason ? ` (${room.out_of_order_reason})` : ""}. It can be used until then.
+              </p>
+              <button type="button" disabled={update.isPending}
+                onClick={() => update.mutate({ status: room.status === "out_of_order" ? "dirty" : room.status, cancel: true })}
+                className="min-h-11 w-full rounded-lg border border-slate-400 bg-white font-semibold disabled:opacity-50">
+                Cancel planned out-of-order
+              </button>
+            </div>
+          )}
           <button type="button" onClick={() => setOoo(true)} className={`min-h-14 w-full rounded-2xl border-2 font-semibold ${ROOM_STATUS_STYLE.out_of_order}`}>
             Out of order…
           </button>

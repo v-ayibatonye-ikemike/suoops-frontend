@@ -4,14 +4,16 @@ import { useState } from "react";
 import Link from "next/link";
 import { isAxiosError } from "axios";
 import { AlertTriangle, BedDouble, Flag, IdCard } from "lucide-react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query";
 
 import { getApiErrorMessage } from "@/api/errors";
 import { Drawer } from "@/components/ui/drawer";
 
-import { addDays, formatNaira, formatStayDate, lagosToday } from "./dates";
+import { addDays, daysBetween, formatNaira, formatStayDate, lagosToday } from "./dates";
+import { STAY_INVOICE_FEE_NOTE } from "./fee-note";
 import {
   assignRooms,
+  changeBalance,
   checkIn,
   checkOut,
   extendStay,
@@ -21,7 +23,7 @@ import {
   hotelKeys,
   reviewGuestId,
 } from "./hotel-api";
-import type { BalanceStatus, FlagReason, RoomStatus, StayBooking } from "./types";
+import type { BalanceStatus, FlagReason, RoomBoard, RoomStatus, StayBooking } from "./types";
 
 export const ROOM_STATUS_LABEL: Record<RoomStatus, string> = {
   dirty: "Dirty",
@@ -49,10 +51,11 @@ export const FLAG_LABEL: Record<FlagReason, string> = {
 
 const BALANCE_LABEL: Record<BalanceStatus, string> = {
   deposit_unpaid: "Deposit not paid yet",
-  not_sent: "Deposit paid · send the balance invoice",
+  not_sent: "Deposit paid · balance invoice not sent yet",
   due: "Balance due before arrival",
   overdue: "Balance overdue",
   paid: "Paid in full",
+  waived: "Balance waived",
 };
 
 const BALANCE_STYLE: Record<BalanceStatus, string> = {
@@ -61,6 +64,7 @@ const BALANCE_STYLE: Record<BalanceStatus, string> = {
   due: "text-sky-900",
   overdue: "font-semibold text-red-800",
   paid: "text-emerald-800",
+  waived: "text-emerald-800",
 };
 
 const lagosDateTime = (iso: string) =>
@@ -80,7 +84,7 @@ function useInvalidate() {
 export function BookingHotelPanel({ booking, canManage }: { booking: StayBooking; canManage: boolean }) {
   const invalidate = useInvalidate();
   const [warnings, setWarnings] = useState<string[]>([]);
-  const [drawer, setDrawer] = useState<"assign" | "extend" | "flag" | null>(null);
+  const [drawer, setDrawer] = useState<"assign" | "extend" | "flag" | "balance" | null>(null);
   const [confirmOut, setConfirmOut] = useState(false);
   const today = lagosToday();
   const active = booking.state === "secured" || booking.state === "awaiting_confirmation" || booking.state === "held";
@@ -91,10 +95,24 @@ export function BookingHotelPanel({ booking, canManage }: { booking: StayBooking
     mutationFn: (override: boolean) => checkIn(booking.id, { override }),
     onSuccess: (data) => { setWarnings(data.warnings ?? []); invalidate(); },
   });
+  const leavingEarly = inHouse && today < booking.check_out && daysBetween(booking.check_in, today) >= 0
+    && daysBetween(today, booking.check_out) > (today === booking.check_in ? 1 : 0);
   const checkout = useMutation({
-    mutationFn: () => checkOut(booking.id),
-    onSuccess: () => { setConfirmOut(false); invalidate(); },
+    mutationFn: (release: boolean) => checkOut(booking.id, release),
+    onSuccess: (data) => {
+      setConfirmOut(false);
+      const early = data.early_checkout;
+      if (early?.released) {
+        setWarnings([
+          `Freed ${early.unused_nights} unused night${early.unused_nights === 1 ? "" : "s"} (${formatNaira(early.unused_amount)}).`,
+          ...early.adjustments,
+        ]);
+      }
+      invalidate();
+    },
   });
+  const canChangeBalance = canManage && booking.balance && ["not_sent", "due", "overdue"].includes(booking.balance.status)
+    && !booking.checked_out_at;
 
   const rooms = booking.rooms ?? [];
   const flags = booking.flags ?? [];
@@ -128,7 +146,12 @@ export function BookingHotelPanel({ booking, canManage }: { booking: StayBooking
         <p className={BALANCE_STYLE[booking.balance.status]}>
           {BALANCE_LABEL[booking.balance.status]}
           {booking.balance.status !== "paid" && ` · ${formatNaira(booking.balance.amount)}`}
-          {booking.balance.due_at && booking.balance.status !== "paid" && ` · due ${lagosDateTime(booking.balance.due_at)}`}
+          {booking.balance.due_at && !["paid", "waived"].includes(booking.balance.status) && ` · due ${lagosDateTime(booking.balance.due_at)}`}
+          {canChangeBalance && (
+            <button type="button" onClick={() => setDrawer("balance")} className="ml-2 min-h-11 px-1 font-semibold underline">
+              Change balance
+            </button>
+          )}
         </p>
       )}
       {!booking.balance && booking.suggested_deposit && booking.payment_status === "not_invoiced" && canManage && (
@@ -191,9 +214,21 @@ export function BookingHotelPanel({ booking, canManage }: { booking: StayBooking
       {confirmOut && (
         <div role="alertdialog" aria-label="Check out" className="rounded-lg bg-slate-50 p-3">
           <p>Check {booking.guest_name || "the guest"} out now? Their room is marked dirty and a cleaning task is created.</p>
-          <div className="mt-2 flex gap-2">
-            <button type="button" disabled={checkout.isPending} onClick={() => checkout.mutate()} className="min-h-11 rounded-lg bg-brand-evergreen px-3 font-semibold text-white disabled:opacity-50">
-              {checkout.isPending ? "Checking out…" : "Yes, check out"}
+          {leavingEarly && (
+            <p className="mt-2 text-amber-900">
+              They&apos;re leaving before {formatStayDate(booking.check_out)}. You can free the unused nights and take them off
+              the bill: unpaid invoices are corrected and re-sent; anything already paid is shown so you can refund it.
+            </p>
+          )}
+          <div className="mt-2 flex flex-wrap gap-2">
+            {leavingEarly && (
+              <button type="button" disabled={checkout.isPending} onClick={() => checkout.mutate(true)} className="min-h-11 rounded-lg bg-brand-evergreen px-3 font-semibold text-white disabled:opacity-50">
+                Check out and credit unused nights
+              </button>
+            )}
+            <button type="button" disabled={checkout.isPending} onClick={() => checkout.mutate(false)}
+              className={`min-h-11 rounded-lg px-3 font-semibold disabled:opacity-50 ${leavingEarly ? "border border-brand-border" : "bg-brand-evergreen text-white"}`}>
+              {checkout.isPending ? "Checking out…" : leavingEarly ? "Check out, keep the bill" : "Yes, check out"}
             </button>
             <button type="button" onClick={() => setConfirmOut(false)} className="min-h-11 rounded-lg px-3 font-semibold">Not yet</button>
           </div>
@@ -202,6 +237,7 @@ export function BookingHotelPanel({ booking, canManage }: { booking: StayBooking
       {drawer === "assign" && <AssignRoomDrawer booking={booking} onClose={() => setDrawer(null)} onWarnings={setWarnings} />}
       {drawer === "extend" && <ExtendDrawer booking={booking} onClose={() => setDrawer(null)} />}
       {drawer === "flag" && <FlagDrawer booking={booking} onClose={() => setDrawer(null)} />}
+      {drawer === "balance" && <BalanceDrawer booking={booking} onClose={() => setDrawer(null)} />}
     </div>
   );
 }
@@ -262,9 +298,34 @@ function IdCheckRow({ booking, canManage }: { booking: StayBooking; canManage: b
   );
 }
 
+/** Nights of a stay, `[check_in, check_out)`, capped to keep the hint light. */
+export function stayNights(checkIn: string, checkOut: string, cap = 31): string[] {
+  const count = Math.min(Math.max(daysBetween(checkIn, checkOut), 0), cap);
+  return Array.from({ length: count }, (_, i) => addDays(checkIn, i));
+}
+
+/** First night each room is held by another booking (or out of order) across the given nightly boards. */
+export function roomClashes(boards: (RoomBoard | undefined)[], bookingId: number) {
+  const out = new Map<number, { kind: "taken" | "out_of_order"; night: string }>();
+  for (const board of boards) {
+    for (const room of board?.rooms ?? []) {
+      if (out.has(room.id)) continue;
+      if (room.occupant && room.occupant.booking_id !== bookingId) out.set(room.id, { kind: "taken", night: board!.date });
+      else if (room.status === "out_of_order") out.set(room.id, { kind: "out_of_order", night: board!.date });
+    }
+  }
+  return out;
+}
+
 function AssignRoomDrawer({ booking, onClose, onWarnings }: { booking: StayBooking; onClose: () => void; onWarnings: (w: string[]) => void }) {
   const invalidate = useInvalidate();
-  const board = useQuery({ queryKey: hotelKeys.rooms(booking.check_in), queryFn: () => getRoomBoard(booking.check_in) });
+  // The server checks every night of the stay, so the hint does too (one board per night, capped).
+  const nights = stayNights(booking.check_in, booking.check_out);
+  const boards = useQueries({
+    queries: nights.map((night) => ({ queryKey: hotelKeys.rooms(night), queryFn: () => getRoomBoard(night) })),
+  });
+  const board = boards[0] ?? { isLoading: false, data: undefined };
+  const clash = roomClashes(boards.map((b) => b.data), booking.id);
   const [picked, setPicked] = useState<number[]>(() => (booking.rooms ?? []).map((r) => r.id));
   const assign = useMutation({
     mutationFn: (override: boolean) => assignRooms(booking.id, picked, override),
@@ -283,13 +344,16 @@ function AssignRoomDrawer({ booking, onClose, onWarnings }: { booking: StayBooki
         {board.data && rooms.length === 0 && <p className="text-sm">No rooms set up for this unit yet. Add room numbers under Prices &amp; rooms.</p>}
         <div className="grid grid-cols-3 gap-2">
           {rooms.map((room) => {
-            const taken = room.occupant && room.occupant.booking_id !== booking.id;
+            const why = clash.get(room.id);
+            const taken = Boolean(why);
             const on = picked.includes(room.id);
             return (
               <button key={room.id} type="button" aria-pressed={on} disabled={Boolean(taken)} onClick={() => toggle(room.id)}
                 className={`min-h-16 rounded-xl border-2 p-2 text-left disabled:opacity-40 ${on ? "border-brand-evergreen ring-2 ring-brand-evergreen" : ""} ${ROOM_STATUS_STYLE[room.status]}`}>
                 <span className="block text-lg font-bold">{room.name}</span>
-                <span className="block text-xs">{taken ? "Taken" : ROOM_STATUS_LABEL[room.status]}</span>
+                <span className="block text-xs">
+                  {why ? `${why.kind === "taken" ? "Taken" : "Out of order"} ${formatStayDate(why.night)}` : ROOM_STATUS_LABEL[room.status]}
+                </span>
               </button>
             );
           })}
@@ -326,7 +390,7 @@ function ExtendDrawer({ booking, onClose }: { booking: StayBooking; onClose: () 
       {extend.isSuccess ? (
         <div className="space-y-3">
           <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900">
-            Extended to {formatStayDate(date)}. An invoice for {formatNaira(extend.data.extra_amount)} was created for the extra nights.
+            Extended to {formatStayDate(date)}. An invoice for {formatNaira(extend.data.extra_amount)} for the extra nights was sent to the guest.
           </p>
           <Link href={`/dashboard/invoices/${encodeURIComponent(extend.data.extra_invoice_id)}`} className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-brand-evergreen font-semibold text-white">
             Open invoice
@@ -335,7 +399,8 @@ function ExtendDrawer({ booking, onClose }: { booking: StayBooking; onClose: () 
       ) : (
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); extend.mutate(); }}>
           <p className="text-sm text-brand-textMuted">
-            Currently checking out {formatStayDate(booking.check_out)}. We check the extra nights are free, then bill them on a new invoice.
+            Currently checking out {formatStayDate(booking.check_out)}. We check the extra nights are free, then bill them on a new invoice
+            sent to the guest. {STAY_INVOICE_FEE_NOTE}
           </p>
           <label className="block text-sm font-medium">
             New check-out date
@@ -353,6 +418,38 @@ function ExtendDrawer({ booking, onClose }: { booking: StayBooking; onClose: () 
           </button>
         </form>
       )}
+    </Drawer>
+  );
+}
+
+function BalanceDrawer({ booking, onClose }: { booking: StayBooking; onClose: () => void }) {
+  const invalidate = useInvalidate();
+  const [amount, setAmount] = useState(booking.balance?.amount ?? "");
+  const change = useMutation({
+    mutationFn: (body: { amount: string } | { waive: true }) => changeBalance(booking.id, body),
+    onSuccess: () => { invalidate(); onClose(); },
+  });
+  return (
+    <Drawer open onClose={onClose} title="Change the balance" size="max-w-md">
+      <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); change.mutate({ amount }); }}>
+        <p className="text-sm text-brand-textMuted">
+          The unpaid balance invoice is cancelled and a new one for the new amount is sent to the guest, with the same
+          due time and reminders. A refundable caution fee stays on the balance. {STAY_INVOICE_FEE_NOTE}
+        </p>
+        <label className="block text-sm font-medium">
+          New balance (₦)
+          <input type="number" required min="100" step="0.01" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)}
+            className="mt-1 min-h-11 w-full rounded-lg border px-3" />
+        </label>
+        {change.isError && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{getApiErrorMessage(change.error, "Could not change the balance.")}</p>}
+        <button type="submit" disabled={change.isPending || !(Number(amount) > 0)} className="min-h-12 w-full rounded-xl bg-brand-evergreen font-semibold text-white disabled:opacity-50">
+          {change.isPending ? "Saving…" : "Send new balance invoice"}
+        </button>
+        <button type="button" disabled={change.isPending} onClick={() => change.mutate({ waive: true })}
+          className="min-h-11 w-full rounded-xl border border-brand-border font-semibold disabled:opacity-50">
+          Waive the balance (guest owes nothing more)
+        </button>
+      </form>
     </Drawer>
   );
 }

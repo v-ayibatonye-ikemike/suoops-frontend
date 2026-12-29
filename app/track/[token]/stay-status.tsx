@@ -12,10 +12,11 @@ const MAX_ID_BYTES = 5 * 1024 * 1024;
 
 const BALANCE_TEXT: Record<BalanceStatus, string> = {
   deposit_unpaid: "Pay the deposit to secure your dates.",
-  not_sent: "Deposit paid. The host will send the balance invoice before you arrive.",
+  not_sent: "Deposit paid. Your balance invoice is on its way.",
   due: "Deposit paid. Please pay the balance before you arrive.",
   overdue: "The balance is overdue. Please pay it now or contact the host.",
   paid: "Paid in full. Thank you!",
+  waived: "Deposit paid. The host has waived the balance, so there is nothing more to pay.",
 };
 
 const formatDue = (iso: string) =>
@@ -98,11 +99,11 @@ export function StayStatus({ stay, payUrl, hostContact, token }: { stay: Trackin
         </p>
       )}
       {stay.balance && stay.state !== "cancelled" && (
-        <p role="status" className={`mt-3 rounded-lg p-3 ${stay.balance.status === "overdue" ? "bg-red-50 text-red-900" : stay.balance.status === "paid" ? "bg-emerald-50 text-emerald-900" : "bg-amber-50 text-amber-900"}`}>
+        <p role="status" className={`mt-3 rounded-lg p-3 ${stay.balance.status === "overdue" ? "bg-red-50 text-red-900" : ["paid", "waived"].includes(stay.balance.status) ? "bg-emerald-50 text-emerald-900" : "bg-amber-50 text-amber-900"}`}>
           {BALANCE_TEXT[stay.balance.status]}
-          {stay.balance.status !== "paid" && Number(stay.balance.amount) > 0 && ` Balance: ${formatNaira(stay.balance.amount)}`}
-          {stay.balance.status !== "paid" && stay.balance.due_at && `, due by ${formatDue(stay.balance.due_at)}`}
-          {stay.balance.status !== "paid" && "."}
+          {!["paid", "waived"].includes(stay.balance.status) && Number(stay.balance.amount) > 0 && ` Balance: ${formatNaira(stay.balance.amount)}`}
+          {!["paid", "waived"].includes(stay.balance.status) && stay.balance.due_at && `, due by ${formatDue(stay.balance.due_at)}`}
+          {!["paid", "waived"].includes(stay.balance.status) && "."}
         </p>
       )}
       {secured && idCheck && idCheck.status !== "approved" && token && (

@@ -62,7 +62,13 @@ export async function deleteRoom(roomId: number) {
 
 export async function setRoomStatus(
   roomId: number,
-  body: { status: RoomStatus; reason?: string | null; start?: string | null; until?: string | null },
+  body: {
+    status: RoomStatus;
+    reason?: string | null;
+    start?: string | null;
+    until?: string | null;
+    cancel_out_of_order?: boolean;
+  },
 ) {
   const { data } = await apiClient.patch<{ room: StayRoom; warnings: string[] }>(`/stays/rooms/${roomId}/status`, body);
   return data;
@@ -97,8 +103,31 @@ export async function checkIn(bookingId: number, body: { room_ids?: number[] | n
   return data;
 }
 
-export async function checkOut(bookingId: number) {
-  const { data } = await apiClient.post<StayBooking>(`/stays/bookings/${bookingId}/check-out`);
+export interface EarlyCheckout {
+  unused_nights: number;
+  unused_amount: string;
+  released: boolean;
+  credited: string;
+  refund_due: string;
+  adjustments: string[];
+}
+
+export async function checkOut(bookingId: number, releaseUnusedNights = false) {
+  const { data } = await apiClient.post<StayBooking & { early_checkout: EarlyCheckout }>(
+    `/stays/bookings/${bookingId}/check-out`,
+    { release_unused_nights: releaseUnusedNights },
+  );
+  return data;
+}
+
+export type PaidVia = "cash" | "transfer" | "pos";
+
+/** Edit (reissue) or waive the balance of a deposit stay. */
+export async function changeBalance(bookingId: number, body: { amount: string } | { waive: true }) {
+  const { data } = await apiClient.post<StayBooking & { balance_invoice_id: string | null }>(
+    `/stays/bookings/${bookingId}/balance`,
+    body,
+  );
   return data;
 }
 
@@ -122,6 +151,8 @@ export interface WalkInBody {
   room_ids?: number[] | null;
   override?: boolean;
   notes?: string | null;
+  /** How the guest paid at the desk; leave out to send them the invoice to pay. */
+  paid_via?: PaidVia | null;
 }
 
 export async function walkIn(body: WalkInBody) {

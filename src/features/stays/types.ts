@@ -125,7 +125,7 @@ export interface IdCheck {
   note: string | null;
 }
 
-export type BalanceStatus = "deposit_unpaid" | "not_sent" | "due" | "overdue" | "paid";
+export type BalanceStatus = "deposit_unpaid" | "not_sent" | "due" | "overdue" | "paid" | "waived";
 export interface StayBalance {
   status: BalanceStatus;
   amount: string;
@@ -146,6 +146,8 @@ export interface StayRoom {
   out_of_order_reason: string | null;
   out_of_order_from: string | null;
   out_of_order_until: string | null;
+  /** An out-of-order period that starts later: the room is usable until then. */
+  out_of_order_planned?: boolean;
   status_updated_at: string | null;
   occupant: { booking_id: number; guest_name: string; check_out: string; checked_in: boolean } | null;
 }

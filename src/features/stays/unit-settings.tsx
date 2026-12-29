@@ -9,6 +9,7 @@ import { useTeamRole } from "@/features/settings/use-team-role";
 
 import { getStayUnits, staysKeys } from "./api";
 import { formatNaira, formatStayDate } from "./dates";
+import { STAY_INVOICE_FEE_NOTE } from "./fee-note";
 import { addRooms, deleteRoom, getRoomBoard, getUnitSettings, hotelKeys, renameRoom, saveUnitSettings } from "./hotel-api";
 import type { LongStayDiscount, PriceRule, StayRoom, StayUnit, UnitSettings } from "./types";
 
@@ -224,7 +225,7 @@ function PricingForm({ unit, initial }: { unit: StayUnit; initial: UnitSettings 
         </div>
         {depositPct >= 10 && depositPct <= 90 && exampleTotal > 0 && (
           <p className="text-sm text-brand-textMuted">
-            For 2 nights ({formatNaira(exampleTotal)}): {formatNaira(exampleTotal * depositPct / 100)} now, {formatNaira(exampleTotal * (100 - depositPct) / 100)} due {hours || 0} hours before check-in. We remind the guest automatically.
+            For 2 nights ({formatNaira(exampleTotal)}): {formatNaira(exampleTotal * depositPct / 100)} now, {formatNaira(exampleTotal * (100 - depositPct) / 100)} due {hours || 0} hours before check-in. When the deposit is paid we create the balance invoice and send it to the guest automatically, then remind them before it&apos;s due. You can change or waive it on the booking. {STAY_INVOICE_FEE_NOTE}
           </p>
         )}
       </fieldset>

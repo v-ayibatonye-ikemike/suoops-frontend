@@ -13,7 +13,8 @@ import { getStayUnits, staysKeys } from "./api";
 import { BookingCard } from "./booking-card";
 import { ROOM_STATUS_LABEL } from "./booking-hotel";
 import { addDays, formatNaira, formatStayDate, lagosToday } from "./dates";
-import { getFrontDesk, getNightlyReport, getRoomBoard, hotelKeys, walkIn } from "./hotel-api";
+import { PAID_VIA_LABEL, STAY_INVOICE_FEE_NOTE } from "./fee-note";
+import { getFrontDesk, getNightlyReport, getRoomBoard, hotelKeys, walkIn, type PaidVia } from "./hotel-api";
 import type { StayBooking, StayUnit } from "./types";
 
 type Tab = "arrivals" | "in_house" | "departures";
@@ -107,12 +108,14 @@ function WalkInDrawer({ units, onClose }: { units: StayUnit[]; onClose: () => vo
   const [guests, setGuests] = useState(1);
   const [price, setPrice] = useState("");
   const [roomId, setRoomId] = useState<number | "">("");
+  const [paidVia, setPaidVia] = useState<PaidVia | "">("");
   const board = useQuery({ queryKey: hotelKeys.rooms(today), queryFn: () => getRoomBoard(today) });
   const freeRooms = (board.data?.rooms ?? []).filter((r) => r.product_id === productId && !r.occupant && r.status !== "out_of_order");
   const create = useMutation({
     mutationFn: (override: boolean) => walkIn({
       product_id: productId, customer_name: name.trim(), customer_phone: phone.trim(), check_out: checkOut,
       guests, units: 1, unit_price: price || null, room_ids: roomId ? [roomId] : null, override,
+      paid_via: paidVia || null,
     }),
     onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["stays"] }); },
   });
@@ -123,7 +126,8 @@ function WalkInDrawer({ units, onClose }: { units: StayUnit[]; onClose: () => vo
         <div className="space-y-3">
           <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900">
             {create.data.guest_name || "Guest"} is checked in{create.data.rooms?.length ? ` to room ${create.data.rooms.map((r) => r.name).join(", ")}` : ""} until {formatStayDate(create.data.check_out)}.
-            {create.data.nights_total && ` Total ${formatNaira(create.data.nights_total)}.`} Send the invoice from the booking to collect payment.
+            {create.data.nights_total && ` Total ${formatNaira(create.data.nights_total)}.`}{" "}
+            {paidVia ? `The invoice was sent to the guest and marked paid (${PAID_VIA_LABEL[paidVia]}).` : "The invoice was sent to the guest to pay by transfer or pay link."}
           </p>
           {create.data.warnings?.map((w) => <p key={w} className="text-sm text-amber-900">{w}</p>)}
           <button type="button" onClick={onClose} className="min-h-12 w-full rounded-xl bg-brand-evergreen font-semibold text-white">Done</button>
@@ -160,6 +164,20 @@ function WalkInDrawer({ units, onClose }: { units: StayUnit[]; onClose: () => vo
           <label className="block text-sm font-medium">Agreed total for the nights (₦, optional)
             <input type="number" min="0" step="0.01" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="Leave empty to use your prices" className="mt-1 min-h-11 w-full rounded-lg border px-3" />
           </label>
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-medium">Has the guest paid?</legend>
+            <div className="grid grid-cols-2 gap-2">
+              {([["", "Not yet — send invoice"], ["cash", "Paid cash"], ["transfer", "Paid by transfer"], ["pos", "Paid by POS"]] as const).map(([value, label]) => (
+                <label key={value || "unpaid"} className={`flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm ${paidVia === value ? "border-brand-evergreen bg-emerald-50" : ""}`}>
+                  <input type="radio" name="paid_via" checked={paidVia === value} onChange={() => setPaidVia(value)} />
+                  {label}
+                </label>
+              ))}
+            </div>
+            <p className="text-xs text-brand-textMuted">
+              Either way the guest gets the invoice on WhatsApp or email. Paid now: it&apos;s marked paid and they get a receipt. {STAY_INVOICE_FEE_NOTE}
+            </p>
+          </fieldset>
           {create.isError && (
             <div role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">
               <p>{getApiErrorMessage(create.error, "Could not book the walk-in. Please try again.")}</p>
