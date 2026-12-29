@@ -9,6 +9,9 @@ vi.mock("../../fonts", () => ({
   poppins: { variable: "font-poppins" },
 }));
 vi.mock("next/script", () => ({ default: () => null }));
+vi.mock("next/headers", () => ({
+  headers: async () => new Headers({ "x-nonce": "test-nonce" }),
+}));
 vi.mock("@/lib/react-query-provider", () => ({
   ReactQueryProvider: ({ children }: { children: ReactNode }) => children,
 }));
@@ -31,10 +34,12 @@ function asset(name: string) {
   return readFileSync(resolve(process.cwd(), "app", name));
 }
 
-it("publishes the canonical SuoOps logo in organization structured data", () => {
-  const html = renderToStaticMarkup(<RootLayout>Page content</RootLayout>);
+it("publishes the canonical SuoOps logo in organization structured data", async () => {
+  const html = renderToStaticMarkup(await RootLayout({ children: "Page content" }));
   const document = new DOMParser().parseFromString(html, "text/html");
-  const schema = JSON.parse(document.querySelector('script[type="application/ld+json"]')!.textContent!);
+  const script = document.querySelector('script[type="application/ld+json"]')!;
+  expect(script.getAttribute("nonce")).toBe("test-nonce");
+  const schema = JSON.parse(script.textContent!);
   expect(schema).toMatchObject({
     "@context": "https://schema.org",
     "@type": "Organization",
