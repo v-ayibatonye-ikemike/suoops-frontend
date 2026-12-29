@@ -7,14 +7,19 @@ import { FAQ, Features } from "@/components/landing/features";
 import { CTASection, Footer, Navigation } from "@/components/landing/layout";
 import { Pricing } from "@/components/landing/pricing";
 import { Testimonials } from "@/components/landing/testimonials";
+import { publicPageSeo } from "@/lib/seo";
 import { InvoiceAppHero } from "./invoice-app-hero";
 
 // Paid-search landing page: kept out of search results so it never competes with the homepage.
+const INVOICE_APP_TITLE = "Orders, bookings and instant invoices for Nigerian small businesses";
+const INVOICE_APP_DESCRIPTION =
+  "Take orders and bookings, send instant branded invoices on WhatsApp and get paid without the endless DMs. Free to start, from ₦50 per invoice.";
+
 export const metadata: Metadata = {
-  title: "Orders, bookings and instant invoices for Nigerian small businesses",
-  description:
-    "Take orders and bookings, send instant branded invoices on WhatsApp and get paid without the endless DMs. Free to start, from ₦50 per invoice.",
+  title: INVOICE_APP_TITLE,
+  description: INVOICE_APP_DESCRIPTION,
   robots: { index: false, follow: true },
+  ...publicPageSeo("/invoice-app", `${INVOICE_APP_TITLE} | SuoOps`, INVOICE_APP_DESCRIPTION),
 };
 
 const MIN_BUSINESSES_TO_SHOW = 20;

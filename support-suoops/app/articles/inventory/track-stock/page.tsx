@@ -32,7 +32,7 @@ export default function TrackStockArticle() {
             Track Your Inventory and Stock Levels
           </h1>
           <p className="mt-3 text-lg text-slate-600">
-            Never run out of stock or oversell again. Suoops helps you monitor what you have and what you need to restock.
+            Never run out of stock or oversell again. SuoOps helps you monitor what you have and what you need to restock.
           </p>
         </div>
 
@@ -54,7 +54,7 @@ export default function TrackStockArticle() {
           <h2>What is Inventory Tracking?</h2>
           <p>
             Inventory tracking means keeping count of your products. Every time you sell something, 
-            Suoops automatically reduces your stock count. When you restock, you add more.
+            SuoOps automatically reduces your stock count. When you restock, you add more.
           </p>
           <p>
             This helps you:
@@ -108,7 +108,7 @@ export default function TrackStockArticle() {
             <li>When the invoice is marked as <strong>Paid</strong>, stock automatically reduces by 3</li>
           </ol>
           <p>
-            No manual counting needed — Suoops tracks it for you.
+            No manual counting needed — SuoOps tracks it for you.
           </p>
 
           <h3>Step 3: Restock When Running Low</h3>
@@ -190,14 +190,14 @@ export default function TrackStockArticle() {
             <li>Click <strong>&quot;Add Line Item&quot;</strong></li>
             <li>Select <strong>&quot;From Inventory&quot;</strong></li>
             <li>Choose the product from your list</li>
-            <li>Suoops automatically fills in:
+            <li>SuoOps automatically fills in:
               <ul>
                 <li>Product name</li>
                 <li>Price per unit</li>
                 <li>Current stock available</li>
               </ul>
             </li>
-            <li>Enter quantity (Suoops warns if you&apos;re trying to sell more than you have)</li>
+            <li>Enter quantity (SuoOps warns if you&apos;re trying to sell more than you have)</li>
           </ol>
 
           <div className="not-prose my-6 rounded-lg bg-amber-50 border border-amber-200 p-4">
@@ -208,7 +208,7 @@ export default function TrackStockArticle() {
                   Overselling Protection
                 </p>
                 <p className="text-sm text-amber-800">
-                  If you try to invoice for 10 units but only have 3 in stock, Suoops will show a warning: 
+                  If you try to invoice for 10 units but only have 3 in stock, SuoOps will show a warning: 
                   &quot;Only 3 units available. Restock or reduce quantity.&quot;
                 </p>
               </div>
@@ -229,7 +229,7 @@ export default function TrackStockArticle() {
             Multi-location tracking is coming soon.
           </p>
 
-          <h3>What if I manually sell something outside of Suoops?</h3>
+          <h3>What if I manually sell something outside of SuoOps?</h3>
           <p>
             You can manually adjust stock:
           </p>
@@ -262,7 +262,7 @@ export default function TrackStockArticle() {
           <h3>1. Count Your Stock Regularly</h3>
           <p>
             Once a week (or monthly), do a physical count of your inventory and compare it to 
-            what Suoops shows. Adjust if there are differences.
+            what SuoOps shows. Adjust if there are differences.
           </p>
 
           <h3>2. Set Realistic Low Stock Alerts</h3>

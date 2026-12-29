@@ -3,8 +3,9 @@
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
-// Customer-facing payment/verification pages never load marketing tags.
-const NO_TRACKING = /^\/(?:pay|verify)(?:\/|$)/;
+// Customer-facing pages whose URLs carry private tokens (payment, receipts,
+// order tracking, rides, tickets, invites) never load marketing tags.
+const NO_TRACKING = /^\/(?:pay|verify|track|ride|ticket|group|team\/accept|payments)(?:\/|$)/;
 // Pages that also hide marketing UI (the cookie banner) to keep invoicing uncluttered.
 const NO_MARKETING_UI = /^\/(?:pay|verify|dashboard\/invoices)(?:\/|$)/;
 

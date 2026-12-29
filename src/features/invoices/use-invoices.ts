@@ -25,6 +25,7 @@ export interface InvoiceListParams {
   search?: string;
   start_date?: string;
   end_date?: string;
+  channel?: string;
 }
 
 export async function fetchInvoices(
@@ -46,6 +47,7 @@ export async function fetchInvoices(
         ...(params?.search?.trim() ? { search: params.search.trim() } : {}),
         ...(params?.start_date ? { start_date: params.start_date } : {}),
         ...(params?.end_date ? { end_date: params.end_date } : {}),
+        ...(params?.channel ? { channel: params.channel } : {}),
       },
     }
   );

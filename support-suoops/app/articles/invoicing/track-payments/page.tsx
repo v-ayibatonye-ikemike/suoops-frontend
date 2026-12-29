@@ -32,7 +32,7 @@ export default function TrackPaymentsArticle() {
             Track Payments and Follow Up Easily
           </h1>
           <p className="mt-3 text-lg text-slate-600">
-            Never lose track of who owes you money. Suoops helps you monitor payments and follow up automatically.
+            Never lose track of who owes you money. SuoOps helps you monitor payments and follow up automatically.
           </p>
         </div>
 
@@ -44,7 +44,7 @@ export default function TrackPaymentsArticle() {
               <h3 className="font-semibold text-emerald-900 mb-1">Get Paid Faster</h3>
               <p className="text-sm text-emerald-800">
                 Studies show that businesses who actively track and follow up on invoices get paid 
-                30% faster. Suoops makes this effortless.
+                30% faster. SuoOps makes this effortless.
               </p>
             </div>
           </div>
@@ -54,7 +54,7 @@ export default function TrackPaymentsArticle() {
         <article className="prose prose-slate prose-emerald max-w-none">
           <h2>How Payment Tracking Works</h2>
           <p>
-            Every invoice you create in Suoops is automatically tracked. You can see at a glance:
+            Every invoice you create in SuoOps is automatically tracked. You can see at a glance:
           </p>
           <ul>
             <li><strong>Who has paid</strong> - Invoices marked as &quot;Paid&quot;</li>
@@ -140,12 +140,12 @@ export default function TrackPaymentsArticle() {
 
           <h2>Follow Up on Overdue Payments</h2>
           <p>
-            Suoops makes it easy to follow up professionally without being awkward:
+            SuoOps makes it easy to follow up professionally without being awkward:
           </p>
 
           <h3>1. Automatic Reminders (Coming Soon)</h3>
           <p>
-            Suoops can send gentle WhatsApp reminders to customers automatically:
+            SuoOps can send gentle WhatsApp reminders to customers automatically:
           </p>
           <ul>
             <li>3 days before due date: Friendly reminder</li>

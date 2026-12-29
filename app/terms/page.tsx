@@ -1,5 +1,15 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { publicPageSeo } from "@/lib/seo";
 import { InvoiceFeeSchedule } from "@/components/invoice-fee-schedule";
+
+const DESCRIPTION = "The terms that govern your use of SuoOps for orders, bookings, invoices and payments.";
+
+export const metadata: Metadata = {
+  title: "Terms of Service",
+  description: DESCRIPTION,
+  ...publicPageSeo("/terms", "Terms of Service | SuoOps", DESCRIPTION),
+};
 
 export default function TermsPage() {
   return (

@@ -1,4 +1,14 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { publicPageSeo } from "@/lib/seo";
+
+const DESCRIPTION = "How SuoOps collects, uses and protects your data and your customers\u2019 data.";
+
+export const metadata: Metadata = {
+  title: "Privacy Policy",
+  description: DESCRIPTION,
+  ...publicPageSeo("/privacy", "Privacy Policy | SuoOps", DESCRIPTION),
+};
 
 export default function PrivacyPage() {
   return (

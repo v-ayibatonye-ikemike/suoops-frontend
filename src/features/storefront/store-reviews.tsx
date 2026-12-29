@@ -149,7 +149,7 @@ function ReviewModal({
                 </button>
               ))}
             </div>
-            <input
+            <input aria-label="Phone you ordered with"
               type="tel"
               inputMode="tel"
               value={phone}
@@ -157,7 +157,7 @@ function ReviewModal({
               placeholder="Phone you ordered with"
               className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm focus:border-brand-jade focus:outline-none focus:ring-2 focus:ring-brand-jade/20"
             />
-            <textarea
+            <textarea aria-label="Your review (optional)"
               value={text}
               onChange={(e) => setText(e.target.value.slice(0, 500))}
               rows={3}

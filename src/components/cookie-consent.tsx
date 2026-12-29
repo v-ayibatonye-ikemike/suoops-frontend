@@ -9,10 +9,14 @@ type Choice = "granted" | "denied";
 
 /** Push a Google Consent Mode v2 update to gtag. */
 function applyConsent(choice: Choice) {
-  const gtag = (window as unknown as Record<string, unknown>).gtag as
-    | ((...args: unknown[]) => void)
-    | undefined;
-  if (typeof gtag !== "function") return;
+  const w = window as unknown as { gtag?: (...args: unknown[]) => void; dataLayer?: unknown[] };
+  // Queue via dataLayer when gtag.js hasn't initialised yet so the choice isn't lost.
+  const gtag = typeof w.gtag === "function"
+    ? w.gtag
+    : function queue() {
+        // eslint-disable-next-line prefer-rest-params
+        (w.dataLayer = w.dataLayer || []).push(arguments);
+      };
   gtag("consent", "update", {
     ad_storage: choice,
     ad_user_data: choice,
@@ -24,10 +28,10 @@ function applyConsent(choice: Choice) {
 /**
  * Cookie-consent banner wired to Google Consent Mode v2.
  *
- * Analytics is granted by default in app/layout.tsx (NDPA / non-EEA audience);
- * this banner lets the user opt out (or back in), persists the choice in
- * localStorage, and re-applies a prior "denied" choice on return visits so the
- * opt-out sticks.
+ * Analytics and ads storage default to "denied" in app/layout.tsx; Accept
+ * grants them (so GA4 and Google Ads conversions start measuring) and Decline
+ * keeps them denied. The choice persists in localStorage and is replayed by the
+ * layout's inline gtag script and here on return visits.
  */
 export function CookieConsent() {
   const [visible, setVisible] = useState(false);
@@ -44,7 +48,6 @@ export function CookieConsent() {
     if (stored === "granted") {
       applyConsent("granted");
     } else if (stored === "denied") {
-      // Analytics is granted by default, so honor a prior opt-out on load.
       applyConsent("denied");
     } else {
       setVisible(true);
@@ -83,14 +86,14 @@ export function CookieConsent() {
           <button
             type="button"
             onClick={() => choose("denied")}
-            className="rounded-xl border border-brand-border px-4 py-2 text-sm font-medium text-brand-text transition-colors hover:bg-brand-surface"
+            className="min-h-11 rounded-xl border border-brand-border px-4 py-2 text-sm font-medium text-brand-text transition-colors hover:bg-brand-surface"
           >
             Decline
           </button>
           <button
             type="button"
             onClick={() => choose("granted")}
-            className="rounded-xl bg-brand-jade px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-jadeHover"
+            className="min-h-11 rounded-xl bg-brand-jade px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-jadeHover"
           >
             Accept
           </button>

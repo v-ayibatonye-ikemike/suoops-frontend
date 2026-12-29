@@ -137,7 +137,7 @@ export default function InfluencersPage() {
   const slugify = (s: string) =>
     s.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 48);
 
-  // Auto-fill: look up an existing Suoops account by phone or email and prefill
+  // Auto-fill: look up an existing SuoOps account by phone or email and prefill
   // the influencer's name, contact and a suggested vanity slug.
   const lookupUser = async () => {
     const q = form.user_phone.trim() || form.user_email.trim();
@@ -170,7 +170,7 @@ export default function InfluencersPage() {
           : undefined) ||
         users[0];
       if (!match) {
-        setLookupMsg({ ok: false, text: "No Suoops account found for that phone/email" });
+        setLookupMsg({ ok: false, text: "No SuoOps account found for that phone/email" });
         return;
       }
       const displayName = match.business_name || match.name || "";
@@ -578,7 +578,7 @@ export default function InfluencersPage() {
             {!editId && (
               <div className="md:col-span-2 rounded-lg border border-emerald-200 bg-emerald-50/50 p-4">
                 <p className="text-sm font-medium text-slate-800 mb-1">
-                  Link an existing Suoops account
+                  Link an existing SuoOps account
                 </p>
                 <p className="text-xs text-slate-500 mb-3">
                   Enter the influencer&apos;s phone or email and we&apos;ll auto-fill the

@@ -1,5 +1,6 @@
 "use client";
 import { FeaturePreview } from "@/components/feature-preview";
+import { PoweredByLink } from "@/components/powered-by-link";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -601,6 +602,7 @@ export function InvoiceClient({ initialInvoice, invoiceId, apiBaseUrl, returning
         <footer className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 p-5 text-xs text-slate-600">
           <span className="inline-flex items-center gap-1"><LockKeyhole size={13} /> Secure checkout by <strong className="text-emerald-800">SuoOps</strong></span>
           <a href="https://support.suoops.com" className="underline">Contact support</a>
+          <PoweredByLink surface="pay" className="basis-full" />
         </footer>
       </div>
     </main>

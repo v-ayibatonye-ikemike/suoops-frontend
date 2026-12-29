@@ -288,6 +288,7 @@ export function InvoiceList() {
                       <Link
                         href={invoice.pdf_url}
                         target="_blank"
+                        rel="noopener noreferrer"
                         className="inline-flex items-center gap-2 rounded-full bg-brand-jade px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-brand-jadeHover"
                         onClick={(event) => event.stopPropagation()}
                       >

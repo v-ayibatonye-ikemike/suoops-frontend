@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { getConfig } from "@/lib/config";
+import { PoweredByLink } from "@/components/powered-by-link";
 
 type Ticket = {
   code: string;
@@ -97,6 +98,7 @@ export default async function TicketPage({ params }: RouteProps) {
           Visit {ticket.organiser ?? "store"}
         </a>
       )}
+      <PoweredByLink surface="ticket" className="mt-8" />
     </main>
   );
 }

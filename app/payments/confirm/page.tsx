@@ -10,33 +10,37 @@ function PaymentConfirmContent() {
   const status = searchParams.get("status");
   const trxref = searchParams.get("trxref");
 
-  // Paystack returns: ?reference=INV-xxx&trxref=xxx&status=success
-  const isSuccess = status === "success";
-  const isCancelled = status === "cancelled";
+  // Paystack returns ?reference=...&trxref=... (sometimes &status=...). The URL
+  // alone can't prove the payment settled — no public endpoint verifies a bare
+  // reference — so unless it clearly failed we show a neutral "confirming"
+  // state and let the webhook update the invoice/dashboard.
+  const isCancelled = status === "cancelled" || status === "failed" || status === "abandoned";
+  const isConfirming = !isCancelled && (status === "success" || Boolean(reference || trxref));
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
       <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-8 shadow-lg">
-        {isSuccess ? (
-          <div className="text-center">
+        {isConfirming ? (
+          <div className="text-center" role="status">
             <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100">
               <svg
                 className="h-8 w-8 text-emerald-600"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
+                aria-hidden="true"
               >
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   strokeWidth={2}
-                  d="M5 13l4 4L19 7"
+                  d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
                 />
               </svg>
             </div>
-            <h1 className="mb-2 text-2xl font-bold text-slate-900">Payment Successful! 🎉</h1>
+            <h1 className="mb-2 text-2xl font-bold text-slate-900">We&apos;re confirming your payment</h1>
             <p className="mb-6 text-slate-600">
-              Your payment has been processed successfully. The invoice will be updated shortly.
+              We&apos;re confirming your payment — it will show on your dashboard shortly. You don&apos;t need to pay again.
             </p>
             {reference ? (
               <div className="mb-6 rounded-lg bg-slate-50 p-4 text-left">
@@ -82,9 +86,11 @@ function PaymentConfirmContent() {
                 />
               </svg>
             </div>
-            <h1 className="mb-2 text-2xl font-bold text-slate-900">Payment Cancelled</h1>
+            <h1 className="mb-2 text-2xl font-bold text-slate-900">
+              {status === "cancelled" ? "Payment Cancelled" : "Payment Not Completed"}
+            </h1>
             <p className="mb-6 text-slate-600">
-              The payment was cancelled. You can try again or contact support if you need help.
+              {status === "cancelled" ? "The payment was cancelled." : "The payment didn\u2019t go through."} You can try again or contact support if you need help.
             </p>
             {reference ? (
               <div className="mb-6 rounded-lg bg-slate-50 p-4 text-left">

@@ -8,6 +8,7 @@ import { requestLoginOTP, verifyLoginOTP, resendOTP, getOTPDeliveryStatus, type 
 import { useAuthStore } from "./auth-store";
 import { OTPInput } from "./otp-input";
 import { getSafeRedirectPath } from "./safe-redirect";
+import { createOAuthClientState, OAUTH_CLIENT_STATE_PARAM } from "./oauth-client";
 import { MessageCircle } from "lucide-react";
 
 type Step = "identifier" | "otp";
@@ -224,7 +225,8 @@ export function LoginForm() {
   const handleGoogleSignIn = useCallback(() => {
     // Provide callback URL with optional next param so backend returns it and callback page can route properly.
     const callbackBase = `${window.location.origin}/auth/callback`;
-    const withNext = `${callbackBase}?next=${encodeURIComponent(nextRoute)}`;
+    const clientState = createOAuthClientState();
+    const withNext = `${callbackBase}?next=${encodeURIComponent(nextRoute)}&${OAUTH_CLIENT_STATE_PARAM}=${encodeURIComponent(clientState)}`;
     const redirectUri = encodeURIComponent(withNext);
     const apiUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api.suoops.com';
     window.location.href = `${apiUrl}/auth/oauth/google/login?redirect_uri=${redirectUri}`;
@@ -262,7 +264,7 @@ export function LoginForm() {
           <button
             type="submit"
             disabled={loading || otp.length !== 6}
-            className="w-full rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-70"
+            className="min-h-11 w-full rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-70"
           >
             {loading ? "Signing in..." : "Verify & Sign in"}
           </button>
@@ -270,7 +272,7 @@ export function LoginForm() {
             type="button"
             onClick={handleResend}
             disabled={!canResend || loading}
-            className="text-sm font-medium text-green-600 hover:text-green-700 hover:underline disabled:cursor-not-allowed disabled:text-slate-400"
+            className="min-h-11 px-3 text-sm font-medium text-green-600 hover:text-green-700 hover:underline disabled:cursor-not-allowed disabled:text-slate-500"
           >
             {canResend ? "Resend code" : `Resend in ${resendTimer}s`}
           </button>
@@ -281,7 +283,7 @@ export function LoginForm() {
               setOtp("");
               setError(null);
             }}
-            className="text-sm text-slate-500 hover:text-slate-700"
+            className="min-h-11 px-3 text-sm text-slate-600 hover:text-slate-800"
           >
             Use a different number or email
           </button>
@@ -349,19 +351,19 @@ export function LoginForm() {
           onChange={(event) => setIdentifier(event.target.value)}
           placeholder="08012345678 or you@example.com"
           required
-          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-base font-normal text-slate-900 outline-none transition focus:border-green-600 focus:ring-2 focus:ring-green-600/20"
+          className="min-h-11 rounded-lg border border-slate-200 bg-white px-3 py-2 text-base font-normal text-slate-900 outline-none transition focus:border-green-600 focus:ring-2 focus:ring-green-600/20"
         />
       </label>
       <button
         type="submit"
         disabled={loading}
-        className="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-70"
+        className="min-h-11 rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-70"
       >
         {loading ? "Sending code..." : "Send login code"}
       </button>
       <p className="text-center text-sm text-slate-600">
         Don&apos;t have an account?{" "}
-        <Link href="/register" className="font-semibold text-green-600 hover:text-green-700 hover:underline">
+        <Link href="/register" className="inline-flex min-h-11 items-center font-semibold text-green-600 hover:text-green-700 hover:underline">
           Create one
         </Link>
       </p>

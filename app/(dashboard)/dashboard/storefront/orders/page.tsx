@@ -13,7 +13,8 @@ export default function StoreOrders() {
   const history = useInfiniteQuery({
     queryKey: ["invoices", "storefront-history"],
     initialPageParam: 0,
-    queryFn: ({ pageParam }) => fetchInvoices(pageParam, 50),
+    // Backends without the channel filter ignore it, so keep the client-side filter below.
+    queryFn: ({ pageParam }) => fetchInvoices(pageParam, 50, { channel: "storefront" }),
     getNextPageParam: page => page.has_more ? page.skip + page.limit : undefined,
     retry: false,
   });

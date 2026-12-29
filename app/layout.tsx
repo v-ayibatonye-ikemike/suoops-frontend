@@ -50,7 +50,7 @@ export const metadata: Metadata = {
       "One link for your Instagram bio and WhatsApp Status. Customers order or book a free time, you send the invoice and track every payment. From ₦50 per invoice, no subscription.",
     images: [{
       url: "/opengraph-image.png",
-      alt: "SuoOps — invoices, receipts and business records",
+      alt: "SuoOps — take orders and bookings, send instant invoices and get paid",
     }],
   },
 };
@@ -90,20 +90,27 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               window.dataLayer = window.dataLayer || [];
               function gtag(){dataLayer.push(arguments);}
               gtag('js', new Date());
-              // Consent Mode v2 — analytics + ads granted by default (NDPA, non-EEA
-              // audience) so GA4 measures and Google Ads remarketing works. The
-              // CookieConsent banner lets users opt out; a stored opt-out is
-              // applied here too, since the banner isn't mounted on every page.
-              var consent = 'granted';
-              try {
-                if (localStorage.getItem('suoops_cookie_consent') === 'denied') consent = 'denied';
-              } catch (e) {}
+              // Consent Mode v2 — analytics + ads storage are denied until the
+              // visitor accepts in the CookieConsent banner. A stored "granted"
+              // choice is replayed here too, since the banner isn't mounted on
+              // every page.
               gtag('consent', 'default', {
-                ad_storage: consent,
-                ad_user_data: consent,
-                ad_personalization: consent,
-                analytics_storage: consent,
+                ad_storage: 'denied',
+                ad_user_data: 'denied',
+                ad_personalization: 'denied',
+                analytics_storage: 'denied',
+                wait_for_update: 500,
               });
+              try {
+                if (localStorage.getItem('suoops_cookie_consent') === 'granted') {
+                  gtag('consent', 'update', {
+                    ad_storage: 'granted',
+                    ad_user_data: 'granted',
+                    ad_personalization: 'granted',
+                    analytics_storage: 'granted',
+                  });
+                }
+              } catch (e) {}
               gtag('config', 'G-DB7HG9NZNN');
               // Google Ads — enables conversion tracking + remarketing for the
               // AW-17976378572 account. Conversion events are fired from

@@ -264,7 +264,7 @@ function MessagesModal({
               Enter your <span className="font-semibold">release code</span> to open your order
               chat. Keep payments and contact on SuoOps — that&apos;s what protects you.
             </p>
-            <input
+            <input aria-label="6-digit release code"
               type="text"
               inputMode="numeric"
               value={code}
@@ -307,7 +307,7 @@ function MessagesModal({
             {notice && <p className="mb-2 text-xs text-amber-600">{notice}</p>}
             {err && <p className="mb-2 text-xs text-rose-600">{err}</p>}
             <div className="flex items-end gap-2">
-              <textarea
+              <textarea aria-label="Message about your delivery"
                 value={body}
                 onChange={(e) => setBody(e.target.value.slice(0, 1000))}
                 rows={2}

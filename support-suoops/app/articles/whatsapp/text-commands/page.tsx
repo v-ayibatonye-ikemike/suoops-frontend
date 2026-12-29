@@ -32,7 +32,7 @@ export default function TextCommandsArticle() {
             Create Invoices by Texting
           </h1>
           <p className="mt-3 text-lg text-slate-600">
-            The fastest way to invoice: just text what you sold. Suoops creates the invoice for you.
+            The fastest way to invoice: just text what you sold. SuoOps creates the invoice for you.
           </p>
         </div>
 
@@ -43,7 +43,7 @@ export default function TextCommandsArticle() {
             <div>
               <h3 className="font-semibold text-emerald-900 mb-2">Quick Start</h3>
               <p className="text-sm text-emerald-800 mb-3">
-                Send a message like this to the Suoops WhatsApp Bot:
+                Send a message like this to the SuoOps WhatsApp Bot:
               </p>
               <div className="bg-white rounded-lg p-3 border border-emerald-200">
                 <code className="text-sm text-slate-900">
@@ -59,7 +59,7 @@ export default function TextCommandsArticle() {
           <h2>How It Works</h2>
           <p>
             Instead of filling out forms, just text what you sold — like you&apos;re explaining it to a friend. 
-            Suoops understands natural language and creates a professional invoice automatically.
+            SuoOps understands natural language and creates a professional invoice automatically.
           </p>
 
           <h2>Text Command Format</h2>
@@ -126,7 +126,7 @@ export default function TextCommandsArticle() {
 
           <h2>What Happens Next?</h2>
           <ol>
-            <li>Suoops instantly creates a professional invoice</li>
+            <li>SuoOps instantly creates a professional invoice</li>
             <li>You get a preview with a link to view it</li>
             <li>You can send it to the customer or make edits first</li>
             <li>Customer receives it on WhatsApp with payment instructions</li>
@@ -134,7 +134,7 @@ export default function TextCommandsArticle() {
 
           <h2>Tips for Better Results</h2>
           <ul>
-            <li>Always start with &quot;Invoice&quot; so Suoops knows what you want</li>
+            <li>Always start with &quot;Invoice&quot; so SuoOps knows what you want</li>
             <li>Include the customer&apos;s name (first name works fine)</li>
             <li>Use ₦ or NGN before the amount</li>
             <li>Add &quot;k&quot; for thousands (₦50k = ₦50,000)</li>
@@ -160,7 +160,7 @@ export default function TextCommandsArticle() {
           
           <h3>Does it work for existing customers?</h3>
           <p>
-            Yes! If you&apos;ve invoiced &quot;John&quot; before, Suoops remembers his details. 
+            Yes! If you&apos;ve invoiced &quot;John&quot; before, SuoOps remembers his details. 
             Just say &quot;Invoice John ₦50k&quot; and we&apos;ll use the saved contact info.
           </p>
 

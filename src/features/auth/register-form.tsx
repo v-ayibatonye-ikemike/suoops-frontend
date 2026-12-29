@@ -419,7 +419,7 @@ export function RegisterForm() {
           <button
             type="submit"
             disabled={loading || otp.length !== 6}
-            className="w-full rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-70"
+            className="min-h-11 w-full rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-70"
           >
             {loading ? "Creating account..." : "Verify & create account"}
           </button>
@@ -427,7 +427,7 @@ export function RegisterForm() {
             type="button"
             onClick={handleResend}
             disabled={!canResend || loading}
-            className="text-sm font-medium text-green-600 hover:text-green-700 hover:underline disabled:cursor-not-allowed disabled:text-slate-400"
+            className="min-h-11 px-3 text-sm font-medium text-green-600 hover:text-green-700 hover:underline disabled:cursor-not-allowed disabled:text-slate-500"
           >
             {canResend ? "Resend code" : `Resend available in ${resendTimer}s`}
           </button>
@@ -438,7 +438,7 @@ export function RegisterForm() {
               setError(null);
               setOtp("");
             }}
-            className="text-sm text-slate-500 hover:text-slate-700"
+            className="min-h-11 px-3 text-sm text-slate-600 hover:text-slate-800"
           >
             Change signup details
           </button>
@@ -472,7 +472,7 @@ export function RegisterForm() {
           required
           className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-base font-normal text-slate-900 outline-none transition focus:border-green-600 focus:ring-2 focus:ring-green-600/20"
         />
-        <span className="text-xs font-normal text-slate-400">
+        <span className="text-xs font-normal text-slate-600">
           Your brand or shop name — shown on invoices to your customers
         </span>
       </label>
@@ -490,7 +490,7 @@ export function RegisterForm() {
           required
           className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-base font-normal text-slate-900 outline-none transition focus:border-green-600 focus:ring-2 focus:ring-green-600/20"
         />
-        <span className="text-xs font-normal text-slate-400">
+        <span className="text-xs font-normal text-slate-600">
           For WhatsApp invoicing and backup verification.
         </span>
       </label>
@@ -516,7 +516,7 @@ export function RegisterForm() {
           placeholder="you@example.com"
           className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-base font-normal text-slate-900 outline-none transition focus:border-green-600 focus:ring-2 focus:ring-green-600/20"
         />
-        <span className="text-xs font-normal text-slate-400">We&apos;ll send your signup and login verification codes here.</span>
+        <span className="text-xs font-normal text-slate-600">We&apos;ll send your signup and login verification codes here.</span>
       </label>
       
       {/* Referral Code Input */}
@@ -525,7 +525,7 @@ export function RegisterForm() {
       <div className="mt-2 flex flex-col gap-2 text-left text-sm font-semibold text-slate-700">
         <label htmlFor="referral-code" className="flex items-center gap-2">
           <Gift className="w-4 h-4 text-emerald-600" />
-          Referral code <span className="text-xs font-normal text-slate-400">Optional</span>
+          Referral code <span className="text-xs font-normal text-slate-600">Optional</span>
         </label>
         <input
           id="referral-code"
@@ -579,6 +579,7 @@ export function RegisterForm() {
           <Link
             href="/terms"
             target="_blank"
+            rel="noopener noreferrer"
             className="font-semibold text-green-700 underline hover:text-green-800"
           >
             Terms &amp; Conditions
@@ -590,7 +591,7 @@ export function RegisterForm() {
       <button
         type="submit"
         disabled={loading || !acceptTerms}
-        className="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-70"
+        className="min-h-11 rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-70"
       >
         {loading ? "Sending code..." : "Send verification code"}
       </button>

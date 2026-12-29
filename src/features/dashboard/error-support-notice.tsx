@@ -5,7 +5,7 @@ import { isAxiosError } from "axios";
 import { reportWebIncident } from "@/api/support";
 import { useAuthStore } from "@/features/auth/auth-store";
 
-export function ErrorSupportNotice({ error }: { error?: Error }) {
+export function ErrorSupportNotice({ error, tone = "dark" }: { error?: Error; tone?: "dark" | "light" }) {
   const sent = useRef(false);
   const [status, setStatus] = useState("You can contact support for help.");
   useEffect(() => {
@@ -30,7 +30,7 @@ export function ErrorSupportNotice({ error }: { error?: Error }) {
   return (
     <div className="mt-4 space-y-3">
       <p role="status" className="text-sm">{status}</p>
-      <a href="/dashboard/support" className="inline-flex rounded-lg bg-white px-4 py-3 font-semibold text-emerald-950">
+      <a href="/dashboard/support" className={`inline-flex rounded-lg px-4 py-3 font-semibold text-emerald-950 ${tone === "light" ? "border border-slate-300 bg-white hover:bg-slate-100" : "bg-white"}`}>
         Help &amp; tickets
       </a>
       <a href="https://support.suoops.com/contact" className="block text-sm underline">

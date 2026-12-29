@@ -97,7 +97,7 @@ export function Hero({ onWatchDemo }: HeroProps) {
           <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm text-white/80">
             <li className="flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4 text-brand-citrus" aria-hidden />Free to start</li>
             <li className="flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4 text-brand-citrus" aria-hidden />
-              <a href="#pricing" className="underline underline-offset-4">From ₦50 per invoice</a>
+              <a href="#pricing" className="inline-flex min-h-11 items-center underline underline-offset-4">From ₦50 per invoice</a>
             </li>
             <li className="flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4 text-brand-citrus" aria-hidden />No CAC needed</li>
           </ul>

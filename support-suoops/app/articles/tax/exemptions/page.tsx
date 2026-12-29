@@ -251,9 +251,9 @@ export default function TaxExemptionsArticle() {
             <li><strong>Maintain documentation:</strong> Keep invoices and receipts for 6 years</li>
           </ul>
 
-          <h2>How Suoops Helps</h2>
+          <h2>How SuoOps Helps</h2>
           <p>
-            Suoops helps you track your revenue so you know where you stand:
+            SuoOps helps you track your revenue so you know where you stand:
           </p>
           <ul>
             <li><strong>Dashboard overview:</strong> See your total revenue month by month</li>
@@ -333,7 +333,7 @@ export default function TaxExemptionsArticle() {
             the burden of corporate income tax.
           </p>
           <p>
-            Focus on building your business — Suoops will help you track the numbers. And when 
+            Focus on building your business — SuoOps will help you track the numbers. And when 
             you do cross those thresholds, celebrate! It means your business is thriving.
           </p>
         </article>
