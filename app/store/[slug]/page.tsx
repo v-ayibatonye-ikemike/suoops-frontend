@@ -153,12 +153,12 @@ export default async function StorePage({ params }: RouteProps) {
         <a href="mailto:support@suoops.com" className="mt-3 text-sm font-semibold text-brand-jade underline">
           Contact SuoOps about an existing order
         </a>
-        <a
+        <Link
           href="/"
           className="mt-6 rounded-full bg-brand-evergreen px-5 py-2 text-sm font-medium text-white transition hover:opacity-90"
         >
           Discover other stores
-        </a>
+        </Link>
       </div>
     );
   }
@@ -285,7 +285,7 @@ export default async function StorePage({ params }: RouteProps) {
             <p className="text-sm text-slate-500">
               This store hasn&apos;t listed any products yet. Check back soon.
             </p>
-            <a href="/stores" className="mt-4 inline-flex min-h-11 items-center font-semibold text-brand-jadeText underline">Explore other stores</a>
+            <Link href="/stores" className="mt-4 inline-flex min-h-11 items-center font-semibold text-brand-jadeText underline">Explore other stores</Link>
           </div>
         ) : (
           <div id="products" className="scroll-mt-4">
