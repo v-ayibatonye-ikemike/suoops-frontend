@@ -102,7 +102,7 @@ export function QuoteForm({ jobId, existing }: { jobId?: number; existing?: Quot
   });
 
   const setLine = (index: number, patch: Partial<QuoteLine>) => setLines(lines.map((l, i) => (i === index ? { ...l, ...patch } : l)));
-  const canSave = cleaned.length > 0 && totals.total > 0 && (!needsCustomer || name.trim().length > 0);
+  const canSave = cleaned.length > 0 && (!needsCustomer || name.trim().length > 0);
 
   return (
     <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); if (canSave) save.mutate(); }}>

@@ -64,10 +64,10 @@ function ConvertPanel({ quote, onDone }: { quote: Quote; onDone: (q: Quote) => v
         We copy every line (customer&apos;s own parts at ₦0) into a new invoice for {formatNaira(total)} and send it to the customer to pay on, even if they pay cash.
       </p>
       {askContact && <ContactFields phone={phone} email={email} onPhone={setPhone} onEmail={setEmail} />}
-      <label className="flex min-h-11 items-center gap-2 text-sm">
+      {total >= 200 && <label className="flex min-h-11 items-center gap-2 text-sm">
         <input type="checkbox" checked={withDeposit} onChange={(e) => setWithDeposit(e.target.checked)} className="h-5 w-5" />
         Ask for a deposit first (the balance is a separate invoice, sent later)
-      </label>
+      </label>}
       {withDeposit && (
         <label className="block text-sm">
           <span className="font-semibold">Deposit amount (₦)</span>

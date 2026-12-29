@@ -229,5 +229,5 @@ export function contactPayload(phone: string, email: string): { customer_phone?:
 /** Seller-facing fee line shown before and after an invoice is created. */
 export function feeText(fee: { naira: string; paid_from: "wallet" | "online_payment" }): string {
   const where = fee.paid_from === "wallet" ? "from your SuoOps wallet" : "from the online payment";
-  return `SuoOps fee: ${formatNaira(fee.naira)} ${where}. It applies to every invoice, even ₦0 work, and is not refunded if the invoice is cancelled.`;
+  return `SuoOps fee: ${formatNaira(fee.naira)} ${where}. It applies to every invoice, even free or ₦0 work (minimum fee), and is not refunded if the invoice is cancelled.`;
 }

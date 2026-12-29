@@ -22,7 +22,7 @@ export function FeeNotice({ amount, fee }: { amount?: number; fee?: InvoiceFee }
   const preview = useQuery({
     queryKey: jobsKeys.fee(amount ?? 0),
     queryFn: () => invoiceFee(amount ?? 0),
-    enabled: !fee && amount !== undefined && amount >= 100,
+    enabled: !fee && amount !== undefined && amount >= 0,
     staleTime: 60_000,
   });
   const shown = fee ?? preview.data;
@@ -88,7 +88,6 @@ export function JobInvoicePanel({ job, onDone }: { job: JobDetail; onDone: (job:
     },
   });
   const missingContact = askContact && !phone.trim() && !email.trim();
-  const tooSmall = !fromQuote && total < 100;
   return (
     <section id="invoice" className="space-y-3 rounded-2xl border-2 border-amber-300 bg-amber-50/40 p-4" aria-labelledby="invoice-first-heading">
       <h2 id="invoice-first-heading" className="text-lg font-bold">{INVOICE_FIRST}</h2>
@@ -112,12 +111,12 @@ export function JobInvoicePanel({ job, onDone }: { job: JobDetail; onDone: (job:
             <Plus aria-hidden className="h-4 w-4" /> Add a line
           </button>
           <p className="text-sm font-semibold">Total {formatNaira(total)}</p>
-          {tooSmall && <p className="text-xs text-brand-textMuted">Free work stays on the invoice at ₦0, next to at least ₦100 of charges.</p>}
+          {total < 100 && <p className="text-xs text-brand-textMuted">Free or small jobs still get an invoice; it carries the minimum SuoOps fee.</p>}
         </div>
       )}
       {askContact && <ContactFields phone={phone} email={email} onPhone={setPhone} onEmail={setEmail} />}
       <FeeNotice amount={fromQuote ? Number(job.quotes.find((q) => q.id === job.approved_quote_id)?.total ?? 0) : total} />
-      <button type="button" className={primary} disabled={create.isPending || missingContact || tooSmall} onClick={() => create.mutate()}>
+      <button type="button" className={primary} disabled={create.isPending || missingContact || !cleanLines(lines).length && !fromQuote} onClick={() => create.mutate()}>
         {create.isPending ? "Creating invoice…" : fromQuote ? "Turn approved quote into invoice" : "Invoice this job"}
       </button>
       {create.isError && <p role="alert" className="text-sm text-red-700">{getApiErrorMessage(create.error, "Could not create the invoice.")}</p>}
