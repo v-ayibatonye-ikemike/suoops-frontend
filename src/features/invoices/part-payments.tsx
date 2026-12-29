@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/api/client";
+import { useNextStep } from "@/features/next-steps/next-step-provider";
 import type { InvoiceDetail } from "./use-invoice-detail";
 
 type Payment = { id: number; amount: string; note: string | null; matched: boolean; created_at: string };
@@ -17,6 +18,7 @@ function errorDetail(error: unknown) {
 /** Money received so far on a manual invoice; the final payment marks it paid. */
 export function PartPayments({ invoice }: { invoice: InvoiceDetail }) {
   const client = useQueryClient();
+  const { completed } = useNextStep();
   const open = invoice.status === "pending" || invoice.status === "awaiting_confirmation";
   const paid = Number(invoice.amount_paid ?? 0);
   const balance = Number(invoice.balance_due ?? (open ? invoice.amount : 0));
@@ -37,7 +39,10 @@ export function PartPayments({ invoice }: { invoice: InvoiceDetail }) {
     mutationFn: async (value: number) => (await apiClient.post<InvoiceDetail>(
       `/invoices/${invoice.invoice_id}/payments`, { amount: value.toFixed(2), note: note.trim() || undefined },
     )).data,
-    onSuccess: updated => { setAmount(""); setNote(""); refresh(updated); },
+    onSuccess: updated => {
+      setAmount(""); setNote(""); refresh(updated);
+      completed("payment_recorded", { invoiceId: invoice.invoice_id });
+    },
   });
   const remove = useMutation({
     mutationFn: async (id: number) => (await apiClient.delete<InvoiceDetail>(`/invoices/${invoice.invoice_id}/payments/${id}`)).data,

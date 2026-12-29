@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useBusinessWorkflow } from "@/features/dashboard/business-workflows";
+import { useNextStep } from "@/features/next-steps/next-step-provider";
 import { apiClient } from "@/api/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
@@ -28,6 +29,7 @@ export default function ExpensesPage() {
   const expenseId = Number.isSafeInteger(requestedExpenseId) && requestedExpenseId > 0 ? requestedExpenseId : null;
   const queryClient = useQueryClient();
   const { complete } = useBusinessWorkflow();
+  const { completed } = useNextStep();
   const now = new Date();
   const [showForm, setShowForm] = useState(expenseId === null);
   const [year, setYear] = useState(now.getFullYear());
@@ -82,8 +84,10 @@ export default function ExpensesPage() {
     },
     onSuccess: (saved) => {
       invalidateSalesQueries(queryClient);
-      if (!saved.is_draft) complete("save-expense");
-      else setShowForm(false);
+      if (!saved.is_draft) {
+        complete("save-expense");
+        completed("expense_added");
+      } else setShowForm(false);
       setForm({ amount: "", expense_date: now.toISOString().split("T")[0], category: "other", description: "", merchant: "", linked_invoice_id: null });
     },
   });

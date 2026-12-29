@@ -16,6 +16,7 @@ import Link from "next/link";
 import { apiClient } from "@/api/client";
 import { useBusinessWorkflow, type Workflow } from "./business-workflows";
 import { useNewInvoiceDrawer } from "./new-invoice-provider";
+import { useClaimSuggestions } from "@/features/next-steps/next-step-provider";
 
 export interface ActivationState {
   business_profile_ready: boolean;
@@ -130,6 +131,15 @@ function ActivationLink({
   );
 }
 
+/** Central "next steps" suggestions that duplicate a setup step, so they are not shown twice. */
+const CLAIMED_SUGGESTION: Partial<Record<ActivationAction["id"], string>> = {
+  business: "business-profile",
+  catalogue: "track-stock",
+  bank: "bank-details",
+  payments: "online-payments",
+  storefront: "open-store",
+};
+
 export function ActivationJourney({ sellerFirst = false, enabled = true }: { sellerFirst?: boolean; enabled?: boolean }) {
   const [expanded, setExpanded] = useState(false);
   const { start } = useBusinessWorkflow();
@@ -146,6 +156,9 @@ export function ActivationJourney({ sellerFirst = false, enabled = true }: { sel
     retry: false,
     enabled,
   });
+  const next = enabled && state ? getNextActivationAction(state, sellerFirst) : null;
+  const claimed = next ? CLAIMED_SUGGESTION[next.id] : undefined;
+  useClaimSuggestions("activation", claimed ? [claimed] : []);
 
   if (!enabled) return null;
   if (isLoading) return <p role="status" className="text-sm text-brand-textMuted">Checking your setup...</p>;
@@ -158,7 +171,6 @@ export function ActivationJourney({ sellerFirst = false, enabled = true }: { sel
     </div>
   );
 
-  const next = getNextActivationAction(state, sellerFirst);
 
   const steps = [
     {

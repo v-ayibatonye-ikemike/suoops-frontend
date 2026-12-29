@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNextStep } from "@/features/next-steps/next-step-provider";
 import { getApiErrorMessage } from "@/api/errors";
 import { apiClient } from "@/api/client";
 import {
@@ -27,6 +28,7 @@ const draftFrom = (event: TicketEvent): Draft => ({
 
 export function EventTickets() {
   const client = useQueryClient();
+  const { completed } = useNextStep();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [editing, setEditing] = useState(false);
   const events = useQuery({ queryKey: ticketKeys.events, queryFn: listEvents });
@@ -43,9 +45,10 @@ export function EventTickets() {
       online_url: value.onlineUrl || null,
       capacity: value.capacity === "" ? null : Number(value.capacity),
     }),
-    onSuccess: () => {
+    onSuccess: (_event, value) => {
       setDraft(null);
       void client.invalidateQueries({ queryKey: ticketKeys.events });
+      if (!editing) completed("ticket_event_created", { productId: Number(value.productId) });
     },
   });
   const remove = useMutation({

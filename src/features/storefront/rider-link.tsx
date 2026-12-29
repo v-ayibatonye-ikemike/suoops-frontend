@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   activeOrdersKey, createRiderLink, getRecentRiders, revokeRiderLink, type ActiveOrder, type RiderLink,
 } from "@/api/storefront-requests";
+import { useNextStep } from "@/features/next-steps/next-step-provider";
 import { RiderMap } from "./rider-map";
 
 export const ridersKey = ["storefront-riders"] as const;
@@ -12,6 +13,7 @@ export const ridersKey = ["storefront-riders"] as const;
 /** Lets the seller hand a delivery to a rider with a private link, and see the rider's last shared location. */
 export function RiderLinkPanel({ order }: { order: ActiveOrder }) {
   const client = useQueryClient();
+  const { completed } = useNextStep();
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(order.rider_name ?? "");
   const [phone, setPhone] = useState(order.rider_phone ?? "");
@@ -29,6 +31,7 @@ export function RiderLinkPanel({ order }: { order: ActiveOrder }) {
       setCopied(false);
       void client.invalidateQueries({ queryKey: ridersKey });
       void refresh();
+      completed("rider_link_created", { invoiceId: order.invoice_id });
     },
   });
   const revoke = useMutation({

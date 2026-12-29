@@ -6,6 +6,7 @@ import { useIsMutating, useMutation, useQuery } from "@tanstack/react-query";
 import { ChevronRight, Download, ReceiptText } from "lucide-react";
 import { apiClient } from "@/api/client";
 import { useBusinessWorkflow } from "@/features/dashboard/business-workflows";
+import { useNextStep } from "@/features/next-steps/next-step-provider";
 import { useIdentity } from "@/features/tax/identity";
 import { IdentityPanel } from "./identity-panel";
 import { useCurrency } from "@/hooks/use-currency";
@@ -33,6 +34,7 @@ function Readiness() {
 
 function Actions({ report }: { report?: Report }) {
   const { activeStep, complete } = useBusinessWorkflow();
+  const { completed } = useNextStep();
   const download = useMutation({
     mutationFn: async (id: number) => {
       const { data } = await apiClient.get(`/tax/reports/${id}/download`);
@@ -50,6 +52,7 @@ function Actions({ report }: { report?: Report }) {
             if (tab) tab.opener = null;
             try {
               const url = await download.mutateAsync(report.id);
+              completed("tax_report_downloaded");
               if (tab && !tab.closed) {
                 tab.location.replace(url);
                 complete("download-tax-report");

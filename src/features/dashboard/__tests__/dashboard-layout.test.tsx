@@ -22,7 +22,7 @@ vi.mock("../dashboard-nudges", () => ({ DashboardNudges: () => <section aria-lab
 vi.mock("../activation-journey", () => ({ ActivationJourney: () => <section aria-label="Account setup" /> }));
 vi.mock("../commerce-copilot", () => ({ CommerceCopilot: () => <h2>Business briefing</h2> }));
 vi.mock("../professionalism-score-card", () => ({ ProfessionalismScoreCard: () => <h2>Account health</h2> }));
-vi.mock("../feature-discovery-tips", () => ({ FeatureDiscoveryTips: () => <p>Product tips</p> }));
+vi.mock("@/features/next-steps/next-steps-home-card", () => ({ NextStepsHomeCard: () => <h2>Next steps for your business</h2> }));
 vi.mock("@/features/invoices/invoice-status-card", () => ({ InvoiceStatusCard: () => <h2>Invoice status</h2> }));
 vi.mock("@/features/invoices/invoice-list-with-detail", () => ({ InvoiceListWithDetail: () => <h2>Your invoices</h2> }));
 
@@ -42,7 +42,8 @@ it("puts money and invoices before optional guidance without losing setup or ope
   expect(invoices.compareDocumentPosition(screen.getByText("Business insights & account health"))
     & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(screen.queryByText("Business briefing")).not.toBeInTheDocument();
-  expect(screen.queryByText("Product tips")).not.toBeInTheDocument();
+  expect(invoices.compareDocumentPosition(screen.getByText("Next steps for your business"))
+    & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(screen.getByRole("heading", { level: 1 })).toHaveClass("text-brand-text");
   client.clear();
 });
@@ -71,7 +72,6 @@ it("loads secondary guidance only on request and keeps it available", async () =
   fireEvent.click(summary);
   expect(await screen.findByText("Business briefing")).toBeVisible();
   expect(screen.getByText("Account health")).toBeVisible();
-  expect(screen.getByText("Product tips")).toBeVisible();
   fireEvent.click(summary);
   await waitFor(() => expect(screen.queryByText("Business briefing")).not.toBeInTheDocument());
   client.clear();

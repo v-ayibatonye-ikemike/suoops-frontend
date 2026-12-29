@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNextStep } from "@/features/next-steps/next-step-provider";
 import { apiClient } from "@/api/client";
 import { getApiErrorMessage } from "@/api/errors";
 import {
@@ -39,6 +40,7 @@ export function toInput(draft: Draft): GroupOrderInput {
 
 export function GroupOrders() {
   const client = useQueryClient();
+  const { completed } = useNextStep();
   const [draft, setDraft] = useState<Draft | null>(null);
   const groups = useQuery({ queryKey: groupKeys.all, queryFn: listGroupOrders });
   const products = useQuery({
@@ -48,9 +50,10 @@ export function GroupOrders() {
   });
   const create = useMutation({
     mutationFn: (value: Draft) => createGroupOrder(toInput(value)),
-    onSuccess: () => {
+    onSuccess: (group) => {
       setDraft(null);
       void client.invalidateQueries({ queryKey: groupKeys.all });
+      completed("group_order_created", { groupOrderId: group?.id });
     },
   });
   const set = (key: keyof Draft) => (event: { target: { value: string } }) =>

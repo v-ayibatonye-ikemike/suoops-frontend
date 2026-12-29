@@ -46,13 +46,6 @@ export default function OcrRemovedPage() {
                 View All Invoices
             </Link>
           </div>
-
-          <div className="mt-8 rounded-lg bg-blue-50 border border-blue-200 p-4">
-            <p className="text-sm text-blue-800">
-              <strong>💡 Tip:</strong> Send a WhatsApp message like &quot;Invoice John 5000 for web design&quot; 
-              to quickly create invoices on the go!
-            </p>
-          </div>
         </div>
       </div>
     </div>

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNextStep } from "@/features/next-steps/next-step-provider";
 
 import {
   deleteBankDetails,
@@ -35,6 +36,7 @@ export function BankDetailsForm({ mode = "bank" }: { mode?: "business" | "bank" 
   const business = mode === "business";
   const [editing, setEditing] = useState(false);
   const queryClient = useQueryClient();
+  const { completed } = useNextStep();
   const [formState, setFormState] = useState<BankFormState>(DEFAULT_FORM);
   const [initialValues, setInitialValues] =
     useState<BankFormState>(DEFAULT_FORM);
@@ -85,6 +87,7 @@ export function BankDetailsForm({ mode = "bank" }: { mode?: "business" | "bank" 
       void queryClient.invalidateQueries({ queryKey: ["merchantVerification"] });
       void queryClient.invalidateQueries({ queryKey: ["currentUser"] });
       showSuccess(business ? "Business name saved." : "Bank details saved.");
+      if (!business) completed("bank_details_saved");
     },
   });
 

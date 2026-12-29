@@ -8,6 +8,7 @@ import { apiClient } from "@/api/client";
 import { type Invoice } from "./use-invoices";
 import { invalidateSalesQueries } from "./invalidate-sales-queries";
 import { trackIfFirstInvoice } from "./track-first-invoice";
+import { useNextStep } from "@/features/next-steps/next-step-provider";
 
 // `@/api/types` is a hand-curated subset of the OpenAPI schema (see that
 // file's header) and doesn't include every backend schema — quick-sale is
@@ -53,11 +54,13 @@ async function createQuickSale(payload: QuickSaleCreatePayload): Promise<Invoice
  */
 export function useCreateQuickSale() {
   const queryClient = useQueryClient();
+  const { completed } = useNextStep();
   return useMutation({
     mutationFn: createQuickSale,
     onSuccess: (invoice) => {
       void trackIfFirstInvoice(invoice?.invoice_id);
       invalidateSalesQueries(queryClient);
+      completed("quick_sale_done", { invoiceId: invoice?.invoice_id });
     },
   });
 }

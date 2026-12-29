@@ -7,6 +7,7 @@ import { apiClient } from "@/api/client";
 import { activeOrdersKey, requestKey } from "@/api/storefront-requests";
 import type { components } from "@/api/types";
 import { trackInvoiceCreated } from "@/lib/gtag-events";
+import { useNextStep } from "@/features/next-steps/next-step-provider";
 import { invalidateSalesQueries } from "./invalidate-sales-queries";
 import { trackIfFirstInvoice } from "./track-first-invoice";
 
@@ -54,6 +55,7 @@ async function createInvoice(payload: InvoiceCreatePayload): Promise<Invoice> {
 
 export function useCreateInvoice() {
   const queryClient = useQueryClient();
+  const { completed } = useNextStep();
   return useMutation({
     mutationFn: createInvoice,
     onSuccess: (invoice, payload) => {
@@ -64,6 +66,10 @@ export function useCreateInvoice() {
       trackInvoiceCreated();
       if (payload.invoice_type === "revenue") void trackIfFirstInvoice(invoice?.invoice_id);
       invalidateSalesQueries(queryClient);
+      if (payload.invoice_type === "expense") completed("expense_added");
+      else completed(payload.storefront_request_id != null ? "storefront_order_accepted" : "invoice_created", {
+        invoiceId: invoice?.invoice_id,
+      });
     },
   });
 }

@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { getProfessionalismScore } from "@/api/analytics";
+import { useNextStep } from "@/features/next-steps/next-step-provider";
+import { SUGGESTIONS, resolveHref } from "@/features/next-steps/registry";
 
 const CHECK_LABELS: Record<string, string> = {
   has_business_name: "Business name",
@@ -15,22 +17,39 @@ const CHECK_LABELS: Record<string, string> = {
   has_storefront: "Storefront enabled",
 };
 
+/** Checks that match a central "next steps" suggestion link through it, so each is offered once. */
+const CHECK_SUGGESTIONS: Record<string, string> = {
+  has_business_name: "business-profile",
+  has_logo: "add-logo",
+  has_bank_details: "bank-details",
+  has_inventory: "track-stock",
+  has_online_payments: "online-payments",
+  has_storefront: "open-store",
+};
+
 const CHECK_LINKS: Record<string, string> = {
-  has_business_name: "/dashboard/settings#business-profile",
-  has_logo: "/dashboard/settings#logo",
-  has_bank_details: "/dashboard/settings#bank-details",
   uses_due_dates: "/dashboard/invoices",
   sends_receipts: "/dashboard/invoices",
-  has_inventory: "/dashboard/inventory",
-  has_online_payments: "/dashboard/settings#online-payments",
-  has_storefront: "/dashboard/storefront",
 };
+
+const TRIGGER = "professionalism_score";
 
 export function ProfessionalismScoreCard() {
   const { data, isLoading, error } = useQuery({
     queryKey: ["professionalism-score"],
     queryFn: getProfessionalismScore,
   });
+  const nextSteps = useNextStep();
+  const shownElsewhere = nextSteps.claimedByOthers("professionalism");
+  const linkFor = (key: string) => {
+    const suggestion = SUGGESTIONS[CHECK_SUGGESTIONS[key]];
+    if (!suggestion) return { href: CHECK_LINKS[key] };
+    if (shownElsewhere.has(suggestion.id)) return { href: undefined, hidden: true };
+    return {
+      href: resolveHref(suggestion),
+      onClick: () => nextSteps.act(suggestion, TRIGGER, "click"),
+    };
+  };
 
   if (isLoading) {
     return (
@@ -39,6 +58,10 @@ export function ProfessionalismScoreCard() {
   }
 
   if (error || !data) return null;
+
+  // Backend tips follow the failing checks in order; skip the tip when another card already offers it.
+  const firstFailing = Object.entries(data.checks).find(([, passed]) => !passed)?.[0];
+  const showTip = data.tips.length > 0 && !(firstFailing && linkFor(firstFailing).hidden);
 
   const ringPercent = data.score;
   const circumference = 2 * Math.PI * 36;
@@ -116,7 +139,7 @@ export function ProfessionalismScoreCard() {
           <ul className="mt-2 space-y-1">
             {Object.entries(data.checks).map(([key, passed]) => {
               const label = CHECK_LABELS[key] || key;
-              const link = CHECK_LINKS[key];
+              const link = linkFor(key);
 
               if (passed) {
                 return (
@@ -130,9 +153,10 @@ export function ProfessionalismScoreCard() {
               return (
                 <li key={key} className="flex items-center gap-1.5 text-xs">
                   <span>⬜</span>
-                  {link ? (
+                  {link.href ? (
                     <Link
-                      href={link}
+                      href={link.href}
+                      onClick={link.onClick}
                       className="text-brand-dark font-medium underline decoration-brand-accent/40 underline-offset-2 hover:text-brand-accent transition-colors"
                     >
                       {label} →
@@ -145,7 +169,7 @@ export function ProfessionalismScoreCard() {
             })}
           </ul>
 
-          {data.tips.length > 0 && (
+          {showTip && (
             <p className="mt-2 text-[11px] text-brand-accent leading-snug">
               💡 {data.tips[0]}
             </p>
