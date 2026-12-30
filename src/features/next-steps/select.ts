@@ -8,6 +8,7 @@ import {
   type TriggerContext,
 } from "./registry";
 import { nicheNextSteps } from "@/features/business-niche/niches";
+import { visibleTools } from "@/features/business-niche/menu-tools";
 
 export const COOLDOWN_MS = 10 * 60 * 1000;
 export const MAX_NUDGES_PER_DAY = 3;
@@ -53,6 +54,7 @@ export function isAvailable(suggestion: Suggestion, input: SelectionInput): bool
   if (state.dismissed[suggestion.id] || state.done[suggestion.id]) return false;
   if ((state.snoozedUntil[suggestion.id] ?? 0) > now) return false;
   if (exclude?.has(suggestion.id)) return false;
+  if (suggestion.tool && !visibleTools(usage)[suggestion.tool]) return false;
   return suggestion.isRelevant(usage, ctx);
 }
 

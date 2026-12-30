@@ -32,7 +32,7 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react";
-import { getNiche, isRepeatFriendly } from "@/features/business-niche/niches";
+import { getNiche, isRepeatFriendly, type MenuTool } from "@/features/business-niche/niches";
 
 /** Mirrors `FeatureUsageOut` from `GET /users/me/feature-usage`. */
 export interface FeatureUsage {
@@ -86,6 +86,8 @@ export interface FeatureUsage {
   has_job_cards?: boolean;
   has_quotes?: boolean;
   has_approved_quote?: boolean;
+  /** The owner's own menu choices for optional tools; tools left out follow the niche. */
+  menu_tools?: Partial<Record<MenuTool, boolean>> | null;
 }
 
 /** Completed actions that can hand off to a next feature. Each is fired from a real success handler. */
@@ -142,6 +144,8 @@ export interface Suggestion {
   action?: "whatsapp";
   /** Hidden from team members who are not the business owner/admin. */
   ownerOnly?: boolean;
+  /** Points to an optional tool; only suggested while that tool is in the business's menu. */
+  tool?: MenuTool;
   isRelevant: (usage: FeatureUsage, ctx: TriggerContext) => boolean;
 }
 
@@ -336,6 +340,7 @@ const list: Suggestion[] = [
     why: "The production board groups your orders into overdue, today, tomorrow and this week, flags jobs at risk, and sends you a 7am list of what is due.",
     ctaLabel: "Open the board",
     href: "/dashboard/board",
+    tool: "board",
     isRelevant: (u) => !u.has_board_card && u.storefront_orders_count >= 1,
   },
   {
@@ -346,6 +351,7 @@ const list: Suggestion[] = [
     ctaLabel: "Set up cash on delivery",
     href: "/dashboard/deliveries",
     ownerOnly: true,
+    tool: "deliveries",
     isRelevant: (u) => !u.has_cod,
   },
   {
@@ -356,6 +362,7 @@ const list: Suggestion[] = [
     ctaLabel: "Add a merchant",
     href: "/dashboard/deliveries/merchants",
     ownerOnly: true,
+    tool: "deliveries",
     isRelevant: (u) => !u.has_dispatch_merchant,
   },
   {
@@ -392,6 +399,7 @@ const list: Suggestion[] = [
     why: "Add each apartment or room type with a nightly price. Guests pick dates on your store and only free nights can be booked.",
     ctaLabel: "Add a stay",
     href: "/dashboard/inventory?create=1&assistant=product&type=stay",
+    tool: "stays",
     isRelevant: (u) => !u.has_stays,
   },
   {
@@ -477,6 +485,7 @@ const list: Suggestion[] = [
     why: "Give each car, phone, pair of shoes or bag of clothes a tag number, photos and a promised date. Customers follow it on a private link.",
     ctaLabel: "New job card",
     href: "/dashboard/jobs/new",
+    tool: "job_cards",
     isRelevant: (u) => !u.has_job_cards,
   },
   {
@@ -486,6 +495,7 @@ const list: Suggestion[] = [
     why: "List parts and labour. The customer approves on their phone, so there is no argument about the price later.",
     ctaLabel: "Create a quote",
     href: (ctx) => (ctx.jobId ? `/dashboard/quotes/new?job=${ctx.jobId}` : "/dashboard/quotes/new"),
+    tool: "quotes",
     isRelevant: (u) => !u.has_quotes,
   },
   {

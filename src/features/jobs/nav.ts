@@ -1,18 +1,19 @@
 import { usesJobCards } from "@/features/business-niche/niches";
-import type { FeatureUsage } from "@/features/next-steps/registry";
+import { visibleTools, type ToolUsage } from "@/features/business-niche/menu-tools";
 
 export const JOBS_HREF = "/dashboard/jobs";
 export const QUOTES_HREF = "/dashboard/quotes";
 export const NEW_JOB_HREF = "/dashboard/jobs/new";
 
 /** Repair shops (or anyone already using job cards) get Job cards as a main tab. */
-export function promoteJobCards(usage: Pick<FeatureUsage, "business_niche" | "has_job_cards"> | undefined): boolean {
-  return usage?.has_job_cards === true || usesJobCards(usage?.business_niche) === "primary";
+export function promoteJobCards(usage: Partial<ToolUsage> | undefined): boolean {
+  return usage?.has_job_cards === true
+    || (usesJobCards(usage?.business_niche) === "primary" && visibleTools(usage).job_cards);
 }
 
-/** Show the "New job card" shortcut in the create menu for niches that take items in. */
-export function showNewJobShortcut(usage: Pick<FeatureUsage, "business_niche" | "has_job_cards"> | undefined): boolean {
-  return usage?.has_job_cards === true || usesJobCards(usage?.business_niche) !== null;
+/** Show the "New job card" shortcut in the create menu whenever Job cards is in the menu. */
+export function showNewJobShortcut(usage: Partial<ToolUsage> | undefined): boolean {
+  return visibleTools(usage).job_cards;
 }
 
 /** Moves the Job cards entry to ``index`` when promoted; the list is otherwise unchanged. */

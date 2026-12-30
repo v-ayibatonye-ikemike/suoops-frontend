@@ -32,7 +32,7 @@ import {
 import { useLogout } from "@/features/auth/use-auth-session";
 import { apiClient } from "@/api/client";
 import { components } from "@/api/types.generated";
-import { usesDeliveries, usesProductionBoard, usesStays } from "@/features/business-niche/niches";
+import { visibleTools, type MenuTool } from "@/features/business-niche/menu-tools";
 import { JOBS_HREF, QUOTES_HREF, promoteJobCards, withJobCardsAt } from "@/features/jobs/nav";
 import { useFeatureUsage } from "@/features/next-steps/use-feature-usage";
 import { useNewInvoiceDrawer } from "@/features/dashboard/new-invoice-provider";
@@ -45,7 +45,9 @@ interface NavItem {
   href: string;
   label: string;
   Icon: typeof FileText;
-  gate: "CASH_DASHBOARD" | "INVENTORY" | "TAX_REPORTS" | "INFLUENCER" | "STAYS" | "BOARD" | "DELIVERIES" | null;
+  gate: "CASH_DASHBOARD" | "INVENTORY" | "TAX_REPORTS" | "INFLUENCER" | null;
+  /** Optional tool: shown only when it is in this business's menu. */
+  tool?: MenuTool;
 }
 
 const allNavItems: NavItem[] = [
@@ -57,11 +59,11 @@ const allNavItems: NavItem[] = [
   { href: "/dashboard/tax", label: "Tax", Icon: Landmark, gate: "TAX_REPORTS" },
   { href: "/dashboard/business", label: "My Business", Icon: Building2, gate: null },
   { href: "/dashboard/storefront", label: "My Storefront", Icon: Store, gate: null },
-  { href: "/dashboard/stays", label: "Stays", Icon: BedDouble, gate: "STAYS" },
-  { href: "/dashboard/board", label: "Production board", Icon: ListChecks, gate: "BOARD" },
-  { href: "/dashboard/deliveries", label: "Deliveries & cash", Icon: Bike, gate: "DELIVERIES" },
-  { href: JOBS_HREF, label: "Job cards", Icon: ClipboardList, gate: null },
-  { href: QUOTES_HREF, label: "Quotes", Icon: ClipboardCheck, gate: null },
+  { href: "/dashboard/stays", label: "Stays", Icon: BedDouble, gate: null, tool: "stays" },
+  { href: "/dashboard/board", label: "Production board", Icon: ListChecks, gate: null, tool: "board" },
+  { href: "/dashboard/deliveries", label: "Deliveries & cash", Icon: Bike, gate: null, tool: "deliveries" },
+  { href: JOBS_HREF, label: "Job cards", Icon: ClipboardList, gate: null, tool: "job_cards" },
+  { href: QUOTES_HREF, label: "Quotes", Icon: ClipboardCheck, gate: null, tool: "quotes" },
   { href: "/dashboard/settings#online-payments", label: "Payments", Icon: CreditCard, gate: null },
   { href: "/dashboard/earnings", label: "Earnings", Icon: TrendingUp, gate: "INFLUENCER" },
   { href: "/dashboard/settings", label: "Account settings", Icon: SettingsIcon, gate: null },
@@ -131,20 +133,14 @@ export function DashboardNav() {
   }, [newInvoice]);
 
   const { data: usage } = useFeatureUsage();
-  const showStays = usage?.has_stays === true || usesStays(usage?.business_niche);
-  const showBoard = usage?.has_board_card === true || (usage?.storefront_orders_count ?? 0) > 0
-    || usesProductionBoard(usage?.business_niche);
-  const showDeliveries = usage?.has_cod === true || usage?.has_dispatch_merchant === true
-    || usage?.has_rider_link === true || usesDeliveries(usage?.business_niche);
+  const tools = visibleTools(usage);
 
   const initial = (user?.name || user?.email || "U").trim().charAt(0).toUpperCase();
 
   // Filter nav items: feature gates are all free now; only INFLUENCER is gated.
   const navItems = withJobCardsAt(allNavItems.filter((item) => {
+    if (item.tool) return tools[item.tool];
     if (item.gate === "INFLUENCER") return user?.is_influencer === true;
-    if (item.gate === "STAYS") return showStays;
-    if (item.gate === "BOARD") return showBoard;
-    if (item.gate === "DELIVERIES") return showDeliveries;
     return true;
   }), promoteJobCards(usage), 1);
 

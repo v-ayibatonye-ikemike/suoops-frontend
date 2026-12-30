@@ -27,6 +27,10 @@ import type { OptionTemplate } from "@/features/item-options/types";
 /** What a new item defaults to (the product's `fulfilment_type`). */
 export type NicheItemType = "physical" | "service" | "stay";
 
+/** Optional tools that only some businesses need in their menu. */
+export const MENU_TOOLS = ["stays", "job_cards", "quotes", "board", "deliveries"] as const;
+export type MenuTool = (typeof MENU_TOOLS)[number];
+
 export interface Niche {
   key: string;
   label: string;
@@ -43,6 +47,8 @@ export interface Niche {
   optionTemplates?: readonly OptionTemplate[];
   /** Customers of this niche reorder often, so offer repeat orders. */
   repeatFriendly?: boolean;
+  /** Optional tools shown in the menu by default. Everything else stays hidden until used or turned on. */
+  tools: readonly MenuTool[];
 }
 
 const choices = (...items: [string, number][]) => items.map(([name, price]) => ({ name, price: String(price) }));
@@ -123,6 +129,7 @@ export const NICHES: readonly Niche[] = [
       "Remind customers when it's time for their next retouch or haircut.",
     ],
     nextSteps: ["bookable-service", "booking-reminders", "rebook-nudges", "open-store", "online-payments"],
+    tools: [],
   },
   {
     key: "food",
@@ -139,6 +146,7 @@ export const NICHES: readonly Niche[] = [
     nextSteps: ["track-stock", "open-store", "log-chat-orders", "production-board"],
     optionTemplates: [CAKE, FOOD],
     repeatFriendly: true,
+    tools: ["board", "deliveries"],
   },
   {
     key: "fashion",
@@ -154,6 +162,7 @@ export const NICHES: readonly Niche[] = [
     ],
     nextSteps: ["open-store", "log-chat-orders", "group-orders", "production-board"],
     optionTemplates: [FASHION],
+    tools: ["board", "deliveries", "quotes"],
   },
   {
     key: "photo_events",
@@ -168,6 +177,7 @@ export const NICHES: readonly Niche[] = [
       "The final payment marks the invoice paid and sends a receipt.",
     ],
     nextSteps: ["bookable-service", "booking-reminders", "open-store", "online-payments"],
+    tools: ["quotes"],
   },
   {
     key: "stays",
@@ -183,6 +193,7 @@ export const NICHES: readonly Niche[] = [
       "Link Airbnb or Booking.com so their bookings block your dates too.",
     ],
     nextSteps: ["add-stay-unit", "stays-calendar", "stays-calendar-sync", "stay-price-rules", "open-store"],
+    tools: ["stays"],
   },
   {
     key: "hotel",
@@ -197,6 +208,7 @@ export const NICHES: readonly Niche[] = [
       "Keep a private guest register and get a nightly occupancy and revenue report.",
     ],
     nextSteps: ["add-stay-unit", "stays-calendar", "hotel-rooms", "hotel-front-desk", "hotel-guest-register", "open-store"],
+    tools: ["stays"],
   },
   {
     key: "events",
@@ -211,6 +223,7 @@ export const NICHES: readonly Niche[] = [
       "See who has paid and how many tickets are left.",
     ],
     nextSteps: ["sell-tickets", "open-store", "online-payments"],
+    tools: [],
   },
   {
     key: "home_services",
@@ -225,6 +238,7 @@ export const NICHES: readonly Niche[] = [
       "Record what each job cost you to see your real profit.",
     ],
     nextSteps: ["bookable-service", "booking-reminders", "send-quote", "job-cards", "order-profit", "open-store"],
+    tools: ["job_cards", "quotes"],
   },
   {
     key: "laundry",
@@ -241,6 +255,7 @@ export const NICHES: readonly Niche[] = [
     nextSteps: ["log-chat-orders", "job-cards", "open-store", "update-order-progress"],
     optionTemplates: [LAUNDRY],
     repeatFriendly: true,
+    tools: ["job_cards", "board"],
   },
   {
     key: "logistics",
@@ -255,6 +270,7 @@ export const NICHES: readonly Niche[] = [
       "Every invoice has a transfer reference, so you can match bank alerts quickly.",
     ],
     nextSteps: ["rider-link", "cash-on-delivery", "merchant-statements", "log-chat-orders", "match-bank-alerts"],
+    tools: ["deliveries"],
   },
   {
     key: "retail",
@@ -271,6 +287,7 @@ export const NICHES: readonly Niche[] = [
     nextSteps: ["track-stock", "open-store", "add-product-photos", "cash-on-delivery"],
     optionTemplates: [FASHION, REFILL],
     repeatFriendly: true,
+    tools: ["deliveries"],
   },
   {
     key: "auto_repair",
@@ -285,6 +302,7 @@ export const NICHES: readonly Niche[] = [
       "They follow the repair on a private link and get a message when the car is ready.",
     ],
     nextSteps: ["job-cards", "send-quote", "quote-to-invoice", "invite-team"],
+    tools: ["job_cards", "quotes"],
   },
   {
     key: "device_repair",
@@ -299,6 +317,7 @@ export const NICHES: readonly Niche[] = [
       "Customers check progress on a private link instead of calling you all day.",
     ],
     nextSteps: ["job-cards", "send-quote", "quote-to-invoice", "open-store"],
+    tools: ["job_cards", "quotes"],
   },
   {
     key: "shoes_leather",
@@ -313,6 +332,7 @@ export const NICHES: readonly Niche[] = [
       "Customers see when their shoes are ready for pickup.",
     ],
     nextSteps: ["job-cards", "send-quote", "open-store", "log-chat-orders"],
+    tools: ["job_cards", "quotes"],
   },
   {
     key: "other",
@@ -327,6 +347,7 @@ export const NICHES: readonly Niche[] = [
       "See who still owes you and what you really made.",
     ],
     nextSteps: [],
+    tools: [],
   },
 ];
 
@@ -354,21 +375,20 @@ export function nicheNextSteps(key: string | null | undefined): readonly string[
   return getNiche(key)?.nextSteps ?? [];
 }
 
+export function nicheTools(key: string | null | undefined): readonly MenuTool[] {
+  return getNiche(key)?.tools ?? [];
+}
+
 /** Repair-type niches whose main daily tool is the job card list. */
 const JOB_CARD_FIRST = new Set(["auto_repair", "device_repair", "shoes_leather"]);
 
-/** Niches that take items in (or price work before doing it) and get Job cards and Quotes up front. */
-const JOB_CARD_FRIENDLY = new Set([...JOB_CARD_FIRST, "laundry", "home_services"]);
-
 export function usesJobCards(key: string | null | undefined): "primary" | "suggested" | null {
-  if (!key) return null;
-  if (JOB_CARD_FIRST.has(key)) return "primary";
-  return JOB_CARD_FRIENDLY.has(key) ? "suggested" : null;
+  if (!nicheTools(key).includes("job_cards")) return null;
+  return JOB_CARD_FIRST.has(key as string) ? "primary" : "suggested";
 }
 
-/** Niches whose new items default to stays get the Stays tools up front. */
 export function usesStays(key: string | null | undefined): boolean {
-  return defaultItemType(key) === "stay";
+  return nicheTools(key).includes("stays");
 }
 
 const ALL_TEMPLATES = [CAKE, FOOD, FASHION, LAUNDRY, REFILL] as const;
@@ -384,16 +404,10 @@ export function isRepeatFriendly(key: string | null | undefined): boolean {
   return Boolean(getNiche(key)?.repeatFriendly);
 }
 
-/** Made-to-order niches (tailors, bakers, caterers, printers, laundries) get the production board up front. */
-const BOARD_NICHES = new Set(["fashion", "food", "laundry"]);
-
 export function usesProductionBoard(key: string | null | undefined): boolean {
-  return Boolean(key && BOARD_NICHES.has(key));
+  return nicheTools(key).includes("board");
 }
 
-/** Niches that deliver goods get cash on delivery and rider settlement up front. */
-const DELIVERY_NICHES = new Set(["logistics", "retail", "food", "fashion"]);
-
 export function usesDeliveries(key: string | null | undefined): boolean {
-  return Boolean(key && DELIVERY_NICHES.has(key));
+  return nicheTools(key).includes("deliveries");
 }
