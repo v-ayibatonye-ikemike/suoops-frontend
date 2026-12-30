@@ -2,12 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import { SUGGESTIONS } from "@/features/next-steps/registry";
 
-import { NICHES, defaultItemType, getNiche, storefrontCta, usesStays } from "../niches";
+import { NICHES, defaultItemType, getNiche, storefrontCta, usesJobCards, usesStays } from "../niches";
 
 describe("business niches", () => {
   it("uses the backend keys", () => {
     expect(NICHES.map((n) => n.key).sort()).toEqual([
-      "beauty", "events", "fashion", "food", "home_services", "laundry", "logistics", "other", "photo_events", "retail", "stays",
+      "auto_repair", "beauty", "device_repair", "events", "fashion", "food", "home_services", "laundry", "logistics",
+      "other", "photo_events", "retail", "shoes_leather", "stays",
     ]);
   });
 
@@ -20,6 +21,13 @@ describe("business niches", () => {
     expect(defaultItemType("unknown")).toBe("physical");
     expect(storefrontCta("stays")).toBe("Check availability");
     expect(getNiche("nope")).toBeNull();
+  });
+
+  it("puts job cards first for repair businesses", () => {
+    expect(usesJobCards("auto_repair")).toBe("primary");
+    expect(usesJobCards("laundry")).toBe("suggested");
+    expect(usesJobCards("beauty")).toBeNull();
+    expect(getNiche("device_repair")?.nextSteps[0]).toBe("job-cards");
   });
 
   it("only suggests next steps that exist in the registry", () => {

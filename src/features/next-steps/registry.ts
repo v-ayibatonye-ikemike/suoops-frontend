@@ -6,9 +6,11 @@ import {
   CalendarClock,
   CalendarDays,
   Camera,
+  ClipboardList,
   CreditCard,
   Download,
   FileCheck2,
+  FileText,
   HandCoins,
   ImageIcon,
   Landmark,
@@ -63,6 +65,10 @@ export interface FeatureUsage {
   has_calendar_sync?: boolean;
   business_niche?: string | null;
   business_niche_set?: boolean;
+  /** Job cards and quotes (repair shops, laundries, home services). */
+  has_job_cards?: boolean;
+  has_quotes?: boolean;
+  has_approved_quote?: boolean;
 }
 
 /** Completed actions that can hand off to a next feature. Each is fired from a real success handler. */
@@ -85,6 +91,11 @@ export type NextStepTrigger =
   | "bank_details_saved"
   | "logo_uploaded"
   | "stay_booking_logged"
+  | "job_card_created"
+  | "job_ready"
+  | "quote_sent"
+  | "quote_approved"
+  | "quote_invoiced"
   | "business_niche_saved";
 
 export interface TriggerContext {
@@ -92,6 +103,8 @@ export interface TriggerContext {
   productId?: number;
   groupOrderId?: number;
   fulfilmentType?: string;
+  jobId?: number;
+  quoteId?: number;
   /** Business niche key just saved; its own next steps are tried first. */
   niche?: string;
 }
@@ -334,6 +347,51 @@ const list: Suggestion[] = [
     isRelevant: (u) => Boolean(u.has_stays) && !u.has_calendar_sync,
   },
   {
+    id: "job-cards",
+    icon: ClipboardList,
+    title: "Log every item customers leave with you",
+    why: "Give each car, phone, pair of shoes or bag of clothes a tag number, photos and a promised date. Customers follow it on a private link.",
+    ctaLabel: "New job card",
+    href: "/dashboard/jobs/new",
+    isRelevant: (u) => !u.has_job_cards,
+  },
+  {
+    id: "send-quote",
+    icon: FileText,
+    title: "Send a quote before you start",
+    why: "List parts and labour. The customer approves on their phone, so there is no argument about the price later.",
+    ctaLabel: "Create a quote",
+    href: (ctx) => (ctx.jobId ? `/dashboard/quotes/new?job=${ctx.jobId}` : "/dashboard/quotes/new"),
+    isRelevant: (u) => !u.has_quotes,
+  },
+  {
+    id: "quote-to-invoice",
+    icon: Receipt,
+    title: "Turn the approved quote into an invoice now",
+    why: "One tap copies every line into an invoice and sends it to the customer. You can't hand the item over until it is invoiced. The SuoOps fee applies to every invoice.",
+    ctaLabel: "Open quotes",
+    href: (ctx) => (ctx.quoteId ? `/dashboard/quotes/${ctx.quoteId}` : "/dashboard/quotes?status=approved"),
+    isRelevant: (u, ctx) => Boolean(ctx.quoteId) || Boolean(u.has_approved_quote),
+  },
+  {
+    id: "invoice-job",
+    icon: Receipt,
+    title: "Invoice the job before handover",
+    why: "Every job is paid on a SuoOps invoice sent to the customer, even cash. Ready and Collected unlock once the job has an invoice.",
+    ctaLabel: "Open job card",
+    href: (ctx) => (ctx.jobId ? `/dashboard/jobs/${ctx.jobId}#invoice` : "/dashboard/jobs"),
+    isRelevant: (_u, ctx) => Boolean(ctx.jobId),
+  },
+  {
+    id: "job-status-link",
+    icon: Link2,
+    title: "Let customers check progress themselves",
+    why: "Share the job's status link once. Customers see each stage and the promised date, and get a message when it is ready.",
+    ctaLabel: "Open job card",
+    href: (ctx) => (ctx.jobId ? `/dashboard/jobs/${ctx.jobId}` : "/dashboard/jobs"),
+    isRelevant: (_u, ctx) => Boolean(ctx.jobId),
+  },
+  {
     id: "sell-tickets",
     icon: Ticket,
     title: "Sell tickets for your event",
@@ -483,6 +541,11 @@ export const TRIGGER_SUGGESTIONS: Record<NextStepTrigger, TriggerEntry[]> = {
   bank_details_saved: ["online-payments", "add-logo"],
   logo_uploaded: ["open-store"],
   stay_booking_logged: ["stays-calendar-sync", "online-payments"],
+  job_card_created: ["send-quote", "invoice-job", "job-status-link", { id: "invite-team", when: (u) => u.team_members_count === 0 }],
+  job_ready: ["quote-to-invoice", "online-payments"],
+  quote_sent: ["job-status-link", "online-payments"],
+  quote_approved: ["quote-to-invoice"],
+  quote_invoiced: ["online-payments", "match-bank-alerts", "order-profit"],
   business_niche_saved: ["open-store", "track-stock"],
 };
 
