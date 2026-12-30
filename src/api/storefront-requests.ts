@@ -179,8 +179,10 @@ export interface LogOrderInput {
   check_in?: string | null;
   check_out?: string | null;
   guests?: number | null;
-  /** Stays only: true secures the dates now (guest already paid or trusted). */
+  /** Stays only: true = the guest already paid; the invoice is sent and marked paid via `paid_via`. */
   confirmed?: boolean;
+  /** Stays: how the guest already paid (only with ``confirmed``); the invoice is sent and marked paid. */
+  paid_via?: "cash" | "transfer" | "pos" | null;
 }
 
 export async function logOrder(input: LogOrderInput) {

@@ -7,7 +7,7 @@ import { NICHES, defaultItemType, getNiche, storefrontCta, usesJobCards, usesSta
 describe("business niches", () => {
   it("uses the backend keys", () => {
     expect(NICHES.map((n) => n.key).sort()).toEqual([
-      "auto_repair", "beauty", "device_repair", "events", "fashion", "food", "home_services", "laundry", "logistics",
+      "auto_repair", "beauty", "device_repair", "events", "fashion", "food", "home_services", "hotel", "laundry", "logistics",
       "other", "photo_events", "retail", "shoes_leather", "stays",
     ]);
   });
@@ -15,6 +15,8 @@ describe("business niches", () => {
   it("gives each niche sensible item and CTA defaults", () => {
     expect(defaultItemType("stays")).toBe("stay");
     expect(usesStays("stays")).toBe(true);
+    expect(usesStays("hotel")).toBe(true);
+    expect(storefrontCta("hotel")).toBe("Check availability");
     expect(defaultItemType("beauty")).toBe("service");
     expect(defaultItemType("retail")).toBe("physical");
     expect(defaultItemType(null)).toBe("physical");

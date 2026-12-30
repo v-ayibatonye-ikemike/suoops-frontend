@@ -128,7 +128,7 @@ export default async function TrackOrderPage({ params, searchParams }: RouteProp
 
       {order.appointment && <AppointmentPanel token={token} initial={order.appointment} storeName={name} />}
 
-      {order.stay && <StayStatus stay={order.stay} payUrl={order.pay_url} hostContact={order.store.whatsapp_url} />}
+      {order.stay && <StayStatus stay={order.stay} payUrl={order.pay_url} hostContact={order.store.whatsapp_url} token={token} />}
 
       {order.delivery && !closed && <LiveDelivery token={token} stage={order.stage} delivery={order.delivery} />}
 
