@@ -1,21 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   AlertCircle,
   AlertTriangle,
   ArrowLeft,
-  Briefcase,
   Building2,
   CheckCircle2,
   Copy,
+  Gift,
   Mail,
   MessageCircle,
-  Package,
   Plus,
-  Scissors,
-  ShoppingBag,
-  Store,
+  Tag,
   UserCheck,
   Wallet,
   X,
@@ -26,13 +23,20 @@ import { RecentOnboardingsPanel, useRecentOnboardings, waLink } from "./recent-o
 const API = process.env.NEXT_PUBLIC_API_URL || "https://api.suoops.com";
 const MAX_STAFF = 5;
 
-const BUSINESS_TYPES = [
-  { value: "bar_restaurant", label: "Bar / Restaurant", icon: Store, desc: "Drinks, food, tabs" },
-  { value: "salon_beauty", label: "Salon / Beauty", icon: Scissors, desc: "Hair, nails, beauty" },
-  { value: "retail_shop", label: "Retail / Shop", icon: ShoppingBag, desc: "Products & stock" },
-  { value: "services_freelance", label: "Services", icon: Briefcase, desc: "Projects, consulting" },
-  { value: "general", label: "Other", icon: Package, desc: "Any other business" },
-] as const;
+type NicheMode = "bookings" | "orders" | "stays";
+
+/** From GET /admin/niches; picking one sets up their store (bookings, orders or stays). */
+interface NicheOption {
+  key: string;
+  label: string;
+  mode: NicheMode;
+}
+
+const NICHE_GROUPS: { mode: NicheMode; label: string }[] = [
+  { mode: "bookings", label: "Bookings — services and jobs" },
+  { mode: "orders", label: "Orders — products and made-to-order" },
+  { mode: "stays", label: "Stays — rooms and shortlets" },
+];
 
 type InviteStatus =
   | "invite"
@@ -63,6 +67,8 @@ interface Preview {
   } | null;
   wallet_topup_naira: number;
   wallet_after_naira: number;
+  business_niche: string | null;
+  business_niche_label: string | null;
   invites: InvitePlan[];
   whatsapp_message: string;
   warnings: string[];
@@ -80,15 +86,21 @@ interface Result {
   whatsapp_sent: boolean;
   whatsapp_message: string;
   message: string;
+  business_niche: string | null;
+  business_niche_label: string | null;
+  niche_updated: boolean;
+  referral_recorded: boolean;
+  warnings: string[];
 }
 
 const EMPTY = {
   phone: "",
   name: "",
   business_name: "",
-  business_type: "general",
+  business_niche: "",
   staff_emails: [""],
   notes: "",
+  referral_code: "",
 };
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -156,9 +168,33 @@ function Row({ ok, icon: Icon, children }: { ok: boolean | null; icon: typeof Wa
   );
 }
 
+function useNiches() {
+  const { authFetch } = useAdminAuth();
+  const [niches, setNiches] = useState<NicheOption[]>([]);
+  const [error, setError] = useState(false);
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      try {
+        const res = await authFetch(`${API}/admin/niches`);
+        if (!res.ok) throw new Error();
+        const data = (await res.json()) as NicheOption[];
+        if (live) setNiches(data);
+      } catch {
+        if (live) setError(true);
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [authFetch]);
+  return { niches, error };
+}
+
 export default function SMEOnboardPage() {
   const { authFetch } = useAdminAuth();
   const recent = useRecentOnboardings();
+  const { niches, error: nichesError } = useNiches();
   const [form, setForm] = useState(EMPTY);
   const [touched, setTouched] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -187,9 +223,10 @@ export default function SMEOnboardPage() {
       phone: form.phone.trim(),
       name: form.name.trim(),
       business_name: form.business_name.trim(),
-      business_type: form.business_type,
+      business_niche: form.business_niche || null,
       staff_emails: emails,
       notes: form.notes.trim() || null,
+      referral_code: form.referral_code.trim() || null,
     });
 
   const call = async <T,>(path: string): Promise<T | null> => {
@@ -253,7 +290,7 @@ export default function SMEOnboardPage() {
       bad ? "border-red-300 bg-red-50/40" : "border-slate-300"
     }`;
 
-  const typeLabel = BUSINESS_TYPES.find((t) => t.value === form.business_type)?.label;
+  const nicheLabel = niches.find((n) => n.key === form.business_niche)?.label;
 
   return (
     <div className="p-6 max-w-6xl mx-auto space-y-6">
@@ -344,10 +381,33 @@ export default function SMEOnboardPage() {
                     {i.detail && i.status === "failed" && <span className="text-slate-500"> ({i.detail})</span>}
                   </Row>
                 ))}
+                {result.business_niche_label && (
+                  <Row ok={result.niche_updated ? true : null} icon={Tag}>
+                    {result.niche_updated
+                      ? `Niche set to ${result.business_niche_label} — their store is set up for it`
+                      : `Niche kept as ${result.business_niche_label}`}
+                  </Row>
+                )}
+                {result.referral_recorded && (
+                  <Row ok icon={Gift}>
+                    Referral recorded for {form.referral_code.trim()}
+                  </Row>
+                )}
                 <Row ok={result.whatsapp_sent} icon={MessageCircle}>
                   {result.whatsapp_sent ? "WhatsApp guide sent" : "WhatsApp guide wasn't delivered"}
                 </Row>
               </ul>
+
+              {result.warnings.length > 0 && (
+                <div className="rounded-lg bg-amber-50 border border-amber-200 p-3 space-y-1">
+                  {result.warnings.map((w) => (
+                    <p key={w} className="flex gap-2 text-sm text-amber-900">
+                      <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" aria-hidden />
+                      {w}
+                    </p>
+                  ))}
+                </div>
+              )}
 
               {!result.whatsapp_sent && (
                 <div className="rounded-lg bg-amber-50 border border-amber-200 p-4 text-sm text-amber-900 space-y-3">
@@ -445,8 +505,14 @@ export default function SMEOnboardPage() {
                     <span className="font-medium">{i.email}</span> — {INVITE_LABEL[i.status]}
                   </Row>
                 ))}
+                <Row ok={preview.business_niche_label ? true : null} icon={Tag}>
+                  {preview.business_niche_label
+                    ? `Niche: ${preview.business_niche_label}`
+                    : "No niche yet — they can pick one in the app"}
+                </Row>
                 <Row ok icon={MessageCircle}>
-                  Send the {typeLabel} WhatsApp guide to {preview.phone}
+                  Send the {preview.business_niche_label ? `${preview.business_niche_label} ` : ""}WhatsApp guide to{" "}
+                  {preview.phone}
                 </Row>
               </ul>
 
@@ -518,32 +584,39 @@ export default function SMEOnboardPage() {
                 </div>
               </fieldset>
 
-              <fieldset>
-                <legend className="text-base font-semibold text-slate-900 mb-1">Business type</legend>
-                <p className="text-xs text-slate-500 mb-3">Tailors the examples in their WhatsApp guide.</p>
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
-                  {BUSINESS_TYPES.map((t) => {
-                    const on = form.business_type === t.value;
-                    return (
-                      <button
-                        key={t.value}
-                        type="button"
-                        aria-pressed={on}
-                        onClick={() => update({ business_type: t.value })}
-                        className={`flex flex-col items-center gap-1 p-3 rounded-xl border-2 text-center transition-colors ${
-                          on ? "border-emerald-500 bg-emerald-50" : "border-slate-200 hover:border-slate-300"
-                        }`}
-                      >
-                        <t.icon className={`h-5 w-5 ${on ? "text-emerald-600" : "text-slate-400"}`} aria-hidden />
-                        <span className={`text-sm font-medium ${on ? "text-emerald-900" : "text-slate-700"}`}>
-                          {t.label}
-                        </span>
-                        <span className="text-[11px] text-slate-400">{t.desc}</span>
-                      </button>
-                    );
+              <div>
+                <label htmlFor="f-niche" className="block text-base font-semibold text-slate-900 mb-1">
+                  Business niche
+                </label>
+                <p className="text-xs text-slate-500 mb-2">
+                  Sets up their store (bookings, orders or stays) and tailors their WhatsApp guide.
+                </p>
+                <select
+                  id="f-niche"
+                  value={form.business_niche}
+                  onChange={(e) => update({ business_niche: e.target.value })}
+                  className={inputCls(false)}
+                >
+                  <option value="">Not sure yet — they&apos;ll pick it in the app</option>
+                  {NICHE_GROUPS.map((g) => {
+                    const options = niches.filter((n) => n.mode === g.mode);
+                    return options.length ? (
+                      <optgroup key={g.mode} label={g.label}>
+                        {options.map((n) => (
+                          <option key={n.key} value={n.key}>
+                            {n.label}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ) : null;
                   })}
-                </div>
-              </fieldset>
+                </select>
+                {nichesError && (
+                  <p className="text-xs text-amber-700 mt-1">
+                    Couldn&apos;t load the niche list. You can still onboard; they&apos;ll pick a niche in the app.
+                  </p>
+                )}
+              </div>
 
               <fieldset className="space-y-2">
                 <legend className="text-base font-semibold text-slate-900">
@@ -600,6 +673,24 @@ export default function SMEOnboardPage() {
               </fieldset>
 
               <div>
+                <label htmlFor="f-referral" className="block text-sm font-medium text-slate-700 mb-1">
+                  Referral code{" "}
+                  <span className="text-xs text-slate-400 font-normal">(optional — field agent or influencer)</span>
+                </label>
+                <input
+                  id="f-referral"
+                  type="text"
+                  autoComplete="off"
+                  maxLength={64}
+                  value={form.referral_code}
+                  onChange={(e) => update({ referral_code: e.target.value })}
+                  placeholder="e.g. AMAKA or ABC123"
+                  className={inputCls(false)}
+                />
+                <p className="text-xs text-slate-400 mt-1">Only counts for new accounts. Unknown codes are skipped.</p>
+              </div>
+
+              <div>
                 <label htmlFor="f-notes" className="block text-sm font-medium text-slate-700 mb-1">
                   Internal notes <span className="text-xs text-slate-400 font-normal">(saved to their concierge log)</span>
                 </label>
@@ -643,7 +734,7 @@ export default function SMEOnboardPage() {
             ) : (
               <p className="text-sm text-slate-500">
                 Fill in the details and press <span className="font-medium">Review</span> to see the exact message,
-                tailored to a {typeLabel?.toLowerCase()} business.
+                {nicheLabel ? `tailored to ${nicheLabel.toLowerCase()}.` : "tailored to their business."}
               </p>
             )}
           </section>
