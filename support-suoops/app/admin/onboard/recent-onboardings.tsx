@@ -15,6 +15,8 @@ export interface OnboardedBusiness {
   last_login: string | null;
   invoices: number;
   first_invoice_at: string | null;
+  business_niche?: string | null;
+  business_niche_label?: string | null;
 }
 
 export interface RecentOnboardings {
@@ -118,6 +120,11 @@ export function RecentOnboardingsPanel({
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium text-slate-900 truncate">
                     {b.business_name || b.name || `User #${b.id}`}
+                    {b.business_niche_label && (
+                      <span className="ml-2 inline-block rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-normal text-slate-600">
+                        {b.business_niche_label}
+                      </span>
+                    )}
                   </p>
                   <p className="text-xs text-slate-500 truncate">
                     {b.name} · onboarded {ago(b.created_at)}
