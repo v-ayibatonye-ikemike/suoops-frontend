@@ -4,6 +4,8 @@ import { getConfig } from "@/lib/config";
 import { PoweredByLink } from "@/components/powered-by-link";
 import { orderUpdatesLink } from "@/constants/whatsapp";
 import type { TrackingStay } from "@/features/stays/types";
+import type { CustomerAppointment } from "@/api/appointments";
+import { AppointmentPanel, RebookOptOut } from "./appointment-panel";
 import { LiveDelivery, type DeliveryInfo } from "./live-delivery";
 import { StayStatus } from "./stay-status";
 
@@ -19,13 +21,19 @@ type Tracking = {
   amount: string;
   lines: { description: string; quantity: number; product_id?: number | null }[];
   deposit_amount?: string | null;
+  // Delivery jobs a dispatch business runs for a merchant: amount is what the receiver pays (never the fee).
+  merchant_job?: boolean;
+  cod_amount?: string | null;
+  already_paid?: boolean;
   pay_url: string | null;
   payment_confirmation: "suoops" | "business" | "under_review" | null;
   delivery?: DeliveryInfo | null;
   stay?: TrackingStay | null;
+  appointment?: CustomerAppointment | null;
+  rebook_opt_out?: boolean;
 };
 
-type RouteProps = { params: Promise<{ token: string }> };
+type RouteProps = { params: Promise<{ token: string }>; searchParams?: Promise<{ stop?: string | string[] }> };
 
 export const metadata: Metadata = { title: "Order status", robots: { index: false, follow: false } };
 
@@ -48,8 +56,9 @@ const CLOSED: Record<string, string> = {
   cancelled: "This order's invoice was cancelled. Contact the seller if you think this is a mistake.",
 };
 
-export default async function TrackOrderPage({ params }: RouteProps) {
+export default async function TrackOrderPage({ params, searchParams }: RouteProps) {
   const { token } = await params;
+  const stopRebook = (await searchParams)?.stop === "rebook";
   let order: Tracking | null = null;
   let errored = false;
   try {
@@ -68,7 +77,9 @@ export default async function TrackOrderPage({ params }: RouteProps) {
     );
   }
   const name = order.store.name || "Store";
-  const closed = CLOSED[order.stage];
+  const closed = order.appointment?.status === "cancelled"
+    ? "This booking was cancelled. Contact the business if you have questions."
+    : CLOSED[order.stage];
   return (
     <main className="mx-auto min-h-screen max-w-md px-4 py-8 text-slate-900">
       <header className="flex items-center gap-3">
@@ -87,7 +98,7 @@ export default async function TrackOrderPage({ params }: RouteProps) {
       <section aria-labelledby="stage" className="mt-6 rounded-2xl border p-5">
         <h1 id="stage" className="text-2xl font-bold">{order.stage_label}</h1>
         {closed && <p className="mt-2 text-sm text-slate-600">{closed}</p>}
-        {order.needed_by && !closed && <p className="mt-2 text-sm">Needed by {when(order.needed_by)}</p>}
+        {order.needed_by && !closed && !order.appointment && <p className="mt-2 text-sm">Needed by {when(order.needed_by)}</p>}
         {order.fulfilment_method && !closed && (
           <p className="mt-1 text-sm text-slate-600">{order.fulfilment_method === "pickup" ? "Pickup" : "Delivery"}</p>
         )}
@@ -113,6 +124,10 @@ export default async function TrackOrderPage({ params }: RouteProps) {
         </ol>
       )}
 
+      {stopRebook && <RebookOptOut token={token} alreadyOff={Boolean(order.rebook_opt_out)} />}
+
+      {order.appointment && <AppointmentPanel token={token} initial={order.appointment} storeName={name} />}
+
       {order.stay && <StayStatus stay={order.stay} payUrl={order.pay_url} hostContact={order.store.whatsapp_url} token={token} />}
 
       {order.delivery && !closed && <LiveDelivery token={token} stage={order.stage} delivery={order.delivery} />}
@@ -124,8 +139,17 @@ export default async function TrackOrderPage({ params }: RouteProps) {
             <li key={index} className="flex justify-between gap-3"><span className="break-words">{line.description}</span><span>× {line.quantity}</span></li>
           ))}
         </ul>
-        <p className="mt-3 flex justify-between font-semibold"><span>Total</span><span>{naira(order.amount)}</span></p>
-        {order.deposit_amount && <p className="mt-1 flex justify-between text-slate-600"><span>Deposit</span><span>{naira(order.deposit_amount)}</span></p>}
+        {order.merchant_job ? (
+          order.cod_amount
+            ? <p className="mt-3 flex justify-between font-semibold"><span>To pay on delivery</span><span>{naira(order.cod_amount)}</span></p>
+            : <p className="mt-3 font-semibold text-emerald-700">Already paid — nothing to pay on delivery</p>
+        ) : (
+          <>
+            <p className="mt-3 flex justify-between font-semibold"><span>Total</span><span>{naira(order.amount)}</span></p>
+            {order.deposit_amount && <p className="mt-1 flex justify-between text-slate-600"><span>Deposit</span><span>{naira(order.deposit_amount)}</span></p>}
+            {order.cod_amount && <p className="mt-1 flex justify-between text-slate-700"><span>To pay on delivery</span><span>{naira(order.cod_amount)}</span></p>}
+          </>
+        )}
         {order.updated_at && <p className="mt-3 text-xs text-slate-500">Last update {when(order.updated_at)}</p>}
       </section>
 

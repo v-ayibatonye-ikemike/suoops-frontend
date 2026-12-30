@@ -7,6 +7,7 @@ import { PoweredByLink } from "@/components/powered-by-link";
 import { getConfig } from "@/lib/config";
 import { MerchantBadge, type MerchantTier } from "@/components/merchant-badge";
 import { StoreCatalog } from "@/features/storefront/store-catalog";
+import type { BookingPolicy } from "@/api/appointments";
 import { ShareStore } from "@/features/storefront/share-store";
 import { StoreReviews } from "@/features/storefront/store-reviews";
 import { BuyerProtectionNotice } from "@/features/storefront/buyer-protection-notice";
@@ -51,6 +52,7 @@ type Storefront = {
     maps_url: string | null;
   };
   hours: Record<string, { open: string; close: string }> | null;
+  booking_policy?: BookingPolicy | null;
   open_now: boolean;
   open_from: string | null;
   open_to: string | null;
@@ -305,6 +307,7 @@ export default async function StorePage({ params }: RouteProps) {
             usdtCheckoutAvailable={store.usdt_checkout_available === true}
             cryptoAssets={store.crypto_assets}
             hours={store.hours}
+            bookingPolicy={store.booking_policy}
           />
           </div>
         )}

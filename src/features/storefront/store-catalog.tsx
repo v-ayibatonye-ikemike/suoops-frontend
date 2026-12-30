@@ -12,6 +12,7 @@ import { orderUpdatesLink } from "@/constants/whatsapp";
 import { BuyerShoppingAssistant } from "./buyer-shopping-assistant";
 import { CurrentLocationCapture, type CapturedLocation } from "./current-location-capture";
 import type { StoreEvent } from "@/api/tickets";
+import type { BookingPolicy } from "@/api/appointments";
 import { StayBooking, type StayProduct } from "@/features/stays/stay-booking";
 import type { PublicStayInfo } from "@/features/stays/types";
 
@@ -81,6 +82,8 @@ type Props = {
   usdtCheckoutAvailable?: boolean;
   cryptoAssets?: string[];
   hours?: Record<string, { open: string; close: string }> | null;
+  /** Seller's booking terms, shown upfront before a time-slot booking. */
+  bookingPolicy?: BookingPolicy | null;
 };
 
 const MAX_CART_PRODUCTS = 20;
@@ -123,6 +126,7 @@ export function StoreCatalog({
   usdtCheckoutAvailable = false,
   cryptoAssets,
   hours,
+  bookingPolicy,
 }: Props) {
   const { apiBaseUrl } = getConfig();
   const [reorderNote, setReorderNote] = useState<string | null>(null);
@@ -1116,6 +1120,12 @@ export function StoreCatalog({
                         </button>)}
                       </div>)}
                     <p className="mt-2 text-xs text-slate-600">Only free times are shown. {storeName} confirms your booking by sending the invoice.</p>
+                    {bookingPolicy && <div className="mt-2 rounded-lg bg-slate-50 p-3 text-xs text-slate-700" aria-label="Booking terms">
+                      <p className="font-semibold">Booking terms</p>
+                      {bookingPolicy.cancellation_policy && <p className="mt-1 whitespace-pre-line">{bookingPolicy.cancellation_policy}</p>}
+                      <p className="mt-1">{bookingPolicy.summary}</p>
+                      {bookingPolicy.reminders && <p className="mt-1">We&apos;ll remind you the day before and a couple of hours before.</p>}
+                    </div>}
                   </fieldset> : <>
                   <label htmlFor={`${checkoutId}-needed-by`} className="mb-1 mt-4 block text-xs font-medium text-slate-700">
                     {noDelivery ? "Preferred date and time (optional)" : "When do you need it? (optional)"}
