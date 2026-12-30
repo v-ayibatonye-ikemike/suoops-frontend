@@ -27,9 +27,10 @@ describe("Reconciled dashboard snapshot", () => {
     setup();
     expect(await screen.findByText("2 invoices · 1 overdue")).toBeVisible();
     expect(screen.getByText("₦1500")).toBeVisible();
-    expect(screen.getByText("Cash In Today (WAT)")).toBeVisible();
-    expect(screen.getByText("Last 7 days: ₦1000")).toBeVisible();
-    expect(screen.getByRole("link", { name: /Review overdue invoices/ }))
+    expect(screen.getByText("Cash in today")).toBeVisible();
+    expect(screen.getByText("This week")).toBeVisible();
+    expect(screen.getByText("₦1000")).toBeVisible();
+    expect(screen.getByRole("link", { name: "2 invoices · 1 overdue" }))
       .toHaveAttribute("href", "/dashboard/collections");
     expect(screen.getByText(/Unpaid storefront checkouts are excluded/)).not.toBeVisible();
     fireEvent.click(screen.getByText("How totals work"));

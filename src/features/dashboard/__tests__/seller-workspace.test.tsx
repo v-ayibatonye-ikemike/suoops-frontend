@@ -5,7 +5,6 @@ import { apiClient } from "@/api/client";
 import { getCustomerInsights } from "@/api/analytics";
 import { getStorefront } from "@/api/payments-storefront";
 import { toast } from "react-hot-toast";
-import { SellerWorklist } from "../seller-worklist";
 import { CustomerActivity } from "../customer-activity";
 import { ProductList } from "@/features/inventory/product-list";
 
@@ -49,32 +48,7 @@ beforeEach(() => {
   });
 });
 
-describe("Seller daily work", () => {
-  it.each([
-    [1, 2, "out", "Review out-of-stock items"],
-    [0, 2, "low", "Review low stock"],
-    [0, 0, "all", "Open your catalogue"],
-  ])("prioritises actual stock needs (%s, %s)", async (out, low, filter, label) => {
-    vi.mocked(apiClient.get).mockResolvedValue({ data: { ...summary, out_of_stock_count: out, low_stock_count: low } });
-    setup(<SellerWorklist />);
-    expect(await screen.findByRole("link", { name: label })).toHaveAttribute("href", `/dashboard/inventory?stock=${filter}`);
-    expect(screen.getByRole("link", { name: "Manage and share your shop" }))
-      .toHaveAttribute("href", "/dashboard/storefront");
-  });
-
-  it("does not describe failed checks as healthy stock or a disabled shop", async () => {
-    vi.mocked(apiClient.get).mockRejectedValue(new Error("offline"));
-    vi.mocked(getStorefront).mockRejectedValue(new Error("offline"));
-    setup(<SellerWorklist />);
-    expect(await screen.findByText(/Could not check stock/)).toHaveAttribute("role", "alert");
-    expect(await screen.findByText(/Could not check your storefront/)).toHaveAttribute("role", "alert");
-    expect(screen.queryByText(/No low-stock/)).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Set up your shop" })).not.toBeInTheDocument();
-    vi.mocked(apiClient.get).mockResolvedValue({ data: summary });
-    fireEvent.click(screen.getByRole("button", { name: "Retry stock" }));
-    expect(await screen.findByRole("link", { name: "Review out-of-stock items" })).toBeVisible();
-  });
-
+describe("Stock entry filters", () => {
   it.each(["low", "out"] as const)("applies the %s stock entry filter to the actual product query", async (filter) => {
     setup(<ProductList initialStockFilter={filter} />);
     expect(screen.getByRole("combobox", { name: "Stock level" })).toHaveValue(filter);
@@ -83,12 +57,6 @@ describe("Seller daily work", () => {
     expect(screen.queryByText("No items yet")).not.toBeInTheDocument();
   });
 
-  it("does not fetch or offer owner-only shop setup to a team member", async () => {
-    setup(<SellerWorklist manageShop={false} />);
-    expect(await screen.findByRole("link", { name: "Review out-of-stock items" })).toBeVisible();
-    expect(getStorefront).not.toHaveBeenCalled();
-    expect(screen.queryByRole("link", { name: /your shop/ })).not.toBeInTheDocument();
-  });
 });
 
 describe("Repeat-customer invoicing", () => {

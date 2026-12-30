@@ -10,14 +10,29 @@ import { getInvoiceStatusMeta } from "./status-map";
 import { type Invoice, useInvoices } from "./use-invoices";
 import { useNewInvoiceDrawer } from "@/features/dashboard/new-invoice-provider";
 import { WhatsAppQuickCreate } from "@/features/dashboard/whatsapp-quick-create";
-import { MessageCircle, Plus } from "lucide-react";
+import { MessageCircle, Plus, SlidersHorizontal } from "lucide-react";
 import { getApiErrorMessage } from "@/api/errors";
 
-function initialStatus(value: string | null, invoiceId: string | null): string {
-  return value && ["all", "unpaid", "pending", "awaiting_confirmation", "paid"].includes(value)
-    ? value
-    : invoiceId ? "all" : "awaiting_confirmation";
+const STATUS_KEYS = ["all", "unpaid", "pending", "awaiting_confirmation", "paid"];
+
+function hasUrlStatus(value: string | null): boolean {
+  return Boolean(value && STATUS_KEYS.includes(value));
 }
+
+// Start on the actionable "Unpaid" chip; an auto-picked chip falls back to
+// "All" once counts show it is empty, so the list never opens blank.
+function initialStatus(value: string | null, invoiceId: string | null): string {
+  if (value && hasUrlStatus(value)) return value;
+  return invoiceId ? "all" : "unpaid";
+}
+
+const STATUS_FILTERS = [
+  { key: "unpaid", label: "Unpaid" },
+  { key: "pending", label: "Pending" },
+  { key: "awaiting_confirmation", label: "To confirm" },
+  { key: "paid", label: "Paid" },
+  { key: "all", label: "All" },
+] as const;
 
 /** Format an amount using the invoice's own currency (no conversion). */
 function formatInvoiceAmount(amount: number, currency: string): string {
@@ -41,6 +56,8 @@ export function InvoiceListWithDetail() {
     null
   );
   const [statusFilter, setStatusFilter] = useState(() => initialStatus(statusFromUrl, invoiceIdFromUrl));
+  const [autoStatus, setAutoStatus] = useState(() => !hasUrlStatus(statusFromUrl) && !invoiceIdFromUrl);
+  const [showDates, setShowDates] = useState(() => Boolean(startFromUrl || endFromUrl));
   const [searchQuery, setSearchQuery] = useState(searchFromUrl);
   const [debouncedSearch, setDebouncedSearch] = useState(searchFromUrl);
   const [startDate, setStartDate] = useState(startFromUrl);
@@ -51,6 +68,8 @@ export function InvoiceListWithDetail() {
 
   useEffect(() => {
     setStatusFilter(initialStatus(statusFromUrl, invoiceIdFromUrl));
+    setAutoStatus(!hasUrlStatus(statusFromUrl) && !invoiceIdFromUrl);
+    if (startFromUrl || endFromUrl) setShowDates(true);
     setSearchQuery(searchFromUrl);
     setStartDate(startFromUrl);
     setEndDate(endFromUrl);
@@ -108,6 +127,21 @@ export function InvoiceListWithDetail() {
     };
   }, [data, invoices]);
 
+  useEffect(() => {
+    const sc = data?.status_counts;
+    if (!autoStatus || !sc || statusFilter === "all") return;
+    const unpaid = (sc.pending ?? 0) + (sc.awaiting_confirmation ?? 0);
+    if (unpaid === 0 && (sc.all ?? 0) > 0) {
+      setStatusFilter("all");
+      setAutoStatus(false);
+    }
+  }, [autoStatus, data, statusFilter]);
+
+  function chooseStatus(key: string) {
+    setAutoStatus(false);
+    setStatusFilter(key);
+  }
+
   // Auto-select invoice from URL query param or default to first
   useEffect(() => {
     if (!hasInvoices) {
@@ -152,12 +186,14 @@ export function InvoiceListWithDetail() {
         <p className="text-sm text-rose-800" role="alert">
           {getApiErrorMessage(error, "Failed to load invoices. Please refresh.")}
         </p>
-        <button type="button" onClick={() => { setStartDate(""); setEndDate(""); setSearchQuery(""); setStatusFilter("all"); }} className="mt-2 min-h-11 px-2 text-sm font-semibold text-brand-teal underline">
+        <button type="button" onClick={() => { setStartDate(""); setEndDate(""); setSearchQuery(""); chooseStatus("all"); }} className="mt-2 min-h-11 px-2 text-sm font-semibold text-brand-teal underline">
           Clear filters
         </button>
       </div>
     );
   }
+
+  const activeLabel = STATUS_FILTERS.find((f) => f.key === statusFilter)?.label ?? "All";
 
   const badgeToneClass = (tone: string | undefined) => {
     switch (tone) {
@@ -175,7 +211,7 @@ export function InvoiceListWithDetail() {
   return (
     <>
       {/* Invoice List Card */}
-      <div className="rounded-lg border border-brand-border bg-white p-5 shadow-card">
+      <div className="min-w-0 max-w-full overflow-hidden rounded-lg border border-brand-border bg-white p-4 shadow-card sm:p-5">
         <div className="mb-4">
           <h2 className="text-lg font-bold text-brand-text">
             Track your payments
@@ -198,37 +234,42 @@ export function InvoiceListWithDetail() {
           className="mb-4 w-full rounded-lg border border-brand-border bg-white px-4 py-2.5 text-sm text-brand-text outline-none transition focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20"
         />
 
-        {/* Filter Buttons */}
-        <div className="mb-4 grid gap-3 sm:grid-cols-2">
-          <label className="text-xs font-medium text-brand-text">
+        {/* Date filters: collapsed behind a toggle on phones */}
+        <button
+          type="button"
+          aria-expanded={showDates}
+          aria-controls="invoice-date-filters"
+          onClick={() => setShowDates((open) => !open)}
+          className="mb-3 inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-lg border border-brand-border px-3 text-sm font-semibold text-brand-text sm:hidden"
+        >
+          <SlidersHorizontal aria-hidden className="h-4 w-4" />
+          {showDates ? "Hide date filter" : "Filter by date"}
+          {(startDate || endDate) && <span className="h-2 w-2 rounded-full bg-brand-jade" aria-hidden />}
+        </button>
+        <div id="invoice-date-filters" className={`${showDates ? "grid" : "hidden"} mb-4 min-w-0 grid-cols-1 gap-3 sm:grid sm:grid-cols-2`}>
+          <label className="block min-w-0 text-xs font-medium text-brand-text">
             From date
-            <input type="date" value={startDate} max={endDate || undefined} onChange={(event) => setStartDate(event.target.value)} className="mt-1 block w-full rounded-lg border border-brand-border px-3 py-2" />
+            <input type="date" value={startDate} max={endDate || undefined} onChange={(event) => setStartDate(event.target.value)} className="mt-1 box-border block h-11 w-full min-w-0 max-w-full appearance-none rounded-lg border border-brand-border bg-white px-3 py-2 text-sm" />
           </label>
-          <label className="text-xs font-medium text-brand-text">
+          <label className="block min-w-0 text-xs font-medium text-brand-text">
             To date
-            <input type="date" value={endDate} min={startDate || undefined} onChange={(event) => setEndDate(event.target.value)} className="mt-1 block w-full rounded-lg border border-brand-border px-3 py-2" />
+            <input type="date" value={endDate} min={startDate || undefined} onChange={(event) => setEndDate(event.target.value)} className="mt-1 box-border block h-11 w-full min-w-0 max-w-full appearance-none rounded-lg border border-brand-border bg-white px-3 py-2 text-sm" />
           </label>
         </div>
         {(startDate || endDate) && (
           <p className="mb-3 text-xs text-slate-600">
             Dates filter by due date, or creation date if no due date exists.
-            <button type="button" onClick={() => { setStartDate(""); setEndDate(""); }} className="ml-2 underline">Clear dates</button>
+            <button type="button" onClick={() => { setStartDate(""); setEndDate(""); }} className="ml-2 min-h-11 underline">Clear dates</button>
           </p>
         )}
         <div className="mb-4 flex flex-wrap gap-2">
-          {(
-            [
-              { key: "awaiting_confirmation", label: "Awaiting" },
-              { key: "pending", label: "Pending" },
-              { key: "unpaid", label: "Unpaid" },
-              { key: "paid", label: "Paid" },
-              { key: "all", label: "All" },
-            ] as const
-          ).map((filter) => (
+          {STATUS_FILTERS.map((filter) => (
             <button
               key={filter.key}
-              onClick={() => setStatusFilter(filter.key)}
-              className={`rounded-full border px-3 py-1.5 text-xs font-semibold uppercase tracking-wide transition ${
+              type="button"
+              aria-pressed={statusFilter === filter.key}
+              onClick={() => chooseStatus(filter.key)}
+              className={`whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-semibold uppercase tracking-wide transition ${
                 statusFilter === filter.key
                   ? "border-brand-jade bg-brand-jade text-white shadow-sm"
                   : "border-brand-jade/50 bg-brand-jade/10 text-brand-evergreen hover:border-brand-jade/70"
@@ -293,17 +334,25 @@ export function InvoiceListWithDetail() {
           ) : hasAnyInvoices &&
             (statusFilter !== "all" || debouncedSearch.trim()) ? (
             <div className="rounded-lg border border-dashed border-brand-border bg-brand-background p-6 text-center">
-              <p className="text-sm text-brand-textMuted">
-                No invoices match your filters.
+              <p className="text-sm font-semibold text-brand-text">
+                {debouncedSearch.trim()
+                  ? `Nothing matches "${debouncedSearch.trim()}"${statusFilter !== "all" ? ` in ${activeLabel}` : ""}.`
+                  : statusFilter === "paid"
+                    ? "No paid invoices here yet."
+                    : `Nothing ${activeLabel.toLowerCase()} right now. Nice.`}
+              </p>
+              <p className="mt-1 text-xs text-brand-textMuted">
+                {statusCounts.all} invoices in total · {statusCounts.unpaid} unpaid · {statusCounts.paid} paid
               </p>
               <button
+                type="button"
                 onClick={() => {
-                  setStatusFilter("all");
+                  chooseStatus("all");
                   setSearchQuery("");
                 }}
-                className="mt-4 inline-flex rounded-lg border border-brand-jade bg-brand-jade px-4 py-2 text-xs font-semibold uppercase tracking-wide text-white transition hover:bg-brand-jadeHover"
+                className="mt-4 inline-flex min-h-11 items-center rounded-lg border border-brand-jade bg-brand-jade px-4 text-sm font-semibold text-white transition hover:bg-brand-jadeHover"
               >
-                Clear Filters
+                Show all ({statusCounts.all})
               </button>
             </div>
           ) : (
