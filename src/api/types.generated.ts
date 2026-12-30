@@ -1765,6 +1765,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/referrals/refer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Refer Summary
+         * @description Share link, referred businesses and wallet credits earned for the Refer a business page.
+         */
+        get: operations["get_refer_summary_referrals_refer_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/subscriptions/history": {
         parameters: {
             query?: never;
@@ -7086,18 +7106,29 @@ export interface components {
         };
         /**
          * EarningsBreakdown
-         * @description Influencer earnings (flat-commission model: you earn a % of SuoOps' 3%
-         *     on every referred business's activity, ongoing).
+         * @description Influencer earnings, all tied to SuoOps invoice fees (amounts in naira).
+         *
+         *     - activation_earned: one-off bonus when a referred business issues its Nth fee-charged invoice
+         *     - fee_share_earned: % of every SuoOps fee a referred business pays, for a limited window
+         *     - legacy_earned: older commission types (top-ups, Pro Pack, online %), kept for history
          */
         EarningsBreakdown: {
             /** Total Earned */
             total_earned: number;
+            /** Activation Earned */
+            activation_earned: number;
+            /** Fee Share Earned */
+            fee_share_earned: number;
+            /** Legacy Earned */
+            legacy_earned: number;
             /** Online Earned */
             online_earned: number;
             /** Topup Earned */
             topup_earned: number;
             /** Total Signups */
             total_signups: number;
+            /** Activated Businesses */
+            activated_businesses: number;
             /** Total Conversions */
             total_conversions: number;
             /** Pending Payout */
@@ -7106,6 +7137,14 @@ export interface components {
             custom_link?: string | null;
             /** Commission Pct */
             commission_pct: number;
+            /** Fee Share Pct */
+            fee_share_pct: number;
+            /** Fee Share Months */
+            fee_share_months: number;
+            /** Activation Bonus Naira */
+            activation_bonus_naira: number;
+            /** Activation Invoice Count */
+            activation_invoice_count: number;
             /** Recent Earnings */
             recent_earnings: {
                 [key: string]: unknown;
@@ -7464,7 +7503,7 @@ export interface components {
             commission_months: number;
             /**
              * Commission Perpetual Pct
-             * @default 20
+             * @default 0
              */
             commission_perpetual_pct: number;
             /**
@@ -7472,6 +7511,26 @@ export interface components {
              * @default 3
              */
             bonus_invoices: number;
+            /**
+             * Activation Bonus Naira
+             * @default 300
+             */
+            activation_bonus_naira: number;
+            /**
+             * Activation Invoice Count
+             * @default 5
+             */
+            activation_invoice_count: number;
+            /**
+             * Fee Share Pct
+             * @default 10
+             */
+            fee_share_pct: number;
+            /**
+             * Fee Share Months
+             * @default 6
+             */
+            fee_share_months: number;
             /** Notes */
             notes?: string | null;
         };
@@ -7500,6 +7559,26 @@ export interface components {
             commission_perpetual_pct: number;
             /** Bonus Invoices */
             bonus_invoices: number;
+            /**
+             * Activation Bonus Naira
+             * @default 300
+             */
+            activation_bonus_naira: number;
+            /**
+             * Activation Invoice Count
+             * @default 5
+             */
+            activation_invoice_count: number;
+            /**
+             * Fee Share Pct
+             * @default 10
+             */
+            fee_share_pct: number;
+            /**
+             * Fee Share Months
+             * @default 6
+             */
+            fee_share_months: number;
             /** Notes */
             notes: string | null;
             /** Is Active */
@@ -7535,6 +7614,21 @@ export interface components {
              */
             total_commission_earned: number;
             /**
+             * Activated Businesses
+             * @default 0
+             */
+            activated_businesses: number;
+            /**
+             * Activation Earned
+             * @default 0
+             */
+            activation_earned: number;
+            /**
+             * Fee Share Earned
+             * @default 0
+             */
+            fee_share_earned: number;
+            /**
              * Signup Link
              * @default
              */
@@ -7568,6 +7662,14 @@ export interface components {
             commission_perpetual_pct?: number | null;
             /** Bonus Invoices */
             bonus_invoices?: number | null;
+            /** Activation Bonus Naira */
+            activation_bonus_naira?: number | null;
+            /** Activation Invoice Count */
+            activation_invoice_count?: number | null;
+            /** Fee Share Pct */
+            fee_share_pct?: number | null;
+            /** Fee Share Months */
+            fee_share_months?: number | null;
             /** Notes */
             notes?: string | null;
             /** Is Active */
@@ -9317,6 +9419,40 @@ export interface components {
             /** Is Active */
             is_active: boolean;
         };
+        /** ReferSummaryResponse */
+        ReferSummaryResponse: {
+            /** Code */
+            code: string;
+            /** Link */
+            link: string;
+            /** Is Influencer */
+            is_influencer: boolean;
+            /** Credit Per Referral Naira */
+            credit_per_referral_naira: number;
+            /** Monthly Cap */
+            monthly_cap: number;
+            /** Credits This Month */
+            credits_this_month: number;
+            /** Credits Earned Naira */
+            credits_earned_naira: number;
+            /** Referrals */
+            referrals: components["schemas"]["ReferredBusiness"][];
+        };
+
+        /** ReferredBusiness */
+        ReferredBusiness: {
+            /** Id */
+            id: number;
+            /** Business Name */
+            business_name: string;
+            /** Joined At */
+            joined_at: string | null;
+            /** Status */
+            status: string;
+            /** Credit Naira */
+            credit_naira: number;
+        };
+
         /** ReferralStats */
         ReferralStats: {
             /** Total Referral Codes */
@@ -13895,6 +14031,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EarningsBreakdown"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_refer_summary_referrals_refer_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferSummaryResponse"];
                 };
             };
             /** @description Validation Error */
