@@ -184,6 +184,8 @@ export interface LogOrderInput {
   check_in?: string | null;
   check_out?: string | null;
   guests?: number | null;
+  /** Stays only: true secures the dates now (guest already paid or trusted). */
+  confirmed?: boolean;
 }
 
 export async function logOrder(input: LogOrderInput) {

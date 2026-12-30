@@ -32,6 +32,7 @@ function LogStayBookingForm({ units, onDone }: { units: StayUnit[]; onDone: () =
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [price, setPrice] = useState("");
+  const [confirmed, setConfirmed] = useState(false);
   const unit = units.find((u) => u.product_id === productId);
   const nights = daysBetween(checkIn, checkOut);
   const suggested = unit && nights > 0 ? Number(unit.nightly_price) * nights : 0;
@@ -44,6 +45,7 @@ function LogStayBookingForm({ units, onDone }: { units: StayUnit[]; onDone: () =
       check_in: checkIn,
       check_out: checkOut,
       guests,
+      confirmed,
     }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["stays"] });
@@ -114,7 +116,13 @@ function LogStayBookingForm({ units, onDone }: { units: StayUnit[]; onDone: () =
           Cleaning and caution fees are added from the unit.
         </span>
       </label>
-      <p className="text-sm text-brand-textMuted">The dates are held for 2 hours. Send the guest an invoice: the booking is secured and the check-in pack goes out once it&apos;s paid.</p>
+      <label className="flex min-h-11 items-start gap-3 rounded-lg border p-3 text-sm">
+        <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} className="mt-1" />
+        <span>
+          <span className="block font-semibold">The guest has paid (secure the dates now)</span>
+          <span className="block text-brand-textMuted">Leave unticked to hold the dates for 2 hours until you invoice and they pay.</span>
+        </span>
+      </label>
       {save.isError && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{getApiErrorMessage(save.error, "Could not log this booking. Please try again.")}</p>}
       {hint && <p className="text-sm text-brand-textMuted">{hint}</p>}
       <button type="submit" disabled={Boolean(hint) || save.isPending} className="min-h-12 w-full rounded-xl bg-brand-evergreen font-semibold text-white disabled:opacity-50">
