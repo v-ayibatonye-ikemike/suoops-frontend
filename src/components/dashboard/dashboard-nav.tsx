@@ -14,6 +14,7 @@ import {
   ClipboardCheck,
   ClipboardList,
   FileText,
+  Gift,
   HandCoins,
   Landmark,
   LifeBuoy,
@@ -65,6 +66,7 @@ const allNavItems: NavItem[] = [
   { href: JOBS_HREF, label: "Job cards", Icon: ClipboardList, gate: null, tool: "job_cards" },
   { href: QUOTES_HREF, label: "Quotes", Icon: ClipboardCheck, gate: null, tool: "quotes" },
   { href: "/dashboard/settings#online-payments", label: "Payments", Icon: CreditCard, gate: null },
+  { href: "/dashboard/refer", label: "Refer a business", Icon: Gift, gate: null },
   { href: "/dashboard/earnings", label: "Earnings", Icon: TrendingUp, gate: "INFLUENCER" },
   { href: "/dashboard/settings", label: "Account settings", Icon: SettingsIcon, gate: null },
 ];

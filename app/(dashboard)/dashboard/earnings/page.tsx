@@ -21,13 +21,19 @@ import toast from "react-hot-toast";
 
 interface EarningsData {
   total_earned: number;
-  online_earned: number;
-  topup_earned: number;
+  activation_earned: number;
+  fee_share_earned: number;
+  legacy_earned: number;
   total_signups: number;
+  activated_businesses: number;
   total_conversions: number;
   pending_payout: number;
   custom_link: string | null;
   commission_pct: number;
+  fee_share_pct: number;
+  fee_share_months: number;
+  activation_bonus_naira: number;
+  activation_invoice_count: number;
   recent_earnings: {
     date: string;
     type: string;
@@ -46,8 +52,10 @@ interface PayoutBank {
 }
 
 const TYPE_LABELS: Record<string, string> = {
+  activation_bonus: "Activation bonus",
+  fee_share: "Invoice fee share",
   commission_online: "Online sale",
-  commission_perpetual: "Wallet top-up",
+  commission_perpetual: "Earlier commission",
   commission_first_purchase: "First purchase",
   commission_recurring: "Recurring",
   commission: "Commission",
@@ -280,7 +288,7 @@ export default function EarningsPage() {
         />
         <StatCard label="Signups" value={e.total_signups} icon="👥" />
         <StatCard
-          label="Conversions"
+          label="Invoicing businesses"
           value={`${e.total_conversions} (${conversionRate}%)`}
           icon="🎯"
         />
@@ -299,20 +307,30 @@ export default function EarningsPage() {
           <CardContent className="space-y-4">
             <div className="flex items-center justify-between">
               <span className="text-sm text-brand-textMuted">
-                From online sales
+                Activation bonuses ({e.activated_businesses} businesses)
               </span>
               <span className="font-semibold text-brand-text">
-                {fmt(e.online_earned)}
+                {fmt(e.activation_earned)}
               </span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-sm text-brand-textMuted">
-                From wallet top-ups
+                Invoice fee share
               </span>
               <span className="font-semibold text-brand-text">
-                {fmt(e.topup_earned)}
+                {fmt(e.fee_share_earned)}
               </span>
             </div>
+            {e.legacy_earned > 0 && (
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-brand-textMuted">
+                  Earlier commissions
+                </span>
+                <span className="font-semibold text-brand-text">
+                  {fmt(e.legacy_earned)}
+                </span>
+              </div>
+            )}
             <div className="border-t border-brand-border pt-3">
               <div className="flex items-center justify-between">
                 <span className="font-medium text-brand-text">Total</span>
@@ -329,26 +347,38 @@ export default function EarningsPage() {
           <CardHeader>
             <h2 className="flex items-center gap-2 text-lg font-semibold text-brand-text">
               <Wallet className="h-5 w-5 text-brand-jade" />
-              Your Commission Rates
+              How You Earn
             </h2>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="rounded-xl bg-brand-bg p-3">
               <p className="text-xs font-medium uppercase tracking-wide text-brand-textMuted">
-                Your commission
+                Activation bonus
               </p>
               <p className="mt-1 text-2xl font-bold text-brand-primary">
-                {e.commission_pct}%
+                {fmt(e.activation_bonus_naira)}
                 <span className="text-sm font-normal text-brand-textMuted">
                   {" "}
-                  of SuoOps&apos; fee
+                  per business
+                </span>
+              </p>
+            </div>
+            <div className="rounded-xl bg-brand-bg p-3">
+              <p className="text-xs font-medium uppercase tracking-wide text-brand-textMuted">
+                Invoice fee share
+              </p>
+              <p className="mt-1 text-2xl font-bold text-brand-primary">
+                {e.fee_share_pct}%
+                <span className="text-sm font-normal text-brand-textMuted">
+                  {" "}
+                  of SuoOps&apos; invoice fees
                 </span>
               </p>
             </div>
             <p className="text-sm text-brand-textMuted">
-              You earn {e.commission_pct}% of the commission SuoOps charges on every referred
-              business&apos;s sales and wallet top-ups — ongoing, for as long as
-              they&apos;re active.
+              You get a one-off {fmt(e.activation_bonus_naira)} once a business you referred has
+              issued {e.activation_invoice_count} invoices with a SuoOps fee, plus {e.fee_share_pct}% of
+              every invoice fee SuoOps earns from them for their first {e.fee_share_months} months.
             </p>
           </CardContent>
         </Card>
