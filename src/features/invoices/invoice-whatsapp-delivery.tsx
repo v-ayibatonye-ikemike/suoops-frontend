@@ -29,7 +29,7 @@ const descriptions: Record<WhatsAppDeliveryStatus, string> = {
 
 const awaitingReceipts = new Set<WhatsAppDeliveryStatus>(["queued", "sending", "sent", "delivered", "uncertain"]);
 
-export function InvoiceWhatsAppDelivery({ invoiceId }: { invoiceId: string }) {
+export function InvoiceWhatsAppDelivery({ invoiceId, embedded = false }: { invoiceId: string; embedded?: boolean }) {
   const query = useQuery({
     queryKey: ["invoice-whatsapp-delivery", invoiceId],
     queryFn: async () => {
@@ -53,8 +53,11 @@ export function InvoiceWhatsAppDelivery({ invoiceId }: { invoiceId: string }) {
   const needsHelp = evidence && ["failed", "uncertain", "not_confirmed"].includes(evidence.status);
 
   return (
-    <section aria-label="WhatsApp delivery" className="space-y-2 rounded-lg border border-brand-border bg-brand-background p-3 text-sm text-brand-text">
-      <h3 className="font-semibold">WhatsApp delivery</h3>
+    <section
+      aria-label="WhatsApp delivery"
+      className={`space-y-2 text-sm text-brand-text${embedded ? "" : " rounded-lg border border-brand-border bg-brand-background p-3"}`}
+    >
+      {!embedded && <h3 className="font-semibold">WhatsApp delivery</h3>}
       <p role="status">
         {query.isError
           ? "Unable to check WhatsApp delivery. Your saved invoice is not affected."

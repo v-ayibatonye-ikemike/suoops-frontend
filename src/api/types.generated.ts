@@ -8173,6 +8173,10 @@ export interface components {
             status_updated_by_name?: string | null;
             /** Status Updated At */
             status_updated_at?: string | null;
+            /** Payment Mode */
+            payment_mode?: string | null;
+            /** Cancel Block Reason */
+            cancel_block_reason?: string | null;
             /**
              * Checkout Closed
              * @default false

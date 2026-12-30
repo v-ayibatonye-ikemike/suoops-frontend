@@ -15,18 +15,23 @@ const COST_TYPES = [
   { value: "other", label: "Other" },
 ];
 
+export function useOrderProfit(invoiceId: string, enabled = true) {
+  return useQuery({
+    queryKey: ["order-profit", invoiceId],
+    queryFn: () => getOrderProfit(invoiceId),
+    retry: false,
+    enabled,
+  });
+}
+
 /** Revenue, linked costs and profit for one sale/order, plus "Add a cost for this order". */
-export function OrderProfitCard({ invoiceId }: { invoiceId: string }) {
+export function OrderProfitCard({ invoiceId, embedded = false }: { invoiceId: string; embedded?: boolean }) {
   const client = useQueryClient();
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState("");
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState("transport");
-  const profit = useQuery({
-    queryKey: ["order-profit", invoiceId],
-    queryFn: () => getOrderProfit(invoiceId),
-    retry: false,
-  });
+  const profit = useOrderProfit(invoiceId);
   const add = useMutation({
     mutationFn: () => addOrderCost(invoiceId, {
       amount: Number(amount),
@@ -48,8 +53,8 @@ export function OrderProfitCard({ invoiceId }: { invoiceId: string }) {
   const value = Number(data.profit);
 
   return (
-    <section className="rounded-lg border border-brand-border bg-white p-4" aria-labelledby={`profit-${invoiceId}`}>
-      <h3 id={`profit-${invoiceId}`} className="text-xs font-semibold uppercase tracking-wide text-brand-textMuted">
+    <section className={embedded ? "" : "rounded-lg border border-brand-border bg-white p-4"} aria-labelledby={`profit-${invoiceId}`}>
+      <h3 id={`profit-${invoiceId}`} className={embedded ? "sr-only" : "text-xs font-semibold uppercase tracking-wide text-brand-textMuted"}>
         Profit on this order
       </h3>
       <dl className="mt-2 grid grid-cols-3 gap-2 text-sm">

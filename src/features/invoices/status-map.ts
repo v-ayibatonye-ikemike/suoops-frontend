@@ -12,7 +12,32 @@ export const invoiceStatusHelpText: Record<string, string> = {
   cancelled: "Invoice cancelled - will not be collected.",
 };
 
-export function getInvoiceStatusMeta(invoice: { status: string; payment_review_status?: string | null }) {
+export type InvoicePaymentMode = "manual" | "online" | "usdt";
+
+type PaymentModeFields = {
+  currency?: string | null;
+  payment_mode?: string | null;
+  online_fee_kobo?: number | null;
+  channel?: string | null;
+};
+
+/** How the customer pays: bank transfer to the merchant, SuoOps online checkout, or USDT. */
+export function getInvoicePaymentMode(invoice: PaymentModeFields): InvoicePaymentMode {
+  if (invoice.currency === "USDT") return "usdt";
+  const mode = invoice.payment_mode?.toLowerCase();
+  if (mode?.startsWith("online")) return "online";
+  if (mode === "manual" || mode === "bank_transfer") return "manual";
+  return invoice.online_fee_kobo != null || invoice.channel === "storefront" ? "online" : "manual";
+}
+
+export function getInvoiceStatusMeta(invoice: PaymentModeFields & {
+  status: string;
+  payment_review_status?: string | null;
+}) {
+  // Online-checkout invoices are never paid by bank transfer to the merchant.
+  if (invoice.status === "pending" && getInvoicePaymentMode(invoice) === "online") {
+    return { label: "Awaiting online payment", tone: "warning" as const };
+  }
   if (invoice.status === "paid" && invoice.payment_review_status === "pending") {
     return { label: "Paid - SuoOps review pending", tone: "warning" as const };
   }
