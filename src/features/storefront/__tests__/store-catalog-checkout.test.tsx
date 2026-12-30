@@ -331,6 +331,24 @@ describe("StoreCatalog checkout quotes", () => {
     expect(send).toBeEnabled();
   });
 
+  it("registers for free tickets through the request endpoint even at an online store", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ received: true, registered: true, invoice_id: "INV-0" }));
+    vi.stubGlobal("fetch", fetchMock);
+    const ticket: StoreProduct = {
+      ...product, name: "Meetup", price: 0,
+      event: { starts_at: "2027-01-10T10:00:00Z", ends_at: null, starts_label: "Sun 10 Jan, 11:00", venue: "Yaba", online: false, sale_state: "on_sale" },
+    };
+    render(<StoreCatalog slug="demo" storeName="Demo" products={[ticket]} onlinePaymentsEnabled />);
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    fireEvent.click(screen.getByRole("button", { name: /Review request/ }));
+    fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Ada" } });
+    fireEvent.change(screen.getByLabelText("Phone number"), { target: { value: "08012345678" } });
+    await act(async () => { screen.getByRole("button", { name: "Register free" }).click(); });
+    expect(fetchMock.mock.calls[0][0]).toMatch(/\/public\/store\/demo\/requests$/);
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ expected_total_kobo: 0, items: [{ product_id: 1, quantity: 1 }] });
+    expect(screen.getByRole("status")).toHaveTextContent("You're registered");
+  });
+
   it("keeps keyboard focus inside checkout and restores it on Escape", () => {
     vi.stubGlobal("fetch", vi.fn());
     render(<StoreCatalog slug="test" storeName="Test" products={[product]} onlinePaymentsEnabled />);

@@ -431,7 +431,7 @@ export function InvoiceDetailPanel({
                 <button
                   type="button"
                   onClick={() => {
-                    if (confirm("Cancel this invoice and close its payment page? Tell the buyer not to use any saved payment link or address. Reserved checkouts cannot be reopened.")) {
+                    if (confirm("Cancel this invoice and close its payment page? Tell the buyer not to use any saved payment link or address. Reserved checkouts cannot be reopened. The invoice fee isn't refunded, and an online invoice is charged the wallet fee when cancelled.")) {
                       mutation.mutate("cancelled");
                     }
                   }}

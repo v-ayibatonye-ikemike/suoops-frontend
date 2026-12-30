@@ -90,11 +90,13 @@ describe("Naira invoices", () => {
       const { rerender } = render(<InvoiceCreateForm />);
       line(0, "Service", "100000");
       expect(screen.getByText("Wallet fee: ₦100.00")).toBeVisible();
+      expect(screen.getByText(/You'll be charged ₦100.00 when you create this invoice .*cancelling later doesn't refund it/)).toBeVisible();
       expect(screen.queryByText("Top up to cover the invoice fee.")).toBeNull();
       wallet.online = true;
       rerender(<InvoiceCreateForm />);
       expect(screen.getByText(/fee on payment: ₦750.00 \(0.75%/)).toBeVisible();
       expect(screen.getByText(/You receive ₦99,250.00/)).toBeVisible();
+      expect(screen.getByText("Cancelling it after you create it costs the ₦100.00 wallet fee.")).toBeVisible();
     } finally {
       wallet.paid = 0;
       wallet.online = false;

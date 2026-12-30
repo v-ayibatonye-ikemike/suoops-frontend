@@ -27,6 +27,16 @@ export interface StorefrontRequest {
   rider_phone?: string | null;
   rider_url?: string | null;
   rider_location?: RiderLocation | null;
+  /** Fee-free draft invoice built from the request; issuing it charges fee_kobo from the wallet. */
+  draft_invoice?: DraftInvoice | null;
+  /** Unissued requests expire (and their draft is deleted) at this time. */
+  expires_at?: string | null;
+}
+
+export interface DraftInvoice {
+  amount: string;
+  lines: Array<{ description: string; product_id: number | null; quantity: number; unit_price: number }>;
+  fee_kobo: number;
 }
 
 export interface RiderLocation { lat: number; lng: number; updated_at: string }
@@ -44,6 +54,12 @@ export async function getRequests(offset: number) {
   const { data } = await apiClient.get<{ items: StorefrontRequest[]; total: number }>(path, {
     params: { offset, limit: requestLimit },
   });
+  return data;
+}
+
+/** Issues and sends the draft invoice; the server rejects it if the fee changed since review. */
+export async function issueDraftInvoice(id: number, expectedFeeKobo: number) {
+  const { data } = await apiClient.post<{ invoice_id: string }>(`${path}/${id}/issue`, { expected_fee_kobo: expectedFeeKobo });
   return data;
 }
 
