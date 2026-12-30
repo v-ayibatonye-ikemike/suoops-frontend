@@ -1,3 +1,4 @@
+import type { ItemOptionsFields } from "@/features/item-options/types";
 /**
  * TypeScript types for Inventory API.
  * 
@@ -50,7 +51,7 @@ export interface StayFields {
   stay_directions?: string | null;
 }
 
-export interface Product extends StayFields {
+export interface Product extends StayFields, ItemOptionsFields {
   id: number;
   sku: string;
   name: string;
@@ -80,7 +81,7 @@ export interface Product extends StayFields {
   updated_at?: string | null;
 }
 
-export interface ProductCreate extends StayFields {
+export interface ProductCreate extends StayFields, ItemOptionsFields {
   sku: string;
   name: string;
   description?: string | null;
@@ -98,7 +99,7 @@ export interface ProductCreate extends StayFields {
   image_url?: string | null;
 }
 
-export interface ProductUpdate extends StayFields {
+export interface ProductUpdate extends StayFields, ItemOptionsFields {
   sku?: string;
   name?: string;
   description?: string | null;

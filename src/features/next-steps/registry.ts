@@ -28,6 +28,7 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react";
+import { getNiche, isRepeatFriendly } from "@/features/business-niche/niches";
 
 /** Mirrors `FeatureUsageOut` from `GET /users/me/feature-usage`. */
 export interface FeatureUsage {
@@ -61,6 +62,10 @@ export interface FeatureUsage {
   /** Stays (shortlets/hotels). Optional so older API responses still type-check. */
   has_stays?: boolean;
   has_calendar_sync?: boolean;
+  /** Item options and repeat orders. Optional for older API responses. */
+  has_item_options?: boolean;
+  has_repeat_items?: boolean;
+  has_repeat_orders?: boolean;
   business_niche?: string | null;
   business_niche_set?: boolean;
 }
@@ -94,6 +99,8 @@ export interface TriggerContext {
   fulfilmentType?: string;
   /** Business niche key just saved; its own next steps are tried first. */
   niche?: string;
+  /** The item just saved already has choices (size, flavour...). */
+  hasOptions?: boolean;
 }
 
 export interface Suggestion {
@@ -315,6 +322,24 @@ const list: Suggestion[] = [
     isRelevant: (u) => !u.has_stays,
   },
   {
+    id: "add-item-options",
+    icon: ListChecks,
+    title: "Let buyers choose size, flavour or colour",
+    why: "Add choices with extra prices and questions like the message on a cake. Buyers pick at checkout and the price adds up by itself.",
+    ctaLabel: "Add choices to an item",
+    href: "/dashboard/inventory",
+    isRelevant: (u) => !u.has_item_options,
+  },
+  {
+    id: "offer-repeat-orders",
+    icon: Repeat,
+    title: "Turn regulars into repeat orders",
+    why: "Let customers order again every day, week, 2 weeks or month. Each repeat creates the order and sends them its invoice, so you don't have to chase them.",
+    ctaLabel: "Set up repeat orders",
+    href: "/dashboard/storefront/repeats",
+    isRelevant: (u) => !u.has_repeat_orders,
+  },
+  {
     id: "stays-calendar",
     icon: CalendarDays,
     title: "See who is checking in",
@@ -471,9 +496,22 @@ export const TRIGGER_SUGGESTIONS: Record<NextStepTrigger, TriggerEntry[]> = {
     { id: "stays-calendar", when: (_u, ctx) => ctx.fulfilmentType === "stay" },
     "open-store",
     { id: "group-orders", when: (_u, ctx) => ctx.fulfilmentType === "physical" },
+    {
+      id: "add-item-options",
+      when: (u, ctx) =>
+        ctx.fulfilmentType !== "stay" && !ctx.hasOptions && Boolean(getNiche(u.business_niche)?.optionTemplates?.length),
+    },
   ],
-  storefront_order_accepted: ["update-order-progress", "rider-link"],
-  order_completed: ["invite-customers-back", "order-profit"],
+  storefront_order_accepted: [
+    "update-order-progress",
+    "rider-link",
+    { id: "offer-repeat-orders", when: (u) => isRepeatFriendly(u.business_niche) },
+  ],
+  order_completed: [
+    "invite-customers-back",
+    "order-profit",
+    { id: "offer-repeat-orders", when: (u) => isRepeatFriendly(u.business_niche) },
+  ],
   rider_link_created: ["order-profit"],
   group_order_created: ["share-group-link"],
   ticket_event_created: ["ticket-check-in"],

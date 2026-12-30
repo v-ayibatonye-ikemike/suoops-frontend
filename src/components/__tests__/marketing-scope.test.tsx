@@ -23,7 +23,7 @@ describe("MarketingScope", () => {
     expect(renderAt("/verify", "tags")).toBeNull();
   });
 
-  it.each(["/track/tok", "/ride/tok", "/ticket/CODE", "/group/tok", "/team/accept", "/payments/confirm"])(
+  it.each(["/track/tok", "/ride/tok", "/ticket/CODE", "/group/tok", "/repeat/tok", "/team/accept", "/payments/confirm"])(
     "never loads tags on tokenised buyer page %s",
     (path) => {
       expect(renderAt(path, "tags")).toBeNull();

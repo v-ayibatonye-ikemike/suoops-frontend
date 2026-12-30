@@ -12,6 +12,7 @@ import {
   Wrench,
   type LucideIcon,
 } from "lucide-react";
+import type { OptionTemplate } from "@/features/item-options/types";
 
 /**
  * The single source of truth for business niches. Keys match the backend
@@ -34,7 +35,74 @@ export interface Niche {
   points: readonly string[];
   /** Ids from the next-steps registry, shown first for this niche. */
   nextSteps: readonly string[];
+  /** Ready-made option sets offered in the item form, e.g. cake size and flavour. */
+  optionTemplates?: readonly OptionTemplate[];
+  /** Customers of this niche reorder often, so offer repeat orders. */
+  repeatFriendly?: boolean;
 }
+
+const choices = (...items: [string, number][]) => items.map(([name, price]) => ({ name, price: String(price) }));
+
+const CAKE: OptionTemplate = {
+  key: "cake",
+  label: "Cake: size, flavour, message",
+  groups: [
+    { name: "Size", type: "single", required: true, choices: choices(["6 inch", 0], ["8 inch", 5000], ["10 inch", 12000]) },
+    { name: "Flavour", type: "single", required: true, choices: choices(["Vanilla", 0], ["Chocolate", 0], ["Red velvet", 2000]) },
+    { name: "Extras", type: "multi", required: false, choices: choices(["Fondant finish", 5000], ["Gift box", 1500], ["Candles", 500]) },
+  ],
+  questions: [
+    { label: "Inscription on cake", type: "text", required: false },
+    { label: "Event date", type: "date", required: true },
+    { label: "Design photo", type: "photo", required: false },
+  ],
+  depositPercent: 60,
+};
+
+const FOOD: OptionTemplate = {
+  key: "food",
+  label: "Food: protein, spice, extras",
+  groups: [
+    { name: "Protein", type: "single", required: true, choices: choices(["Chicken", 0], ["Beef", 0], ["Fish", 500], ["Turkey", 1000]) },
+    { name: "Spice level", type: "single", required: false, choices: choices(["Mild", 0], ["Medium", 0], ["Hot", 0]) },
+    { name: "Extras", type: "multi", required: false, choices: choices(["Plantain", 500], ["Coleslaw", 400], ["Extra meat", 1500]) },
+  ],
+  questions: [{ label: "Anything we should know?", type: "text", required: false }],
+  allowRepeat: true,
+};
+
+const FASHION: OptionTemplate = {
+  key: "fashion",
+  label: "Clothes: size and colour",
+  groups: [
+    { name: "Size", type: "single", required: true, choices: choices(["S", 0], ["M", 0], ["L", 0], ["XL", 0], ["XXL", 1000]) },
+    { name: "Colour", type: "single", required: true, choices: choices(["Black", 0], ["White", 0], ["Navy", 0]) },
+  ],
+  questions: [
+    { label: "Date you need it", type: "date", required: false },
+    { label: "Style photo", type: "photo", required: false },
+  ],
+};
+
+const LAUNDRY: OptionTemplate = {
+  key: "laundry",
+  label: "Laundry: starch and express",
+  groups: [
+    { name: "Extras", type: "multi", required: false, choices: choices(["Extra starch", 0], ["Fold only", 0], ["Express (same day)", 2000]) },
+  ],
+  questions: [{ label: "Pickup date", type: "date", required: false }],
+  allowRepeat: true,
+};
+
+const REFILL: OptionTemplate = {
+  key: "refill",
+  label: "Gas or water refill",
+  groups: [
+    { name: "Size", type: "single", required: true, choices: choices(["5kg", 0], ["6kg", 1500], ["12.5kg", 9000]) },
+  ],
+  questions: [],
+  allowRepeat: true,
+};
 
 export const NICHES: readonly Niche[] = [
   {
@@ -64,6 +132,8 @@ export const NICHES: readonly Niche[] = [
       "What to prepare today lists every order due, in time order.",
     ],
     nextSteps: ["track-stock", "open-store", "log-chat-orders"],
+    optionTemplates: [CAKE, FOOD],
+    repeatFriendly: true,
   },
   {
     key: "fashion",
@@ -77,6 +147,7 @@ export const NICHES: readonly Niche[] = [
       "Measurements and preferences stay saved for their next order.",
       "Take a deposit, then collect the balance on pickup.",
     ],
+    optionTemplates: [FASHION],
     nextSteps: ["open-store", "log-chat-orders", "group-orders"],
   },
   {
@@ -149,6 +220,8 @@ export const NICHES: readonly Niche[] = [
       "Customers follow their order on a private tracking link.",
     ],
     nextSteps: ["log-chat-orders", "open-store", "update-order-progress"],
+    optionTemplates: [LAUNDRY],
+    repeatFriendly: true,
   },
   {
     key: "logistics",
@@ -177,6 +250,8 @@ export const NICHES: readonly Niche[] = [
       "Customers reorder with Order again, and you can see your top customers.",
     ],
     nextSteps: ["track-stock", "open-store", "add-product-photos"],
+    optionTemplates: [FASHION, REFILL],
+    repeatFriendly: true,
   },
   {
     key: "other",
@@ -221,4 +296,17 @@ export function nicheNextSteps(key: string | null | undefined): readonly string[
 /** Niches whose new items default to stays get the Stays tools up front. */
 export function usesStays(key: string | null | undefined): boolean {
   return defaultItemType(key) === "stay";
+}
+
+const ALL_TEMPLATES = [CAKE, FOOD, FASHION, LAUNDRY, REFILL] as const;
+
+/** Option templates for the item form: the niche's own first, then the rest. */
+export function optionTemplates(key: string | null | undefined): readonly OptionTemplate[] {
+  const own = getNiche(key)?.optionTemplates ?? [];
+  return [...own, ...ALL_TEMPLATES.filter((t) => !own.includes(t))];
+}
+
+/** Niches where customers reorder often (food, laundry, gas and water). */
+export function isRepeatFriendly(key: string | null | undefined): boolean {
+  return Boolean(getNiche(key)?.repeatFriendly);
 }

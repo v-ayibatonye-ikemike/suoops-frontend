@@ -14,6 +14,9 @@ import { CurrentLocationCapture, type CapturedLocation } from "./current-locatio
 import type { StoreEvent } from "@/api/tickets";
 import { StayBooking, type StayProduct } from "@/features/stays/stay-booking";
 import type { PublicStayInfo } from "@/features/stays/types";
+import { OptionsPicker } from "@/features/item-options/options-picker";
+import { choicesError, describeChoices, emptyChoices, hasOptions, toPayload, unitPrice } from "@/features/item-options/item-options";
+import { REPEAT_LABELS, type ItemChoices, type ItemOptionsFields, type RepeatInterval } from "@/features/item-options/types";
 
 async function preparePhoto(file: File) {
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) {
@@ -59,7 +62,7 @@ export type StoreProduct = {
   event?: StoreEvent | null;
   /** Present when the product is a stay (shortlet/hotel unit). */
   stay?: PublicStayInfo | null;
-};
+} & ItemOptionsFields;
 
 /** Stays are booked by dates in their own drawer, never through the cart. */
 const asStay = (p: StoreProduct | undefined): StayProduct | null =>
@@ -128,6 +131,11 @@ export function StoreCatalog({
   const [reorderNote, setReorderNote] = useState<string | null>(null);
 
   const [cart, setCart] = useState<Record<number, number>>({});
+  // Buyer's picks per product (one set of choices per item in the cart).
+  const [itemChoices, setItemChoices] = useState<Record<number, ItemChoices>>({});
+  const [optionsFor, setOptionsFor] = useState<StoreProduct | null>(null);
+  const [repeatInterval, setRepeatInterval] = useState<RepeatInterval | "">("");
+  const [repeatUrl, setRepeatUrl] = useState<string | null>(null);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const closeCheckout = useCallback(() => setCheckoutOpen(false), []);
   const checkoutId = useId();
@@ -211,10 +219,13 @@ export function StoreCatalog({
   );
   const cartEntries = Object.entries(cart).filter(([, q]) => q > 0);
   const count = cartEntries.reduce((s, [, q]) => s + q, 0);
-  const total = cartEntries.reduce(
-    (s, [id, q]) => s + (productById.get(Number(id))?.price ?? 0) * q,
-    0,
-  );
+  const choicesFor = (id: number) => itemChoices[id] ?? emptyChoices();
+  // Display only: the server re-prices every add-on and rejects a changed total.
+  const lineUnit = (p: StoreProduct) => unitPrice(p.price ?? 0, p.option_groups, choicesFor(p.id));
+  const total = Math.round(cartEntries.reduce((s, [id, q]) => {
+    const p = productById.get(Number(id));
+    return s + (p ? lineUnit(p) : 0) * q;
+  }, 0) * 100) / 100;
 
   const canAdd = (id: number) =>
     !submitting &&
@@ -228,6 +239,15 @@ export function StoreCatalog({
       if (!c[id] && Object.values(c).filter((q) => q > 0).length >= MAX_CART_PRODUCTS) return c;
       return { ...c, [id]: Math.min(MAX_PRODUCT_QUANTITY, (c[id] ?? 0) + 1) };
     });
+  };
+  // Items with choices open the picker first; once in the cart, + adds more of the same choices.
+  const addOrChoose = (id: number) => {
+    const product = productById.get(id);
+    if (product && hasOptions(product) && !((cart[id] ?? 0) > 0)) {
+      if (canAdd(id)) setOptionsFor(product);
+      return;
+    }
+    add(id);
   };
   const bookable = (p: StoreProduct) =>
     p.fulfilment_type === "service" && !onlinePaymentsEnabled && Boolean(hours && Object.keys(hours).length);
@@ -479,6 +499,19 @@ export function StoreCatalog({
     ? Math.min(...deliveryOptions.map((o) => o.amount))
     : 0;
 
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(new Date());
+  const optionsHint = cartEntries.reduce<string | null>((found, [id]) => {
+    const p = productById.get(Number(id));
+    if (found || !p || !hasOptions(p)) return found;
+    const problem = choicesError(p, choicesFor(p.id), { today, hasPhoto: onlinePaymentsEnabled ? undefined : Boolean(photo) });
+    return problem && `${p.name}: ${problem}`;
+  }, null);
+  const photoQuestions = cartEntries.flatMap(([id]) =>
+    (productById.get(Number(id))?.checkout_questions ?? []).filter((q) => q.type === "photo"));
+  const repeatEligible = cartEntries.length > 0
+    && cartEntries.every(([id]) => Boolean(productById.get(Number(id))?.allow_repeat));
+  const repeat = repeatEligible ? repeatInterval : "";
+
   const phone = customerPhone.trim();
   const email = customerEmail.trim();
   const contactHint = !phone && !email ? "Enter a phone number or email for your invoice."
@@ -506,10 +539,12 @@ export function StoreCatalog({
               deliveryOptions.length === 0 ||
               selectedCourier != null)))));
 
-  const canSubmit = count > 0 && total > 0 && !submitting && Boolean(customerName.trim())
+  const canSubmit = count > 0 && total > 0 && !submitting && Boolean(customerName.trim()) && !optionsHint
     && (onlinePaymentsEnabled ? readyForPayment : !requestHint && !preparingPhoto && !photoError);
   const checkoutHint = !count
     ? "Add a product to continue."
+    : optionsHint
+      ? optionsHint
     : !customerName.trim()
       ? "Enter your name to continue."
       : !onlinePaymentsEnabled ? requestHint
@@ -560,10 +595,15 @@ export function StoreCatalog({
               : neededBy && { needed_by: new Date(neededBy).toISOString() }),
           }),
           expected_total_kobo: totalKobo,
-          items: cartEntries.map(([id, q]) => ({
-            product_id: Number(id),
-            quantity: q,
-          })),
+          ...(repeat && { repeat_interval: repeat }),
+          items: cartEntries.map(([id, q]) => {
+            const product = productById.get(Number(id));
+            return {
+              product_id: Number(id),
+              quantity: q,
+              ...(product && hasOptions(product) && toPayload(product, choicesFor(product.id))),
+            };
+          }),
         }),
       });
       if (!res.ok) {
@@ -590,10 +630,14 @@ export function StoreCatalog({
         delivery_code?: string;
         invoice_id?: string;
         tracking_url?: string | null;
+        repeat_url?: string | null;
       };
       if (!onlinePaymentsEnabled) {
         if (data.received !== true) throw new Error("Could not confirm your request.");
         setTrackingUrl(data.tracking_url ?? null);
+        setRepeatUrl(data.repeat_url ?? null);
+        setItemChoices({});
+        setRepeatInterval("");
         setTrackingCopied(false);
         setRequestMethod("pickup");
         setNeededBy("");
@@ -660,7 +704,7 @@ export function StoreCatalog({
           onAdd={(id) => {
             const stay = asStay(productById.get(id));
             if (stay) setStayFor(stay);
-            else add(id);
+            else addOrChoose(id);
           }}
         />
       )}
@@ -851,8 +895,8 @@ export function StoreCatalog({
                     <button
                       type="button"
                       onClick={() => {
-                        add(p.id);
-                        if (bookable(p)) setCheckoutOpen(true);
+                        addOrChoose(p.id);
+                        if (bookable(p) && !hasOptions(p)) setCheckoutOpen(true);
                       }}
                       disabled={!canAdd(p.id)}
                       className="mt-2 min-h-11 rounded-xl bg-brand-evergreen py-2 text-sm font-semibold text-white transition hover:bg-brand-jadeHover disabled:opacity-50"
@@ -876,6 +920,7 @@ export function StoreCatalog({
       </div>
 
       <StayBooking slug={slug} product={stayFor} onlinePaymentsEnabled={onlinePaymentsEnabled} onClose={() => setStayFor(null)} />
+
 
       <Drawer open={!!detail} onClose={() => setDetailId(null)} title={detail?.name ?? "Product details"} size="max-w-md">
         {detail && <div className="space-y-4 break-words">
@@ -903,13 +948,13 @@ export function StoreCatalog({
             onClick={() => { setStayFor(asStay(detail)); setDetailId(null); }}>{STAY_CTA}</button>}
           {detail.in_stock && !asStay(detail) && <button type="button" disabled={!canAdd(detail.id)}
             className="min-h-12 w-full rounded-xl bg-brand-evergreen font-semibold text-white disabled:opacity-50"
-            onClick={() => { add(detail.id); setDetailId(null); }}>Add to cart</button>}
+            onClick={() => { addOrChoose(detail.id); setDetailId(null); }}>Add to cart</button>}
           {!detail.in_stock && !salesClosed(detail) && <button type="button" className="min-h-12 w-full rounded-xl border font-semibold"
             onClick={() => { setDetailId(null); setNotifyFor(detail); }}>Notify me when available</button>}
         </div>}
       </Drawer>
       {count > 0 && (
-        <div hidden={checkoutOpen || !!detail || !!notifyFor || !!stayFor} className="sticky bottom-0 z-40 border-t border-slate-200 bg-white p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
+        <div hidden={checkoutOpen || !!detail || !!notifyFor || !!stayFor || !!optionsFor} className="sticky bottom-0 z-40 border-t border-slate-200 bg-white p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
           <button
             type="button"
             onClick={() => { setRequestSent(false); setCheckoutOpen(true); }}
@@ -945,6 +990,11 @@ export function StoreCatalog({
                 }}>{trackingCopied ? "Link copied" : "Copy link"}</button>
               </div>
             </div>}
+            {repeatUrl && <div className="mt-4 rounded-xl bg-emerald-50 p-4 text-sm">
+              <p className="font-semibold text-slate-900">Repeat order set up</p>
+              <p className="mt-1 text-slate-600">Each repeat comes with its own invoice to pay, sent to you by WhatsApp or email. Use this link to skip the next one or stop any time.</p>
+              <a href={repeatUrl} className="mt-3 inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-4 font-semibold">Manage repeat order</a>
+            </div>}
             <button type="button" onClick={closeCheckout} className="mt-3 min-h-11 font-semibold underline">Continue shopping</button>
           </div> :
           <fieldset disabled={submitting}>
@@ -966,8 +1016,16 @@ export function StoreCatalog({
                   <div key={id} className="rounded-xl border border-slate-200 p-3 text-sm">
                     <div className="flex items-start justify-between gap-3">
                       <span className="min-w-0 break-words font-medium text-slate-700">{p.name}</span>
-                      <span className="shrink-0 font-semibold text-slate-900">{formatCurrency((p.price ?? 0) * q)}</span>
+                      <span className="shrink-0 font-semibold text-slate-900">{formatCurrency(lineUnit(p) * q)}</span>
                     </div>
+                    {hasOptions(p) && (
+                      <div className="mt-1 flex items-start justify-between gap-3 text-xs text-slate-600">
+                        <span className="min-w-0 break-words">{describeChoices(p, choicesFor(p.id)) || "No choices yet"}</span>
+                        <button type="button" onClick={() => setOptionsFor(p)} className="shrink-0 font-semibold text-brand-jade underline">
+                          {itemChoices[p.id] ? "Change" : "Choose"}
+                        </button>
+                      </div>
+                    )}
                     <div className="mt-2 flex items-center justify-between">
                       <div className="flex items-center gap-3">
                         <button type="button" onClick={() => dec(p.id)} aria-label={`Remove one ${p.name}`} className="h-10 w-10 rounded-lg bg-slate-100 font-bold">−</button>
@@ -1016,6 +1074,26 @@ export function StoreCatalog({
               </div>
             </div>
 
+            {repeatEligible && (
+              <div className="mb-4 rounded-xl border border-slate-200 p-3">
+                <label htmlFor={`${checkoutId}-repeat`} className="mb-1 block text-xs font-medium text-slate-700">Order this regularly?</label>
+                <select
+                  id={`${checkoutId}-repeat`}
+                  value={repeatInterval}
+                  onChange={(e) => setRepeatInterval(e.target.value as RepeatInterval | "")}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm"
+                >
+                  <option value="">Just this once</option>
+                  {(Object.keys(REPEAT_LABELS) as RepeatInterval[]).map((key) => (
+                    <option key={key} value={key}>{`Repeat ${REPEAT_LABELS[key].toLowerCase()}`}</option>
+                  ))}
+                </select>
+                {repeat && <p className="mt-1 text-xs text-slate-600">
+                  We&apos;ll place the same order {REPEAT_LABELS[repeat].toLowerCase()} at that day&apos;s prices and send you an invoice for each one. Skip or stop any time.
+                </p>}
+              </div>
+            )}
+
             <div className="space-y-3">
               <div>
               <label htmlFor={`${checkoutId}-name`} className="mb-1 block text-xs font-medium text-slate-700">Your name</label>
@@ -1052,7 +1130,9 @@ export function StoreCatalog({
                     value={customerEmail} onChange={event => setCustomerEmail(event.target.value)}
                     className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm" />
                   <p className="mt-2 text-sm text-slate-600">Enter a phone number or email to receive your invoice. No payment is taken now.</p>
-                  <label htmlFor={`${checkoutId}-photo`} className="mb-1 mt-4 block text-xs font-medium text-slate-700">Reference photo (optional)</label>
+                  <label htmlFor={`${checkoutId}-photo`} className="mb-1 mt-4 block text-xs font-medium text-slate-700">{photoQuestions.length
+                    ? `${photoQuestions.map((q) => q.label).join(" / ")}${photoQuestions.some((q) => q.required) ? "" : " (optional)"}`
+                    : "Reference photo (optional)"}</label>
                   <p className="mb-2 text-sm text-slate-600">Show the seller what you want. Your selected items determine the price. JPEG, PNG or WebP up to 5 MB.</p>
                   <input id={`${checkoutId}-photo`} type="file" accept="image/jpeg,image/png,image/webp"
                     className="w-full text-sm" disabled={preparingPhoto || submitting}
@@ -1349,6 +1429,21 @@ export function StoreCatalog({
           onClose={() => setNotifyFor(null)}
         />
       )}
+      <OptionsPicker
+        product={optionsFor}
+        initial={optionsFor ? itemChoices[optionsFor.id] : undefined}
+        onClose={() => setOptionsFor(null)}
+        onConfirm={(picked) => {
+          const product = optionsFor;
+          setOptionsFor(null);
+          if (!product) return;
+          setItemChoices((current) => ({ ...current, [product.id]: picked }));
+          if (!((cart[product.id] ?? 0) > 0)) {
+            add(product.id);
+            if (bookable(product)) setCheckoutOpen(true);
+          }
+        }}
+      />
     </>
   );
 }
