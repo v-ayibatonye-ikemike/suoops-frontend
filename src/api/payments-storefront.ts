@@ -35,6 +35,12 @@ export interface StorefrontStatus {
   suggestions?: string[];
   social_promotion_opt_in?: boolean;
   booking_capacity?: number;
+  /** Appointment policy for time-slot bookings. */
+  appt_reminders_enabled?: boolean;
+  reschedule_cutoff_hours?: number;
+  max_reschedules?: number;
+  cancellation_policy?: string | null;
+  cancel_keeps_deposit?: boolean;
   /** Saved link-in-bio links; WhatsApp is stored as digits, others as https URLs. */
   links?: StorefrontLinks;
 }
@@ -60,6 +66,11 @@ export interface StorefrontUpdate {
   announcement?: string;
   social_promotion_opt_in?: boolean;
   booking_capacity?: number;
+  appt_reminders_enabled?: boolean;
+  reschedule_cutoff_hours?: number;
+  max_reschedules?: number;
+  cancellation_policy?: string;
+  cancel_keeps_deposit?: boolean;
   links?: StorefrontLinks;
 }
 

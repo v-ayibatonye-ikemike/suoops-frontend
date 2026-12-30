@@ -10,6 +10,7 @@ import {
   fromLagosInput, listEvents, removeEvent, saveEvent, ticketKeys, toLagosInput, type TicketEvent,
 } from "@/api/tickets";
 import type { ProductListResponse } from "@/features/inventory/types";
+import { MIN_PLATFORM_FEE } from "@/constants/pricing";
 
 const STATE_LABEL = { on_sale: "On sale", sold_out: "Sold out", started: "Sales closed", ended: "Ended" } as const;
 
@@ -61,6 +62,10 @@ export function EventTickets() {
   const set = (key: keyof Draft) => (event: { target: { value: string } }) =>
     setDraft(current => current && { ...current, [key]: event.target.value });
   const field = "min-h-11 w-full rounded-xl border border-slate-300 px-3";
+  const price = draft && (editing
+    ? events.data?.find(event => String(event.product_id) === draft.productId)?.price
+    : products.data?.find(product => String(product.id) === draft.productId)?.selling_price);
+  const free = price !== undefined && price !== null && Number(price) === 0;
 
   return <main className="mx-auto max-w-3xl space-y-4 px-4 py-6 text-brand-text">
     <Link className="inline-flex min-h-11 items-center text-brand-jadeText" href="/dashboard/storefront">← My Storefront</Link>
@@ -95,6 +100,10 @@ export function EventTickets() {
         <input type="number" min={0} max={100000} inputMode="numeric" value={draft.capacity} onChange={set("capacity")} className={field}
           placeholder={editing ? "Leave blank to keep" : "Leave blank to use current stock"} />
       </label>
+      {free && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+        Free event: each registration sends the attendee a ₦0 invoice with their tickets, and you&apos;re charged
+        ₦{MIN_PLATFORM_FEE} per registration from your wallet. Registrations pause when your wallet can&apos;t cover it.
+      </p>}
       {save.isError && <p role="alert" className="text-sm text-red-700">{getApiErrorMessage(save.error, "Unable to save the event.")}</p>}
       <div className="flex gap-2">
         <button type="submit" disabled={save.isPending} className="min-h-12 rounded-xl bg-brand-evergreen px-4 font-semibold text-white disabled:opacity-50">

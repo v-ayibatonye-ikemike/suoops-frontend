@@ -247,8 +247,17 @@ function StayBookingForm({ slug, product, onlinePaymentsEnabled }: Omit<Props, "
             <dl className="space-y-1">
               <div className="flex justify-between gap-2">
                 <dt>{quote.nights} night{quote.nights === 1 ? "" : "s"}{quote.units > 1 && ` × ${quote.units} rooms`}{quote.weekend_nights > 0 && ` (${quote.weekend_nights} weekend)`}</dt>
-                <dd>{formatNaira(quote.nights_total)}</dd>
+                <dd>{formatNaira(quote.long_stay_discount ? quote.nights_subtotal : quote.nights_total)}</dd>
               </div>
+              {specialNights(quote).map((label) => (
+                <p key={label} className="text-xs text-brand-textMuted">Includes {label} pricing</p>
+              ))}
+              {quote.long_stay_discount && (
+                <div className="flex justify-between gap-2 text-emerald-800">
+                  <dt>Long-stay discount ({quote.long_stay_discount.percent}% off {quote.long_stay_discount.min_nights}+ nights)</dt>
+                  <dd>−{formatNaira(quote.long_stay_discount.amount)}</dd>
+                </div>
+              )}
               {Number(quote.cleaning_fee) > 0 && <div className="flex justify-between gap-2"><dt>Cleaning fee</dt><dd>{formatNaira(quote.cleaning_fee)}</dd></div>}
               {Number(quote.caution_fee) > 0 && (
                 <div className="flex justify-between gap-2">
@@ -261,6 +270,11 @@ function StayBookingForm({ slug, product, onlinePaymentsEnabled }: Omit<Props, "
                 <dt>Total</dt>
                 <dd>{formatNaira(onlinePaymentsEnabled ? payKobo / 100 : quote.total)}</dd>
               </div>
+              {quote.deposit_percent && quote.deposit_due && quote.balance_due && (
+                <p className="pt-1 text-xs text-brand-textMuted">
+                  The host asks for a {quote.deposit_percent}% deposit ({formatNaira(quote.deposit_due)}) to secure the dates. The balance of {formatNaira(quote.balance_due)} is due before you arrive.
+                </p>
+              )}
             </dl>
           ) : quote && !quote.available ? (
             <p role="alert" className="text-red-800">{TAKEN}</p>
@@ -268,6 +282,13 @@ function StayBookingForm({ slug, product, onlinePaymentsEnabled }: Omit<Props, "
             <p>About {formatNaira(estimate.total)} for {estimate.nights} night{estimate.nights === 1 ? "" : "s"}. Checking the exact price…</p>
           )}
         </section>
+      )}
+
+      {(info.long_stay_discounts?.length || info.requires_id) && (
+        <ul className="space-y-1 text-xs text-brand-textMuted">
+          {info.long_stay_discounts?.map((d) => <li key={d.min_nights}>Stay {d.min_nights}+ nights and save {d.percent}%.</li>)}
+          {info.requires_id && <li>The host will ask for a photo of your ID before sharing the address.</li>}
+        </ul>
       )}
 
       {info.house_rules && (
@@ -301,4 +322,9 @@ function StayBookingForm({ slug, product, onlinePaymentsEnabled }: Omit<Props, "
       </p>
     </div>
   );
+}
+
+/** Distinct seasonal price labels used in a quote (e.g. "Detty December"). */
+function specialNights(quote: StayQuote): string[] {
+  return [...new Set(quote.nightly.flatMap((n) => (n.rule ? [n.rule] : [])))];
 }

@@ -80,6 +80,7 @@ export function ProductForm({
     checkout_questions: product?.checkout_questions ?? null,
     deposit_percent: product?.deposit_percent ?? null,
     allow_repeat: product?.allow_repeat ?? false,
+    rebook_after_weeks: product?.rebook_after_weeks ?? null,
     ...(product?.fulfilment_type === "stay"
       ? stayFieldsFrom(product)
       : !product && initialType === "stay" ? { ...stayDefaults(), track_stock: false, unit: "night" } : {}),
@@ -379,6 +380,24 @@ export function ProductForm({
                 </select>
                 <span className="mt-1 block text-xs font-normal text-gray-500">
                   Customers book a free time slot of this length within your opening hours.
+                </span>
+              </label>
+            )}
+            {formData.fulfilment_type === "service" && (
+              <label className="mt-3 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                Remind customers to book again
+                <select
+                  value={formData.rebook_after_weeks ?? ""}
+                  onChange={(e) => setFormData({ ...formData, rebook_after_weeks: e.target.value ? Number(e.target.value) : null })}
+                  className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-700"
+                >
+                  <option value="">Don&apos;t remind</option>
+                  {[1, 2, 3, 4, 6, 8, 12, 26].map((w) => (
+                    <option key={w} value={w}>After {w} week{w === 1 ? "" : "s"}</option>
+                  ))}
+                </select>
+                <span className="mt-1 block text-xs font-normal text-gray-500">
+                  For retouches, haircuts or check-ups: we send a friendly &ldquo;time to rebook?&rdquo; message with your booking link. Customers can opt out.
                 </span>
               </label>
             )}

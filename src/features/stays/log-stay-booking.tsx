@@ -9,6 +9,8 @@ import { Drawer } from "@/components/ui/drawer";
 import { useNextStep } from "@/features/next-steps/next-step-provider";
 
 import { addDays, daysBetween, formatNaira, lagosToday } from "./dates";
+import { STAY_INVOICE_FEE_NOTE } from "./fee-note";
+import type { PaidVia } from "./hotel-api";
 import type { StayUnit } from "./types";
 
 /** Log a booking taken by phone, WhatsApp or DM so the dates are blocked for everyone. */
@@ -32,7 +34,7 @@ function LogStayBookingForm({ units, onDone }: { units: StayUnit[]; onDone: () =
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [price, setPrice] = useState("");
-  const [confirmed, setConfirmed] = useState(false);
+  const [paidVia, setPaidVia] = useState<PaidVia | "">("");
   const unit = units.find((u) => u.product_id === productId);
   const nights = daysBetween(checkIn, checkOut);
   const suggested = unit && nights > 0 ? Number(unit.nightly_price) * nights : 0;
@@ -45,7 +47,8 @@ function LogStayBookingForm({ units, onDone }: { units: StayUnit[]; onDone: () =
       check_in: checkIn,
       check_out: checkOut,
       guests,
-      confirmed,
+      confirmed: Boolean(paidVia),
+      paid_via: paidVia || null,
     }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["stays"] });
@@ -116,13 +119,23 @@ function LogStayBookingForm({ units, onDone }: { units: StayUnit[]; onDone: () =
           Cleaning and caution fees are added from the unit.
         </span>
       </label>
-      <label className="flex min-h-11 items-start gap-3 rounded-lg border p-3 text-sm">
-        <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} className="mt-1" />
-        <span>
-          <span className="block font-semibold">The guest has paid (secure the dates now)</span>
-          <span className="block text-brand-textMuted">Leave unticked to hold the dates for 2 hours until you invoice and they pay.</span>
-        </span>
-      </label>
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-medium">Has the guest paid?</legend>
+        <div className="grid grid-cols-2 gap-2">
+          {([["", "Not yet — send invoice"], ["transfer", "Paid by transfer"], ["cash", "Paid cash"], ["pos", "Paid by POS"]] as const).map(([value, label]) => (
+            <label key={value || "unpaid"} className={`flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm ${paidVia === value ? "border-brand-evergreen bg-emerald-50" : ""}`}>
+              <input type="radio" name="paid_via" checked={paidVia === value} onChange={() => setPaidVia(value)} />
+              {label}
+            </label>
+          ))}
+        </div>
+        <p className="text-xs text-brand-textMuted">
+          {paidVia
+            ? "We send the guest the invoice, mark it paid and send their receipt. The dates are secured and the check-in details go out."
+            : "We send the guest the invoice (WhatsApp or email) with your bank details or pay link. The dates are held for 2 hours and secured once they pay."}{" "}
+          {STAY_INVOICE_FEE_NOTE}
+        </p>
+      </fieldset>
       {save.isError && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{getApiErrorMessage(save.error, "Could not log this booking. Please try again.")}</p>}
       {hint && <p className="text-sm text-brand-textMuted">{hint}</p>}
       <button type="submit" disabled={Boolean(hint) || save.isPending} className="min-h-12 w-full rounded-xl bg-brand-evergreen font-semibold text-white disabled:opacity-50">

@@ -466,10 +466,11 @@ export function InvoiceCreateForm({
             <p>Wallet charge: ₦0.00</p>
             <p>SuoOps fee on payment: {naira.format(fee)} ({invoiceRateLabels(paid).online}).</p>
             <p>You receive {naira.format((previewKobo - Math.round(fee * 100)) / 100)} before any separate processing fees. Payment must go through checkout.</p>
+            <p>Cancelling it after you create it costs the {naira.format(manualInvoiceFee(previewKobo / 100, paid))} wallet fee.</p>
             <InvoiceCapacity amount={previewKobo} />
           </> : <>
             <p>Wallet fee: ₦{fee.toLocaleString("en-NG", { minimumFractionDigits: 2 })}</p>
-            <p>Charged at creation ({invoiceRateLabels(paid).manual}), even if you share it later.</p>
+            <p>You&apos;ll be charged {naira.format(fee)} when you create this invoice ({invoiceRateLabels(paid).manual}); cancelling later doesn&apos;t refund it.</p>
           </>}
           {paid != null && <p>Fee locks at creation. Already paid this month (Lagos time): {paid}.</p>}
         </div>}

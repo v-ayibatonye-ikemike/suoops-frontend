@@ -53,6 +53,15 @@ it("confirms before completing an order", async () => {
   expect(screen.getByRole("button", { name: "Start preparing" })).toBeEnabled();
 });
 
+it("warns, without blocking, when the rider hasn't confirmed the cash yet", async () => {
+  mount({ cod_pending: true, cod_amount: "19000.00" });
+  const complete = await screen.findByRole("button", { name: "Mark completed" });
+  const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(true);
+  fireEvent.click(complete);
+  expect(confirm).toHaveBeenCalledWith(expect.stringMatching(/rider hasn't confirmed collecting ₦19,000 cash.*anyway\?/));
+  await waitFor(() => expect(apiClient.post).toHaveBeenCalledWith("/inventory/storefront/requests/7/progress", { status: "completed" }));
+});
+
 it("sends the server-computed balance invoice after a deposit", async () => {
   vi.spyOn(window, "confirm").mockReturnValue(true);
   mount({ deposit_amount: "5000.00", balance_due: "13000.00", can_send_balance: true, stage: "deposit_paid" });
@@ -91,4 +100,25 @@ it("creates a rider link and sends it to the rider on WhatsApp", async () => {
   expect(apiClient.post).toHaveBeenCalledWith("/inventory/storefront/requests/7/rider-link", {
     rider_name: "Musa Bello", rider_phone: "+2348051112222", regenerate: false,
   });
+});
+
+it("marks a started booking as a no-show and shows what happens to the deposit", async () => {
+  vi.spyOn(window, "confirm").mockReturnValue(true);
+  mount({
+    needed_by: "2020-06-15T09:00:00+00:00", duration_minutes: 60,
+    appointment: { confirmation: "no_reply", reminded_at: null, confirmed_at: null, cancelled_by_customer: false, reschedule_count: 0 },
+  });
+  vi.mocked(apiClient.post).mockResolvedValue({ data: { id: 7, message: "Marked Buyer as a no-show. Your policy keeps the deposit." } });
+  fireEvent.click(await screen.findByRole("button", { name: "Mark no-show" }));
+  await waitFor(() => expect(apiClient.post).toHaveBeenCalledWith("/inventory/storefront/requests/7/no-show"));
+  expect(await screen.findByText(/Your policy keeps the deposit/)).toBeVisible();
+});
+
+it("offers no-show only once the booking time has started", async () => {
+  mount({
+    duration_minutes: 60,
+    appointment: { confirmation: "confirmed", reminded_at: null, confirmed_at: null, cancelled_by_customer: false, reschedule_count: 0 },
+  });
+  expect(await screen.findByText("Customer confirmed")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Mark no-show" })).toBeNull();
 });
