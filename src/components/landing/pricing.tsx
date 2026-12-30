@@ -1,80 +1,71 @@
-"use client";
-
-import { CreditCard, Receipt, Store } from "lucide-react";
 import { FeaturePreview } from "@/components/feature-preview";
 import { InvoiceFeeSchedule } from "@/components/invoice-fee-schedule";
 import {
   MANUAL_FEE_PERCENT,
-  ONLINE_INVOICE_PERCENT,
-  ONLINE_CAP_DESCRIPTION,
-  HIGH_VALUE_NAIRA,
-  onlineInvoiceFeeKobo,
+  MANUAL_INVOICE_MAX_FEE,
   MANUAL_INVOICE_MIN_FEE,
-  MANUAL_FEE_CAP_DESCRIPTION,
   STOREFRONT_FEE_PERCENT,
-  STOREFRONT_MIN_FEE,
   STOREFRONT_MAX_FEE,
-  FEE_CAP_TIER_NAIRA,
-  manualInvoiceFee,
-  storefrontFee,
+  STOREFRONT_MIN_FEE,
   formatPrice,
+  manualInvoiceFee,
 } from "@/constants/pricing";
 
-const exampleAmount = 100_000;
+const BIG = 100_000;
+const SMALL = 10_000;
 
 export function Pricing() {
   return (
-    <section id="pricing" className="scroll-mt-20 bg-brand-mint px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-      <div className="mx-auto max-w-5xl">
-        <div className="text-center">
-          <h2 className="text-3xl font-bold text-brand-evergreen sm:text-4xl">Free to start. Pay only when you invoice.</h2>
-          <p className="mx-auto mt-4 max-w-2xl text-lg text-brand-charcoal/80">Creating an account is free. The minimum sale is ₦100, before fees and delivery.</p>
-        </div>
-        <div className="mx-auto mt-8 max-w-2xl space-y-4">
-          <div className="rounded-2xl border border-brand-teal/20 bg-white p-6">
-            <Receipt className="h-7 w-7 text-brand-teal" aria-hidden />
-            <h3 className="mt-3 text-xl font-bold text-brand-evergreen">Manual invoices &amp; Quick Sale</h3>
-            <p className="mt-3 text-3xl font-bold text-brand-evergreen">Starts at {MANUAL_FEE_PERCENT}%</p>
-            <p className="mt-2 text-sm text-brand-charcoal/80">Minimum {formatPrice(MANUAL_INVOICE_MIN_FEE)}, {MANUAL_FEE_CAP_DESCRIPTION}. Charged from your prepaid wallet when you create an invoice, not when it is paid.</p>
-            <p className="mt-4 rounded-lg bg-brand-mint p-3 text-sm font-semibold text-brand-evergreen">At the starting rate, a {formatPrice(exampleAmount)} invoice costs {formatPrice(manualInvoiceFee(exampleAmount))}. After 15 paid this month it costs ₦100, and after 30 just ₦50.</p>
-            <details>
-              <summary className="cursor-pointer py-3 font-semibold text-brand-teal">Monthly paid volume discounts</summary>
-              <InvoiceFeeSchedule />
-            </details>
-          </div>
-          <details>
-            <summary className="cursor-pointer py-3 font-semibold text-brand-teal">Other service fees and conditions</summary>
-            <FeaturePreview feature="Online payments, shops and delivery" />
-            <div className="grid gap-3 sm:grid-cols-2">
-          <div className="rounded-2xl border border-brand-teal/20 bg-white p-6">
-            <CreditCard className="h-7 w-7 text-brand-teal" aria-hidden />
-            <h3 className="mt-3 text-xl font-bold text-brand-evergreen">Online invoices</h3>
-            <p className="mt-3 text-3xl font-bold text-brand-evergreen">Starts at {ONLINE_INVOICE_PERCENT}%</p>
-            <p className="mt-2 text-sm text-brand-charcoal/80">₦0 to create. We deduct the fee from your proceeds only when your customer pays. Minimum ₦50. Capped at {ONLINE_CAP_DESCRIPTION}.</p>
-            <p className="mt-4 rounded-lg bg-brand-mint p-3 text-sm font-semibold text-brand-evergreen">At the starting rate, a {formatPrice(exampleAmount)} payment costs {formatPrice(onlineInvoiceFeeKobo(exampleAmount * 100) / 100)}. After 90 paid this month it costs ₦50.</p>
-            <details className="mt-4 text-sm text-brand-charcoal/80">
-              <summary className="cursor-pointer py-2 font-semibold text-brand-teal">Which invoices qualify?</summary>
-              <p className="mt-2">New naira invoices created with online payments enabled. The same rate applies to bank transfer, card and crypto where available. Quick Sale uses manual pricing.</p>
-            </details>
-          </div>
-          <div className="rounded-2xl border border-brand-teal/20 bg-white p-6">
-            <Store className="h-7 w-7 text-brand-teal" aria-hidden />
-            <h3 className="mt-3 text-xl font-bold text-brand-evergreen">Online shop orders</h3>
-            <p className="mt-2 text-sm text-brand-charcoal/80">This fee only applies to online checkout. Manual storefront requests are free to receive. You pay the manual invoice fee when you issue the invoice.</p>
-            <p className="mt-3 text-3xl font-bold text-brand-evergreen">{STOREFRONT_FEE_PERCENT}%</p>
-            <p className="mt-2 text-sm text-brand-charcoal/80">The customer pays this service fee at checkout, only on paid orders. Minimum {formatPrice(STOREFRONT_MIN_FEE)}; capped at {formatPrice(STOREFRONT_MAX_FEE)} for orders below {formatPrice(HIGH_VALUE_NAIRA)}.</p>
-            <p className="mt-4 rounded-lg bg-brand-mint p-3 text-sm font-semibold text-brand-evergreen">Example: a {formatPrice(exampleAmount)} order adds a {formatPrice(storefrontFee(exampleAmount))} service fee.</p>
-            <details className="mt-4 text-sm text-brand-charcoal/80">
-              <summary className="cursor-pointer py-2 font-semibold text-brand-teal">What about larger orders?</summary>
-              <p className="mt-2">The cap is ₦4,000 at exactly ₦1 million. Above that, add {formatPrice(STOREFRONT_MAX_FEE)} for each additional {formatPrice(FEE_CAP_TIER_NAIRA)} or part thereof.</p>
-            </details>
-          </div>
-            </div>
-        <p className="mt-3 rounded-xl border border-brand-teal/20 bg-white p-4 text-sm text-brand-charcoal">
-          <strong>Other charges:</strong> online payments also carry a payment-processing fee. Courier delivery is priced separately by route and availability. These are additional to the service fees above.
+    <section id="pricing" aria-labelledby="pricing-title" className="scroll-mt-20 bg-brand-mint px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+      <div className="mx-auto max-w-3xl text-center">
+        <h2 id="pricing-title" className="text-3xl font-bold text-brand-evergreen sm:text-4xl">
+          Free to use. ₦{MANUAL_INVOICE_MIN_FEE}–₦{MANUAL_INVOICE_MAX_FEE} per invoice.
+        </h2>
+        <p className="mt-3 text-lg text-brand-charcoal/80">
+          Online checkout: {STOREFRONT_FEE_PERCENT}%, paid by your customer. No subscription.
         </p>
-          </details>
+        <div className="mt-6 grid gap-3 text-left sm:grid-cols-3">
+          <div className="rounded-2xl bg-white p-5">
+            <p className="text-sm font-semibold text-brand-teal">Your store link</p>
+            <p className="mt-1 text-2xl font-bold text-brand-evergreen">Free</p>
+            <p className="mt-1 text-sm text-brand-charcoal/80">Get orders and bookings at no cost.</p>
+          </div>
+          <div className="rounded-2xl bg-white p-5">
+            <p className="text-sm font-semibold text-brand-teal">Each invoice you send</p>
+            <p className="mt-1 text-2xl font-bold text-brand-evergreen">₦{MANUAL_INVOICE_MIN_FEE}–₦{MANUAL_INVOICE_MAX_FEE}</p>
+            <p className="mt-1 text-sm text-brand-charcoal/80">{MANUAL_FEE_PERCENT}% of the invoice, from your wallet.</p>
+          </div>
+          <div className="rounded-2xl bg-white p-5">
+            <p className="text-sm font-semibold text-brand-teal">Online checkout</p>
+            <p className="mt-1 text-2xl font-bold text-brand-evergreen">{STOREFRONT_FEE_PERCENT}%</p>
+            <p className="mt-1 text-sm text-brand-charcoal/80">Paid by your customer, not you.</p>
+          </div>
         </div>
+        <details className="mt-4 rounded-2xl bg-white p-5 text-left">
+          <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-brand-evergreen">How fees work</summary>
+          <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-brand-charcoal/85">
+            <li>Getting orders and bookings is free. SuoOps turns each one into a draft invoice.</li>
+            <li>Drafts are free. Check and edit the draft first. The fee is charged when you issue the invoice, not when it is paid.</li>
+            <li>
+              The fee is {MANUAL_FEE_PERCENT}% of the invoice, at least {formatPrice(MANUAL_INVOICE_MIN_FEE)} and at most{" "}
+              {formatPrice(MANUAL_INVOICE_MAX_FEE)}. Every invoice costs at least {formatPrice(MANUAL_INVOICE_MIN_FEE)}, even a ₦0 one.
+            </li>
+            <li>
+              Example: a {formatPrice(BIG)} invoice costs {formatPrice(manualInvoiceFee(BIG))}. A {formatPrice(SMALL)} invoice costs{" "}
+              {formatPrice(manualInvoiceFee(SMALL))}.
+            </li>
+            <li>
+              With online checkout, your customer pays a {STOREFRONT_FEE_PERCENT}% service fee on top (at least{" "}
+              {formatPrice(STOREFRONT_MIN_FEE)}, at most {formatPrice(STOREFRONT_MAX_FEE)} for orders under ₦1 million). You don&apos;t pay it.
+            </li>
+            <li>Online payments also carry a payment-processing fee. Courier delivery is priced separately by route.</li>
+          </ul>
+          <FeaturePreview feature="Online checkout" />
+          <details className="text-sm text-brand-charcoal/85">
+            <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-brand-teal">Fees drop as more invoices get paid each month</summary>
+            <InvoiceFeeSchedule />
+          </details>
+        </details>
       </div>
     </section>
   );

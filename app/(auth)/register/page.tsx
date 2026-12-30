@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { RegisterForm } from "@/features/auth/register-form";
+import { NichePreselectCapture } from "@/features/business-niche/niche-preselect-capture";
 
 export const metadata: Metadata = {
   title: "Create your free account",
@@ -30,6 +31,7 @@ export default function RegisterPage() {
     <main className="flex min-h-screen items-center justify-center bg-brand-evergreen px-4 py-6 sm:py-10">
       <div className="flex w-full max-w-md flex-col gap-4">
         <Link href="/" className="self-center text-lg font-bold text-white" aria-label="SuoOps home">SuoOps <span className="ml-2 text-sm font-normal text-white/80">Back to home</span></Link>
+        <NichePreselectCapture />
         <Suspense fallback={<RegisterFormFallback />}>
           <RegisterForm />
         </Suspense>

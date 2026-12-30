@@ -16,7 +16,7 @@ export const metadata: Metadata = {
     template: "%s | SuoOps",
   },
   description:
-    "One link for your Instagram bio and WhatsApp Status. Customers order or book a free time, you send the invoice and track every payment. From ₦50 per invoice, no subscription.",
+    "One store link for your bio and WhatsApp Status. Customers order or book, you send a branded invoice and get paid. Free to use, ₦50–₦200 per invoice.",
   keywords: [
     "order link for WhatsApp",
     "Instagram shop link",
@@ -39,13 +39,13 @@ export const metadata: Metadata = {
     siteName: "SuoOps",
     title: "SuoOps — Orders, Bookings and Invoices for Small Businesses in Nigeria",
     description:
-      "One link for your Instagram bio and WhatsApp Status. Customers order or book a free time, you send the invoice and track every payment. From ₦50 per invoice, no subscription.",
+      "One store link for your bio and WhatsApp Status. Customers order or book, you send a branded invoice and get paid. Free to use, ₦50–₦200 per invoice.",
   },
   twitter: {
     card: "summary_large_image",
     title: "SuoOps — Orders, Bookings and Invoices for Small Businesses in Nigeria",
     description:
-      "One link for your Instagram bio and WhatsApp Status. Customers order or book a free time, you send the invoice and track every payment. From ₦50 per invoice, no subscription.",
+      "One store link for your bio and WhatsApp Status. Customers order or book, you send a branded invoice and get paid. Free to use, ₦50–₦200 per invoice.",
     images: [{
       url: "/opengraph-image.png",
       alt: "SuoOps — take orders and bookings, send instant invoices and get paid",

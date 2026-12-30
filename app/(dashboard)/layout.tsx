@@ -8,10 +8,12 @@ import { PhoneRequiredGate } from "@/features/dashboard/phone-required-gate";
 import { WebAssistant } from "@/features/dashboard/web-assistant";
 import { NextStepProvider } from "@/features/next-steps/next-step-provider";
 import { BusinessWorkflowPanel, BusinessWorkflowProvider } from "@/features/dashboard/business-workflows";
+import { PreselectedNicheApplier } from "@/features/business-niche/preselected-niche-applier";
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   return (
     <RequireAuth>
+      <PreselectedNicheApplier />
       <BusinessWorkflowProvider>
         <NewInvoiceProvider>
           <NextStepProvider>

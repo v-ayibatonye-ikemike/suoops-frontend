@@ -1,5 +1,7 @@
 import type { MetadataRoute } from "next";
 
+import { NICHES } from "@/features/business-niche/niches";
+
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = "https://suoops.com";
 
@@ -34,5 +36,19 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly",
       priority: 0.3,
     },
+    ...NICHES.flatMap(({ key }) => [
+      {
+        url: `${baseUrl}/for/${key}`,
+        lastModified: new Date(),
+        changeFrequency: "monthly" as const,
+        priority: 0.8,
+      },
+      {
+        url: `${baseUrl}/demo/${key}`,
+        lastModified: new Date(),
+        changeFrequency: "monthly" as const,
+        priority: 0.5,
+      },
+    ]),
   ];
 }
