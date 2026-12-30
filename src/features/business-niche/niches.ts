@@ -50,9 +50,10 @@ export const NICHES: readonly Niche[] = [
     points: [
       "Your services show a Book button. Customers pick from your free times, so no double bookings.",
       "Set how long each service takes and how many customers you can serve at once.",
-      "Take a deposit to hold the slot. Reminders go out before the appointment.",
+      "Take a deposit to hold the slot. Reminders go out before the appointment, and customers can confirm, change or cancel.",
+      "Remind customers when it's time for their next retouch or haircut.",
     ],
-    nextSteps: ["bookable-service", "open-store", "online-payments"],
+    nextSteps: ["bookable-service", "booking-reminders", "rebook-nudges", "open-store", "online-payments"],
   },
   {
     key: "food",
@@ -94,7 +95,7 @@ export const NICHES: readonly Niche[] = [
       "Record part payments as they come in and see the balance at a glance.",
       "The final payment marks the invoice paid and sends a receipt.",
     ],
-    nextSteps: ["bookable-service", "open-store", "online-payments"],
+    nextSteps: ["bookable-service", "booking-reminders", "open-store", "online-payments"],
   },
   {
     key: "stays",
@@ -137,7 +138,7 @@ export const NICHES: readonly Niche[] = [
       "Take a deposit before you buy parts, then invoice the balance.",
       "Record what each job cost you to see your real profit.",
     ],
-    nextSteps: ["bookable-service", "send-quote", "job-cards", "order-profit", "open-store"],
+    nextSteps: ["bookable-service", "booking-reminders", "send-quote", "job-cards", "order-profit", "open-store"],
   },
   {
     key: "laundry",

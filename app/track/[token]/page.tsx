@@ -4,6 +4,8 @@ import { getConfig } from "@/lib/config";
 import { PoweredByLink } from "@/components/powered-by-link";
 import { orderUpdatesLink } from "@/constants/whatsapp";
 import type { TrackingStay } from "@/features/stays/types";
+import type { CustomerAppointment } from "@/api/appointments";
+import { AppointmentPanel, RebookOptOut } from "./appointment-panel";
 import { LiveDelivery, type DeliveryInfo } from "./live-delivery";
 import { StayStatus } from "./stay-status";
 
@@ -27,9 +29,11 @@ type Tracking = {
   payment_confirmation: "suoops" | "business" | "under_review" | null;
   delivery?: DeliveryInfo | null;
   stay?: TrackingStay | null;
+  appointment?: CustomerAppointment | null;
+  rebook_opt_out?: boolean;
 };
 
-type RouteProps = { params: Promise<{ token: string }> };
+type RouteProps = { params: Promise<{ token: string }>; searchParams?: Promise<{ stop?: string | string[] }> };
 
 export const metadata: Metadata = { title: "Order status", robots: { index: false, follow: false } };
 
@@ -52,8 +56,9 @@ const CLOSED: Record<string, string> = {
   cancelled: "This order's invoice was cancelled. Contact the seller if you think this is a mistake.",
 };
 
-export default async function TrackOrderPage({ params }: RouteProps) {
+export default async function TrackOrderPage({ params, searchParams }: RouteProps) {
   const { token } = await params;
+  const stopRebook = (await searchParams)?.stop === "rebook";
   let order: Tracking | null = null;
   let errored = false;
   try {
@@ -72,7 +77,9 @@ export default async function TrackOrderPage({ params }: RouteProps) {
     );
   }
   const name = order.store.name || "Store";
-  const closed = CLOSED[order.stage];
+  const closed = order.appointment?.status === "cancelled"
+    ? "This booking was cancelled. Contact the business if you have questions."
+    : CLOSED[order.stage];
   return (
     <main className="mx-auto min-h-screen max-w-md px-4 py-8 text-slate-900">
       <header className="flex items-center gap-3">
@@ -91,7 +98,7 @@ export default async function TrackOrderPage({ params }: RouteProps) {
       <section aria-labelledby="stage" className="mt-6 rounded-2xl border p-5">
         <h1 id="stage" className="text-2xl font-bold">{order.stage_label}</h1>
         {closed && <p className="mt-2 text-sm text-slate-600">{closed}</p>}
-        {order.needed_by && !closed && <p className="mt-2 text-sm">Needed by {when(order.needed_by)}</p>}
+        {order.needed_by && !closed && !order.appointment && <p className="mt-2 text-sm">Needed by {when(order.needed_by)}</p>}
         {order.fulfilment_method && !closed && (
           <p className="mt-1 text-sm text-slate-600">{order.fulfilment_method === "pickup" ? "Pickup" : "Delivery"}</p>
         )}
@@ -116,6 +123,10 @@ export default async function TrackOrderPage({ params }: RouteProps) {
           ))}
         </ol>
       )}
+
+      {stopRebook && <RebookOptOut token={token} alreadyOff={Boolean(order.rebook_opt_out)} />}
+
+      {order.appointment && <AppointmentPanel token={token} initial={order.appointment} storeName={name} />}
 
       {order.stay && <StayStatus stay={order.stay} payUrl={order.pay_url} hostContact={order.store.whatsapp_url} />}
 

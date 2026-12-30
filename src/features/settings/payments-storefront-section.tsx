@@ -30,6 +30,7 @@ import { StorefrontAdviser } from "./storefront-adviser";
 import { BrandPreview, StoreManagement } from "./merchant-hub";
 import { ShareStore } from "@/features/storefront/share-store";
 import { StoreLinksEditor } from "./store-links-editor";
+import { BookingPolicyEditor } from "./booking-policy-editor";
 
 // The generated OpenAPI types don't yet include online_payments_enabled on the
 // bank-details response; extend locally until types are regenerated.
@@ -721,6 +722,7 @@ export function PaymentsStorefrontSection({ mode = "storefront" }: { mode?: "pay
                     For services: how many customers you can serve at once (chairs, staff or rooms). Booked times are hidden when full.
                   </span>
                 </label>
+                <BookingPolicyEditor saved={saved} />
               </div>
 
               </>}
