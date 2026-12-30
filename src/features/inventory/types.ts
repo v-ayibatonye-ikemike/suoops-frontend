@@ -68,6 +68,8 @@ export interface Product extends StayFields {
   track_stock: boolean;
   fulfilment_type: FulfilmentType;
   duration_minutes?: number | null;
+  /** Services only: remind the customer to rebook this many weeks later (null = off). */
+  rebook_after_weeks?: number | null;
   image_url?: string | null;
   storefront_featured?: boolean;
   storefront_discount_percent?: number;
@@ -95,6 +97,8 @@ export interface ProductCreate extends StayFields {
   track_stock?: boolean;
   fulfilment_type?: FulfilmentType;
   duration_minutes?: number | null;
+  /** Services only: remind the customer to rebook this many weeks later (null = off). */
+  rebook_after_weeks?: number | null;
   image_url?: string | null;
 }
 
@@ -114,6 +118,8 @@ export interface ProductUpdate extends StayFields {
   is_active?: boolean;
   fulfilment_type?: FulfilmentType;
   duration_minutes?: number | null;
+  /** Services only: remind the customer to rebook this many weeks later (null = off). */
+  rebook_after_weeks?: number | null;
   image_url?: string | null;
 }
 

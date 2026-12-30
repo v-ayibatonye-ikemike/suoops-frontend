@@ -4,9 +4,13 @@ import {
   Briefcase,
   CakeSlice,
   Camera,
+  Car,
+  Footprints,
+  Hotel,
   Scissors,
   Shirt,
   ShoppingBag,
+  Smartphone,
   Ticket,
   WashingMachine,
   Wrench,
@@ -47,9 +51,10 @@ export const NICHES: readonly Niche[] = [
     points: [
       "Your services show a Book button. Customers pick from your free times, so no double bookings.",
       "Set how long each service takes and how many customers you can serve at once.",
-      "Take a deposit to hold the slot. Reminders go out before the appointment.",
+      "Take a deposit to hold the slot. Reminders go out before the appointment, and customers can confirm, change or cancel.",
+      "Remind customers when it's time for their next retouch or haircut.",
     ],
-    nextSteps: ["bookable-service", "open-store", "online-payments"],
+    nextSteps: ["bookable-service", "booking-reminders", "rebook-nudges", "open-store", "online-payments"],
   },
   {
     key: "food",
@@ -63,7 +68,7 @@ export const NICHES: readonly Niche[] = [
       "Ask for a deposit first, then send the balance invoice. SuoOps works out the amounts.",
       "What to prepare today lists every order due, in time order.",
     ],
-    nextSteps: ["track-stock", "open-store", "log-chat-orders"],
+    nextSteps: ["track-stock", "open-store", "log-chat-orders", "production-board"],
   },
   {
     key: "fashion",
@@ -77,7 +82,7 @@ export const NICHES: readonly Niche[] = [
       "Measurements and preferences stay saved for their next order.",
       "Take a deposit, then collect the balance on pickup.",
     ],
-    nextSteps: ["open-store", "log-chat-orders", "group-orders"],
+    nextSteps: ["open-store", "log-chat-orders", "group-orders", "production-board"],
   },
   {
     key: "photo_events",
@@ -91,7 +96,7 @@ export const NICHES: readonly Niche[] = [
       "Record part payments as they come in and see the balance at a glance.",
       "The final payment marks the invoice paid and sends a receipt.",
     ],
-    nextSteps: ["bookable-service", "open-store", "online-payments"],
+    nextSteps: ["bookable-service", "booking-reminders", "open-store", "online-payments"],
   },
   {
     key: "stays",
@@ -106,7 +111,21 @@ export const NICHES: readonly Niche[] = [
       "Caution fees are tracked separately and never counted as income.",
       "Link Airbnb or Booking.com so their bookings block your dates too.",
     ],
-    nextSteps: ["add-stay-unit", "stays-calendar", "stays-calendar-sync", "open-store"],
+    nextSteps: ["add-stay-unit", "stays-calendar", "stays-calendar-sync", "stay-price-rules", "open-store"],
+  },
+  {
+    key: "hotel",
+    label: "Hotels & guest houses",
+    description: "Hotels, guest houses, inns, lodges and suites",
+    icon: Hotel,
+    defaultItemType: "stay",
+    storefrontCta: "Check availability",
+    points: [
+      "Give each room a number and see which ones are dirty, being cleaned or ready.",
+      "Check guests in and out at the front desk, including walk-ins, in a few taps.",
+      "Keep a private guest register and get a nightly occupancy and revenue report.",
+    ],
+    nextSteps: ["add-stay-unit", "stays-calendar", "hotel-rooms", "hotel-front-desk", "hotel-guest-register", "open-store"],
   },
   {
     key: "events",
@@ -134,7 +153,7 @@ export const NICHES: readonly Niche[] = [
       "Take a deposit before you buy parts, then invoice the balance.",
       "Record what each job cost you to see your real profit.",
     ],
-    nextSteps: ["bookable-service", "order-profit", "open-store"],
+    nextSteps: ["bookable-service", "booking-reminders", "send-quote", "job-cards", "order-profit", "open-store"],
   },
   {
     key: "laundry",
@@ -148,7 +167,7 @@ export const NICHES: readonly Niche[] = [
       "Keep orders from WhatsApp and calls in one list so nothing is forgotten.",
       "Customers follow their order on a private tracking link.",
     ],
-    nextSteps: ["log-chat-orders", "open-store", "update-order-progress"],
+    nextSteps: ["log-chat-orders", "job-cards", "open-store", "update-order-progress"],
   },
   {
     key: "logistics",
@@ -162,7 +181,7 @@ export const NICHES: readonly Niche[] = [
       "Log delivery jobs from WhatsApp and calls in one list.",
       "Every invoice has a transfer reference, so you can match bank alerts quickly.",
     ],
-    nextSteps: ["rider-link", "log-chat-orders", "match-bank-alerts"],
+    nextSteps: ["rider-link", "cash-on-delivery", "merchant-statements", "log-chat-orders", "match-bank-alerts"],
   },
   {
     key: "retail",
@@ -176,7 +195,49 @@ export const NICHES: readonly Niche[] = [
       "Every invoice has a transfer reference, so you can match bank alerts to orders in seconds.",
       "Customers reorder with Order again, and you can see your top customers.",
     ],
-    nextSteps: ["track-stock", "open-store", "add-product-photos"],
+    nextSteps: ["track-stock", "open-store", "add-product-photos", "cash-on-delivery"],
+  },
+  {
+    key: "auto_repair",
+    label: "Mechanic & auto repair",
+    description: "Mechanics, vulcanisers, panel beaters and auto electricians",
+    icon: Car,
+    defaultItemType: "service",
+    storefrontCta: "Book a time",
+    points: [
+      "Log each car with its plate number, mileage and what the owner complained about.",
+      "Send a quote with parts and labour. The owner approves it on their phone before you start.",
+      "They follow the repair on a private link and get a message when the car is ready.",
+    ],
+    nextSteps: ["job-cards", "send-quote", "quote-to-invoice", "invite-team"],
+  },
+  {
+    key: "device_repair",
+    label: "Phone & electronics repair",
+    description: "Phones, laptops, TVs and gadget repair",
+    icon: Smartphone,
+    defaultItemType: "service",
+    storefrontCta: "Book a time",
+    points: [
+      "Give every phone or laptop a tag number and record its IMEI or serial, so nothing gets mixed up.",
+      "Send a quote and start the repair once the customer approves it.",
+      "Customers check progress on a private link instead of calling you all day.",
+    ],
+    nextSteps: ["job-cards", "send-quote", "quote-to-invoice", "open-store"],
+  },
+  {
+    key: "shoes_leather",
+    label: "Shoemakers & leather works",
+    description: "Cobblers, shoemakers, bags and leather goods",
+    icon: Footprints,
+    defaultItemType: "physical",
+    storefrontCta: "Order now",
+    points: [
+      "Tag each pair you collect for repair and note its condition with a photo.",
+      "Quote custom orders and take a deposit once the customer agrees.",
+      "Customers see when their shoes are ready for pickup.",
+    ],
+    nextSteps: ["job-cards", "send-quote", "open-store", "log-chat-orders"],
   },
   {
     key: "other",
@@ -218,7 +279,33 @@ export function nicheNextSteps(key: string | null | undefined): readonly string[
   return getNiche(key)?.nextSteps ?? [];
 }
 
+/** Repair-type niches whose main daily tool is the job card list. */
+const JOB_CARD_FIRST = new Set(["auto_repair", "device_repair", "shoes_leather"]);
+
+/** Niches that take items in (or price work before doing it) and get Job cards and Quotes up front. */
+const JOB_CARD_FRIENDLY = new Set([...JOB_CARD_FIRST, "laundry", "home_services"]);
+
+export function usesJobCards(key: string | null | undefined): "primary" | "suggested" | null {
+  if (!key) return null;
+  if (JOB_CARD_FIRST.has(key)) return "primary";
+  return JOB_CARD_FRIENDLY.has(key) ? "suggested" : null;
+}
+
 /** Niches whose new items default to stays get the Stays tools up front. */
 export function usesStays(key: string | null | undefined): boolean {
   return defaultItemType(key) === "stay";
+}
+
+/** Made-to-order niches (tailors, bakers, caterers, printers, laundries) get the production board up front. */
+const BOARD_NICHES = new Set(["fashion", "food", "laundry"]);
+
+export function usesProductionBoard(key: string | null | undefined): boolean {
+  return Boolean(key && BOARD_NICHES.has(key));
+}
+
+/** Niches that deliver goods get cash on delivery and rider settlement up front. */
+const DELIVERY_NICHES = new Set(["logistics", "retail", "food", "fashion"]);
+
+export function usesDeliveries(key: string | null | undefined): boolean {
+  return Boolean(key && DELIVERY_NICHES.has(key));
 }

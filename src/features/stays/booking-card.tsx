@@ -8,6 +8,7 @@ import { getApiErrorMessage } from "@/api/errors";
 import { Drawer } from "@/components/ui/drawer";
 
 import { cancelStayBooking, resolveOverbooking, settleCaution } from "./api";
+import { BookingHotelPanel } from "./booking-hotel";
 import { formatNaira, formatStayRange } from "./dates";
 import type { CautionStatus, StayBooking, StayPaymentStatus, StayState } from "./types";
 
@@ -99,6 +100,7 @@ export function BookingCard({ booking, canManage }: { booking: StayBooking; canM
         {hasCaution && ` · ${booking.caution_status ? CAUTION_LABEL[booking.caution_status] : "Caution not paid yet"} (${formatNaira(booking.caution_fee)})`}
         {booking.caution_status === "partly_refunded" && booking.caution_deducted && ` · ${formatNaira(booking.caution_deducted)} kept`}
       </p>
+      <BookingHotelPanel booking={booking} canManage={canManage} />
       {(booking.guest_phone || booking.guest_email) && (
         <p className="mt-1 text-sm">
           {booking.guest_phone && <a className="font-medium text-brand-jadeText underline" href={`tel:${booking.guest_phone}`}>{booking.guest_phone}</a>}
@@ -112,6 +114,16 @@ export function BookingCard({ booking, canManage }: { booking: StayBooking; canM
             Open invoice
           </Link>
         )}
+        {booking.balance?.invoice_id && (
+          <Link href={`/dashboard/invoices/${encodeURIComponent(booking.balance.invoice_id)}`} className="inline-flex min-h-11 items-center rounded-lg border border-brand-border px-3 text-sm font-semibold">
+            Balance invoice
+          </Link>
+        )}
+        {booking.extra_invoice_ids?.map((id, i) => (
+          <Link key={id} href={`/dashboard/invoices/${encodeURIComponent(id)}`} className="inline-flex min-h-11 items-center rounded-lg border border-brand-border px-3 text-sm font-semibold">
+            Extension invoice{booking.extra_invoice_ids!.length > 1 ? ` ${i + 1}` : ""}
+          </Link>
+        ))}
         {!booking.invoice_id && booking.state === "held" && booking.source === "store" && (
           <Link href="/dashboard/storefront/orders" className="inline-flex min-h-11 items-center rounded-lg border border-brand-border px-3 text-sm font-semibold">
             Send invoice from Orders
