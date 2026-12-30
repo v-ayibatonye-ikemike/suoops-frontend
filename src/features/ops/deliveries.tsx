@@ -7,7 +7,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatNaira } from "@/features/stays/dates";
 import { useTeamRole } from "@/features/settings/use-team-role";
 
-import { clearCod, confirmInvoicePaid, getDeliveries, getOpsSettings, opsError, resendCode, setCod } from "./api";
+import {
+  clearCod, confirmInvoicePaid, getDeliveries, getOpsSettings, invoiceMerchant, opsError, resendCode, setCod,
+} from "./api";
 import type { Delivery } from "./types";
 
 const SENT_VIA: Record<string, string> = { whatsapp: "WhatsApp", email: "email", whatsapp_code: "WhatsApp" };
@@ -54,6 +56,19 @@ function DeliveryCard({ row, canManage, codeDefault }: { row: Delivery; canManag
     onSuccess: () => { setMessage("Payment confirmed on the invoice."); void refresh(); },
     onError: (err) => setMessage(opsError(err, "Couldn't confirm the payment.")),
   });
+  const bill = useMutation({
+    mutationFn: () => invoiceMerchant(row.merchant?.id as number),
+    onSuccess: (data) => {
+      setMessage(`Invoice ${data.invoice_id} for ${formatNaira(data.amount)} sent to the merchant `
+        + `(SuoOps fee ${formatNaira(data.suoops_fee)}).`);
+      void refresh();
+    },
+    onError: (err) => setMessage(opsError(err, "Couldn't invoice the merchant.")),
+  });
+  const billMerchant = () => {
+    if (window.confirm("Send the merchant one invoice for all their jobs not invoiced yet? "
+      + "The normal SuoOps invoice fee applies.")) bill.mutate();
+  };
   const done = row.stage === "completed" || Boolean(row.collected);
   return <article className="space-y-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
     <div className="flex items-start justify-between gap-2">
@@ -86,6 +101,13 @@ function DeliveryCard({ row, canManage, codeDefault }: { row: Delivery; canManag
       <button type="button" disabled={confirm.isPending} onClick={() => confirm.mutate()}
         className="min-h-11 rounded-xl bg-brand-evergreen px-3 font-semibold text-white disabled:opacity-50">Confirm payment</button>
     </div>}
+    {row.dispatch_blocked && !done && <div role="status"
+      className="flex flex-wrap items-center gap-2 rounded-xl bg-rose-50 p-3 text-sm text-rose-900">
+      <span className="flex-1">{row.fee_invoice_id ? row.dispatch_blocked : "Invoice merchant before dispatch."}</span>
+      {canManage && !row.fee_invoice_id && row.merchant && <button type="button" disabled={bill.isPending}
+        onClick={billMerchant}
+        className="min-h-11 rounded-xl bg-brand-evergreen px-3 font-semibold text-white disabled:opacity-50">Invoice merchant</button>}
+    </div>}
     {!row.rider_url && !done && <p className="text-sm text-brand-textMuted">
       No rider link yet. <Link className="font-semibold text-brand-jadeText underline" href="/dashboard/storefront/orders#active-orders-title">Create one on the order</Link>
     </p>}
@@ -113,6 +135,8 @@ function CodForm({ row, codeDefault, onDone }: { row: Delivery; codeDefault: boo
     mutationFn: () => setCod(row.id, { cod, amount: cod && amount ? amount : null, require_code: code }),
     onSuccess: (data) => onDone([
       "Saved.",
+      data.receiver_invoice_sent && `Invoice ${data.receiver_invoice_sent} sent to the receiver${data.receiver_invoice_fee
+        ? ` (SuoOps fee ${formatNaira(data.receiver_invoice_fee)})` : ""}.`,
       data.balance_invoice_sent && `Balance invoice sent to the receiver${data.balance_invoice_fee
         ? ` (SuoOps fee ${formatNaira(data.balance_invoice_fee)})` : ""}.`,
       data.code_sent_via && `The receiver got their delivery code by ${SENT_VIA[data.code_sent_via] ?? data.code_sent_via}.`,
@@ -124,7 +148,8 @@ function CodForm({ row, codeDefault, onDone }: { row: Delivery; codeDefault: boo
     setError(null);
     save.mutate();
   };
-  const hint = row.is_merchant_job ? "What the receiver pays the rider for the goods."
+  const hint = row.is_merchant_job
+    ? "What the receiver pays for the goods. We'll send the receiver an invoice for this amount; the normal SuoOps invoice fee applies."
     : row.balance_invoice_fee
       ? `We'll create the balance invoice and send it to the receiver so they can pay at the door. The normal SuoOps invoice fee applies (${formatNaira(row.balance_invoice_fee)}).`
       : "Leave empty to collect what the open invoice still owes (not more).";

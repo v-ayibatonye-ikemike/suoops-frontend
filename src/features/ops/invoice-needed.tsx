@@ -32,12 +32,14 @@ export function InvoiceNeeded({ item, canInvoice }: { item: BoardItem; canInvoic
   const act = () => {
     setMessage(null);
     if (!merchantFee) { setOpen(true); return; }
-    if (window.confirm("Send the merchant one invoice for all their delivered jobs not invoiced yet? "
+    if (window.confirm("Send the merchant one invoice for all their jobs not invoiced yet? "
       + "The normal SuoOps invoice fee applies.")) bill.mutate();
   };
   return <div className="space-y-1">
     <div className="flex flex-wrap items-center gap-2">
-      <span className="rounded-full bg-rose-50 px-2 py-1 text-xs font-medium text-rose-900">No invoice yet</span>
+      <span className="rounded-full bg-rose-50 px-2 py-1 text-xs font-medium text-rose-900">
+        {merchantFee && item.stage !== "done" ? "Invoice merchant before dispatch" : "No invoice yet"}
+      </span>
       {canInvoice && (!merchantFee || item.merchant_id !== null)
         ? <button type="button" disabled={bill.isPending} onClick={act}
           className="min-h-11 rounded-xl border border-slate-300 px-3 text-sm font-semibold disabled:opacity-50">

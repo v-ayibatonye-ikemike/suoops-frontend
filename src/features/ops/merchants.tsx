@@ -170,7 +170,15 @@ function BulkAdd({ merchantId }: { merchantId: number }) {
     mutationFn: (dryRun: boolean) => bulkDeliveries(merchantId, text, dryRun),
     onSuccess: (result, dryRun) => {
       if (!dryRun && result.created.length) {
-        setMessage(`${result.created.length} deliveries added. Find them under Deliveries & cash.`);
+        const failed = result.receiver_invoice_errors?.length ?? 0;
+        setMessage([
+          `${result.created.length} deliveries added. Find them under Deliveries & cash.`,
+          result.receiver_invoices ? `${result.receiver_invoices} receivers got an invoice for their cash on delivery `
+            + "(normal SuoOps invoice fee each)." : "",
+          failed ? `${failed} receiver invoice${failed === 1 ? "" : "s"} couldn't be sent: ${result.receiver_invoice_errors?.[0].error} `
+            + "Set cash on delivery again on those deliveries." : "",
+          "Invoice the merchant before dispatch.",
+        ].filter(Boolean).join(" "));
         setText("");
         setPreview(null);
         void queryClient.invalidateQueries({ queryKey: ["ops-statement", merchantId] });

@@ -83,12 +83,16 @@ it("flags jobs without an invoice and invoices the merchant in one tap", async (
     item({ key: "order:4", id: 4, title: "Delivery for Ada Fabrics", stage: "done", moves: [], payment: "merchant",
       invoice_needed: "merchant_fee", merchant_id: 12 }),
     item({ key: "order:5", id: 5, title: "Kemi", payment: "not_invoiced", invoice_needed: "order" }),
+    item({ key: "order:6", id: 6, title: "Waiting rider", payment: "merchant", invoice_needed: "merchant_fee",
+      merchant_id: 12, blocked_reason: "Invoice merchant before dispatch." }),
   ] } });
   post.mockResolvedValue({ data: { invoice_id: "INV-9", amount: "4000.00", deliveries: 2, remaining: 0, period: "",
     pay_url: "", sent_to: ["WhatsApp"], suoops_fee: "50.00" } });
   renderBoard();
   const job = await screen.findByRole("article", { name: "Delivery for Ada Fabrics" });
   expect(within(job).getByText("No invoice yet")).toBeVisible();
+  expect(within(await screen.findByRole("article", { name: "Waiting rider" }))
+    .getByText("Invoice merchant before dispatch")).toBeVisible();
   expect(within(screen.getByRole("article", { name: "Kemi" })).getByRole("button", { name: "Create invoice" })).toBeVisible();
   fireEvent.click(within(job).getByRole("button", { name: "Invoice merchant" }));
   expect(confirm.mock.calls[0][0]).toContain("normal SuoOps invoice fee");

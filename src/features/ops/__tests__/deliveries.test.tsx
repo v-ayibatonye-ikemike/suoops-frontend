@@ -8,8 +8,9 @@ import type { Delivery } from "../types";
 const get = vi.fn();
 const put = vi.fn();
 const patch = vi.fn();
+const post = vi.fn();
 vi.mock("@/api/client", () => ({ apiClient: { get: (...a: unknown[]) => get(...a), put: (...a: unknown[]) => put(...a),
-  patch: (...a: unknown[]) => patch(...a) } }));
+  patch: (...a: unknown[]) => patch(...a), post: (...a: unknown[]) => post(...a) } }));
 vi.mock("@/features/settings/use-team-role", () => ({ useTeamRole: () => ({ isAdmin: true }) }));
 
 const row = (overrides: Partial<Delivery>): Delivery => ({
@@ -48,4 +49,29 @@ it("confirms the rider's cash on the invoice", async () => {
   const card = (await screen.findByText(/Rider confirmed the payment/)).closest("article") as HTMLElement;
   fireEvent.click(within(card).getByRole("button", { name: "Confirm payment" }));
   await waitFor(() => expect(patch).toHaveBeenCalledWith("/invoices/INV-1", { status: "paid" }));
+});
+
+it("blocks dispatch until the merchant is invoiced, with a one-tap fix", async () => {
+  const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+  post.mockReset().mockResolvedValue({ data: { invoice_id: "INV-M", amount: "2500.00", deliveries: 1, remaining: 0,
+    period: "", pay_url: "", sent_to: ["WhatsApp"], suoops_fee: "50.00" } });
+  renderList([row({ is_merchant_job: true, merchant: { id: 7, name: "Ada Fabrics" }, fee_invoice_id: null,
+    dispatch_blocked: "Invoice the merchant for this delivery before dispatch." })]);
+  expect(await screen.findByText("Invoice merchant before dispatch.")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Invoice merchant" }));
+  expect(confirm.mock.calls[0][0]).toContain("normal SuoOps invoice fee");
+  await waitFor(() => expect(post).toHaveBeenCalledWith("/ops/merchants/7/invoice", {}));
+  expect(await screen.findByText(/Invoice INV-M .* \(SuoOps fee ₦50/)).toBeVisible();
+  confirm.mockRestore();
+});
+
+it("sends merchant cash on delivery as an invoice to the receiver", async () => {
+  put.mockResolvedValue({ data: { cod_amount: "9000.00", code_sent_via: null, balance_invoice_sent: null,
+    balance_invoice_fee: null, receiver_invoice_sent: "INV-R", receiver_invoice_fee: "50.00" } });
+  renderList([row({ is_merchant_job: true, merchant: { id: 7, name: "Ada Fabrics" }, fee_invoice_id: "INV-M" })]);
+  fireEvent.click(await screen.findByRole("button", { name: "Set cash on delivery" }));
+  expect(screen.getByText(/send the receiver an invoice for this amount; the normal SuoOps invoice fee applies/)).toBeVisible();
+  fireEvent.change(screen.getByLabelText(/Amount to collect/), { target: { value: "9000" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  expect(await screen.findByText(/Invoice INV-R sent to the receiver \(SuoOps fee ₦50/)).toBeVisible();
 });

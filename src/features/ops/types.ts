@@ -97,12 +97,19 @@ export interface Delivery extends DeliveryCash {
   balance_invoice_fee: string | null;
   amount: string;
   is_merchant_job: boolean;
+  /** Merchant jobs: the merchant invoice that billed this delivery's fee (null until billed). */
+  fee_invoice_id?: string | null;
+  /** Merchant jobs: why it can't go out for delivery yet (fee not invoiced, or receiver not invoiced). */
+  dispatch_blocked?: string | null;
 }
 
 export interface SetCodResult extends DeliveryCash {
   code_sent_via: string | null;
   balance_invoice_sent: string | null;
   balance_invoice_fee: string | null;
+  /** Merchant jobs: the invoice for the COD amount sent to the receiver (null if one already existed). */
+  receiver_invoice_sent?: string | null;
+  receiver_invoice_fee?: string | null;
 }
 
 export type SettlementFlag = "short" | "over" | "cash_with_rider" | "handed_over_more" | "not_delivered";
@@ -199,4 +206,7 @@ export interface BulkResult {
   rows: BulkRow[];
   errors: { line: number; error: string }[];
   created: number[];
+  /** Receiver invoices sent for cash-on-delivery rows; failed ones stay blocked from dispatch. */
+  receiver_invoices?: number;
+  receiver_invoice_errors?: { request_id: number; error: string }[];
 }
