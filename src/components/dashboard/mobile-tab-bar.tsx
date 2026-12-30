@@ -13,6 +13,7 @@ import {
   ClipboardCheck,
   ClipboardList,
   FileText,
+  Gift,
   HandCoins,
   Landmark,
   Menu as MenuIcon,
@@ -142,10 +143,18 @@ const MORE_TABS: TabItem[] = [
   {
     href: "/dashboard/earnings",
     label: "Earnings",
-    description: "Track referral and influencer earnings",
+    description: "Activation bonuses and invoice fee share",
     Icon: TrendingUp,
     gate: "INFLUENCER",
     section: "understand",
+  },
+  {
+    href: "/dashboard/refer",
+    label: "Refer a business",
+    description: "You both get ₦250 invoice credit",
+    Icon: Gift,
+    gate: null,
+    section: "account",
   },
   {
     href: "/dashboard/settings#online-payments",
