@@ -10,6 +10,8 @@ import {
   BedDouble,
   Bike,
   ListChecks,
+  ClipboardCheck,
+  ClipboardList,
   FileText,
   HandCoins,
   Landmark,
@@ -28,6 +30,7 @@ import {
 import { apiClient } from "@/api/client";
 import { components } from "@/api/types.generated";
 import { usesDeliveries, usesProductionBoard, usesStays } from "@/features/business-niche/niches";
+import { JOBS_HREF, NEW_JOB_HREF, QUOTES_HREF, promoteJobCards, showNewJobShortcut, withJobCardsAt } from "@/features/jobs/nav";
 import { useFeatureUsage } from "@/features/next-steps/use-feature-usage";
 import { useNewInvoiceDrawer } from "@/features/dashboard/new-invoice-provider";
 import { WhatsAppQuickCreate } from "@/features/dashboard/whatsapp-quick-create";
@@ -94,6 +97,22 @@ const MORE_TABS: TabItem[] = [
     description: "Cash on delivery, rider hand-over and merchant statements",
     Icon: Bike,
     gate: "DELIVERIES",
+    section: "sell",
+  },
+  {
+    href: JOBS_HREF,
+    label: "Job cards",
+    description: "Items customers left with you: tag, stage and status link",
+    Icon: ClipboardList,
+    gate: null,
+    section: "sell",
+  },
+  {
+    href: QUOTES_HREF,
+    label: "Quotes",
+    description: "Price the work, get approval, then invoice in one tap",
+    Icon: ClipboardCheck,
+    gate: null,
     section: "sell",
   },
   {
@@ -188,10 +207,11 @@ export function MobileTabBar() {
     || usesProductionBoard(usage?.business_niche);
   const showDeliveries = usage?.has_cod === true || usage?.has_dispatch_merchant === true
     || usage?.has_rider_link === true || usesDeliveries(usage?.business_niche);
-  const moreTabsToShow = MORE_TABS.filter(
+  const moreTabsToShow = withJobCardsAt(MORE_TABS.filter(
     (t) => (t.gate !== "INFLUENCER" || Boolean(user?.is_influencer)) && (t.gate !== "STAYS" || showStays)
       && (t.gate !== "BOARD" || showBoard) && (t.gate !== "DELIVERIES" || showDeliveries),
-  );
+  ), promoteJobCards(usage), 0);
+  const newJobShortcut = showNewJobShortcut(usage);
   const moreSections = [
     { id: "sell", label: "Sell & get paid" },
     { id: "understand", label: "Understand your business" },
@@ -384,6 +404,21 @@ export function MobileTabBar() {
                   );
                 }}
               </WhatsAppQuickCreate>
+              {newJobShortcut && (
+                <Link
+                  href={NEW_JOB_HREF}
+                  onClick={() => setCreateOpen(false)}
+                  className="flex w-full items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 text-left transition active:bg-slate-50"
+                >
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
+                    <ClipboardList className="h-5 w-5" />
+                  </span>
+                  <span className="flex-1">
+                    <span className="block text-sm font-semibold text-slate-900">New job card</span>
+                    <span className="mt-0.5 block text-xs text-slate-500">Log a car, phone or item a customer left with you</span>
+                  </span>
+                </Link>
+              )}
               <button
                 type="button"
                 onClick={() => {
