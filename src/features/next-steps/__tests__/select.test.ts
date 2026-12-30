@@ -107,6 +107,18 @@ describe("pickForTrigger", () => {
   });
 });
 
+describe("tools outside the business's menu", () => {
+  it("only suggests a tool that is in the menu", () => {
+    const usage = (over: Partial<FeatureUsage>) => freshUsage({ storefront_orders_count: 1, has_store: true, ...over });
+    const state = markDone(emptyState(), "update-order-progress");
+    const pick = (over: Partial<FeatureUsage>) => pickForTrigger("storefront_order_accepted", input({ usage: usage(over), state }))?.id;
+    expect(pick({ business_niche: "food" })).toBe("production-board");
+    expect(pick({ business_niche: "retail" })).toBe("rider-link");
+    expect(pick({ business_niche: "retail", menu_tools: { board: true } })).toBe("production-board");
+    expect(pickForTrigger("job_card_created", input({ usage: freshUsage({ business_niche: "laundry" }) }))?.id).not.toBe("send-quote");
+  });
+});
+
 describe("pickForHome", () => {
   it("shows at most three unused, undismissed suggestions and nothing once all are handled", () => {
     expect(pickForHome(input()).map((s) => s.id)).toEqual(["whatsapp-invoicing", "record-expenses", "open-store"]);

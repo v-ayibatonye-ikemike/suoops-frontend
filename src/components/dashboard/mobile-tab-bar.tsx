@@ -30,7 +30,7 @@ import {
 
 import { apiClient } from "@/api/client";
 import { components } from "@/api/types.generated";
-import { usesDeliveries, usesProductionBoard, usesStays } from "@/features/business-niche/niches";
+import { visibleTools, type MenuTool } from "@/features/business-niche/menu-tools";
 import { JOBS_HREF, NEW_JOB_HREF, QUOTES_HREF, promoteJobCards, showNewJobShortcut, withJobCardsAt } from "@/features/jobs/nav";
 import { useFeatureUsage } from "@/features/next-steps/use-feature-usage";
 import { useNewInvoiceDrawer } from "@/features/dashboard/new-invoice-provider";
@@ -42,7 +42,9 @@ interface TabItem {
   href: string;
   label: string;
   Icon: typeof FileText;
-  gate: "CASH_DASHBOARD" | "INVENTORY" | "TAX_REPORTS" | "INFLUENCER" | "STAYS" | "BOARD" | "DELIVERIES" | null;
+  gate: "CASH_DASHBOARD" | "INVENTORY" | "TAX_REPORTS" | "INFLUENCER" | null;
+  /** Optional tool: shown only when it is in this business's menu. */
+  tool?: MenuTool;
   description?: string;
   section?: "sell" | "understand" | "account";
 }
@@ -81,7 +83,8 @@ const MORE_TABS: TabItem[] = [
     label: "Stays",
     description: "Bookings calendar, check-ins and caution fees",
     Icon: BedDouble,
-    gate: "STAYS",
+    gate: null,
+    tool: "stays",
     section: "sell",
   },
   {
@@ -89,7 +92,8 @@ const MORE_TABS: TabItem[] = [
     label: "Production board",
     description: "Jobs by due date, at-risk alerts and who is on each",
     Icon: ListChecks,
-    gate: "BOARD",
+    gate: null,
+    tool: "board",
     section: "sell",
   },
   {
@@ -97,7 +101,8 @@ const MORE_TABS: TabItem[] = [
     label: "Deliveries & cash",
     description: "Cash on delivery, rider hand-over and merchant statements",
     Icon: Bike,
-    gate: "DELIVERIES",
+    gate: null,
+    tool: "deliveries",
     section: "sell",
   },
   {
@@ -106,6 +111,7 @@ const MORE_TABS: TabItem[] = [
     description: "Items customers left with you: tag, stage and status link",
     Icon: ClipboardList,
     gate: null,
+    tool: "job_cards",
     section: "sell",
   },
   {
@@ -114,6 +120,7 @@ const MORE_TABS: TabItem[] = [
     description: "Price the work, get approval, then invoice in one tap",
     Icon: ClipboardCheck,
     gate: null,
+    tool: "quotes",
     section: "sell",
   },
   {
@@ -211,14 +218,9 @@ export function MobileTabBar() {
   );
 
   const { data: usage } = useFeatureUsage();
-  const showStays = usage?.has_stays === true || usesStays(usage?.business_niche);
-  const showBoard = usage?.has_board_card === true || (usage?.storefront_orders_count ?? 0) > 0
-    || usesProductionBoard(usage?.business_niche);
-  const showDeliveries = usage?.has_cod === true || usage?.has_dispatch_merchant === true
-    || usage?.has_rider_link === true || usesDeliveries(usage?.business_niche);
+  const tools = visibleTools(usage);
   const moreTabsToShow = withJobCardsAt(MORE_TABS.filter(
-    (t) => (t.gate !== "INFLUENCER" || Boolean(user?.is_influencer)) && (t.gate !== "STAYS" || showStays)
-      && (t.gate !== "BOARD" || showBoard) && (t.gate !== "DELIVERIES" || showDeliveries),
+    (t) => (t.tool ? tools[t.tool] : t.gate !== "INFLUENCER" || Boolean(user?.is_influencer)),
   ), promoteJobCards(usage), 0);
   const newJobShortcut = showNewJobShortcut(usage);
   const moreSections = [
