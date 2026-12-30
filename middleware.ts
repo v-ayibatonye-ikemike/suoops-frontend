@@ -69,8 +69,8 @@ export function middleware(request: NextRequest) {
 
   // -- Referrer policy --
   // Private capability links (PDF shares, order tracking, rider pages, tickets,
-  // group orders, team invites) never send their path or token.
-  headers.set("Referrer-Policy", /^\/(?:(?:pdf|track|ride|ticket|group)\/|team\/accept(?:\/|$))/.test(request.nextUrl.pathname)
+  // group orders, team invites, job status and quote links) never send their path or token.
+  headers.set("Referrer-Policy", /^\/(?:(?:pdf|track|ride|ticket|group|job|quote)\/|team\/accept(?:\/|$))/.test(request.nextUrl.pathname)
     ? "no-referrer"
     : "strict-origin-when-cross-origin");
 

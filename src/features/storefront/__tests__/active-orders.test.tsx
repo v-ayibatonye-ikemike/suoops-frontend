@@ -53,6 +53,15 @@ it("confirms before completing an order", async () => {
   expect(screen.getByRole("button", { name: "Start preparing" })).toBeEnabled();
 });
 
+it("warns, without blocking, when the rider hasn't confirmed the cash yet", async () => {
+  mount({ cod_pending: true, cod_amount: "19000.00" });
+  const complete = await screen.findByRole("button", { name: "Mark completed" });
+  const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(true);
+  fireEvent.click(complete);
+  expect(confirm).toHaveBeenCalledWith(expect.stringMatching(/rider hasn't confirmed collecting ₦19,000 cash.*anyway\?/));
+  await waitFor(() => expect(apiClient.post).toHaveBeenCalledWith("/inventory/storefront/requests/7/progress", { status: "completed" }));
+});
+
 it("sends the server-computed balance invoice after a deposit", async () => {
   vi.spyOn(window, "confirm").mockReturnValue(true);
   mount({ deposit_amount: "5000.00", balance_due: "13000.00", can_send_balance: true, stage: "deposit_paid" });

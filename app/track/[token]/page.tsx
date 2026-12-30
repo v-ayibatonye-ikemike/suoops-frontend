@@ -21,6 +21,10 @@ type Tracking = {
   amount: string;
   lines: { description: string; quantity: number; product_id?: number | null }[];
   deposit_amount?: string | null;
+  // Delivery jobs a dispatch business runs for a merchant: amount is what the receiver pays (never the fee).
+  merchant_job?: boolean;
+  cod_amount?: string | null;
+  already_paid?: boolean;
   pay_url: string | null;
   payment_confirmation: "suoops" | "business" | "under_review" | null;
   delivery?: DeliveryInfo | null;
@@ -135,8 +139,17 @@ export default async function TrackOrderPage({ params, searchParams }: RouteProp
             <li key={index} className="flex justify-between gap-3"><span className="break-words">{line.description}</span><span>× {line.quantity}</span></li>
           ))}
         </ul>
-        <p className="mt-3 flex justify-between font-semibold"><span>Total</span><span>{naira(order.amount)}</span></p>
-        {order.deposit_amount && <p className="mt-1 flex justify-between text-slate-600"><span>Deposit</span><span>{naira(order.deposit_amount)}</span></p>}
+        {order.merchant_job ? (
+          order.cod_amount
+            ? <p className="mt-3 flex justify-between font-semibold"><span>To pay on delivery</span><span>{naira(order.cod_amount)}</span></p>
+            : <p className="mt-3 font-semibold text-emerald-700">Already paid — nothing to pay on delivery</p>
+        ) : (
+          <>
+            <p className="mt-3 flex justify-between font-semibold"><span>Total</span><span>{naira(order.amount)}</span></p>
+            {order.deposit_amount && <p className="mt-1 flex justify-between text-slate-600"><span>Deposit</span><span>{naira(order.deposit_amount)}</span></p>}
+            {order.cod_amount && <p className="mt-1 flex justify-between text-slate-700"><span>To pay on delivery</span><span>{naira(order.cod_amount)}</span></p>}
+          </>
+        )}
         {order.updated_at && <p className="mt-3 text-xs text-slate-500">Last update {when(order.updated_at)}</p>}
       </section>
 
