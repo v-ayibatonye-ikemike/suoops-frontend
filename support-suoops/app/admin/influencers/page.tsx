@@ -28,6 +28,10 @@ interface Influencer {
   commission_months: number;
   commission_perpetual_pct: number;
   bonus_invoices: number;
+  activation_bonus_naira: number;
+  activation_invoice_count: number;
+  fee_share_pct: number;
+  fee_share_months: number;
   notes: string | null;
   is_active: boolean;
   created_at: string;
@@ -36,6 +40,9 @@ interface Influencer {
   pro_conversions: number;
   gmv_referred: number;
   total_commission_earned: number;
+  activated_businesses: number;
+  activation_earned: number;
+  fee_share_earned: number;
   signup_link: string;
 }
 
@@ -61,6 +68,26 @@ interface PayoutListResponse {
 }
 
 const API = process.env.NEXT_PUBLIC_API_URL || "https://api.suoops.com";
+
+const DEFAULT_REWARD_TERMS = {
+  activation_bonus_naira: 300,
+  activation_invoice_count: 5,
+  fee_share_pct: 10,
+  fee_share_months: 6,
+};
+
+const REWARD_FIELDS: {
+  key: keyof typeof DEFAULT_REWARD_TERMS;
+  label: string;
+  min: number;
+  max: number;
+  hint: string;
+}[] = [
+  { key: "activation_bonus_naira", label: "Activation Bonus (₦)", min: 0, max: 100000, hint: "One-off cash per business that activates. Default ₦300." },
+  { key: "activation_invoice_count", label: "Activation After N Invoices", min: 1, max: 100, hint: "Fee-charged invoices the business must issue. Default 5." },
+  { key: "fee_share_pct", label: "Invoice Fee Share (%)", min: 0, max: 50, hint: "Share of every SuoOps invoice fee from the business. Default 10%." },
+  { key: "fee_share_months", label: "Fee Share Months", min: 0, max: 60, hint: "Months from the business's signup. Default 6." },
+];
 
 export default function InfluencersPage() {
   const { authFetch } = useAdminAuth();
@@ -88,8 +115,9 @@ export default function InfluencersPage() {
     commission_first: 0,
     commission_recurring: 0,
     commission_months: 0,
-    commission_perpetual_pct: 20,
+    commission_perpetual_pct: 0,
     bonus_invoices: 3,
+    ...DEFAULT_REWARD_TERMS,
     notes: "",
   });
   const [lookupBusy, setLookupBusy] = useState(false);
@@ -229,8 +257,9 @@ export default function InfluencersPage() {
         commission_first: 0,
         commission_recurring: 0,
         commission_months: 0,
-        commission_perpetual_pct: 20,
+        commission_perpetual_pct: 0,
         bonus_invoices: 3,
+        ...DEFAULT_REWARD_TERMS,
         notes: "",
       });
       setLookupMsg(null);
@@ -278,6 +307,10 @@ export default function InfluencersPage() {
       commission_months: inf.commission_months,
       commission_perpetual_pct: inf.commission_perpetual_pct,
       bonus_invoices: inf.bonus_invoices,
+      activation_bonus_naira: inf.activation_bonus_naira,
+      activation_invoice_count: inf.activation_invoice_count,
+      fee_share_pct: inf.fee_share_pct,
+      fee_share_months: inf.fee_share_months,
       notes: inf.notes || "",
     });
     setEditId(inf.id);
@@ -359,8 +392,9 @@ export default function InfluencersPage() {
               commission_first: 500,
               commission_recurring: 200,
               commission_months: 2,
-              commission_perpetual_pct: 5,
+              commission_perpetual_pct: 0,
               bonus_invoices: 3,
+              ...DEFAULT_REWARD_TERMS,
               notes: "",
             });
           }}
@@ -702,31 +736,26 @@ export default function InfluencersPage() {
                 className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
               />
               <p className="text-xs text-slate-400 mt-1">
-                Extra invoices on top of the default 2
+                Each one gives the new business ₦50 wallet credit at signup
               </p>
             </div>
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
-                Commission Rate (%)
-              </label>
-              <input
-                type="number"
-                min={0}
-                max={50}
-                value={form.commission_perpetual_pct}
-                onChange={(e) =>
-                  setForm({
-                    ...form,
-                    commission_perpetual_pct: parseInt(e.target.value) || 0,
-                  })
-                }
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
-              />
-              <p className="text-xs text-slate-400 mt-1">
-                Share of SuoOps&apos; commission on every referred transaction — paid for
-                life while active. Default 20%.
-              </p>
-            </div>
+            {REWARD_FIELDS.map(({ key, label, min, max, hint }) => (
+              <div key={key}>
+                <label htmlFor={`reward-${key}`} className="block text-sm font-medium text-slate-700 mb-1">
+                  {label}
+                </label>
+                <input
+                  id={`reward-${key}`}
+                  type="number"
+                  min={min}
+                  max={max}
+                  value={form[key]}
+                  onChange={(e) => setForm({ ...form, [key]: parseInt(e.target.value) || 0 })}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                />
+                <p className="text-xs text-slate-400 mt-1">{hint}</p>
+              </div>
+            ))}
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">
                 Notes
@@ -742,11 +771,12 @@ export default function InfluencersPage() {
           </div>
           <div className="mt-4 p-3 bg-slate-50 rounded-lg">
             <p className="text-sm text-slate-600">
-              <strong>Commission:</strong> earns{" "}
-              <strong>{form.commission_perpetual_pct}%</strong> of SuoOps&apos; 3% fee
-              on every transaction their referred businesses make — for life, while
-              active. Plus <strong>+{form.bonus_invoices}</strong> bonus signup
-              invoices for each referred business.
+              <strong>Rewards:</strong> earns{" "}
+              <strong>₦{form.activation_bonus_naira.toLocaleString()}</strong> once a referred
+              business issues <strong>{form.activation_invoice_count}</strong> fee-charged invoices,
+              plus <strong>{form.fee_share_pct}%</strong> of every SuoOps invoice fee from that
+              business for <strong>{form.fee_share_months}</strong> months after it signs up. The
+              business gets <strong>+{form.bonus_invoices}</strong> bonus invoices (₦50 credit each).
             </p>
           </div>
           <div className="flex gap-3 mt-4">
@@ -869,11 +899,17 @@ export default function InfluencersPage() {
                     </td>
                     <td className="px-4 py-3 text-right font-medium text-amber-600">
                       ₦{inf.total_commission_earned.toLocaleString()}
+                      <p className="text-xs font-normal text-slate-400">
+                        {inf.activated_businesses} activated · ₦{inf.activation_earned.toLocaleString()} bonus · ₦{inf.fee_share_earned.toLocaleString()} fee share
+                      </p>
                     </td>
                     <td className="px-4 py-3 text-center">
                       <span className="text-xs bg-blue-50 text-blue-700 px-2 py-1 rounded-full">
                         +{inf.bonus_invoices} invoices
                       </span>
+                      <p className="text-xs text-slate-400 mt-1">
+                        ₦{inf.activation_bonus_naira} @ {inf.activation_invoice_count} · {inf.fee_share_pct}% × {inf.fee_share_months}mo
+                      </p>
                     </td>
                     <td className="px-4 py-3 text-center">
                       <div className="flex items-center justify-center gap-2">
