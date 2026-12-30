@@ -17,6 +17,8 @@ import { useBusinessWorkflow } from "@/features/dashboard/business-workflows";
 import { useNextStep } from "@/features/next-steps/next-step-provider";
 import { usesStays } from "@/features/business-niche/niches";
 import { ScanToPayModal } from "./scan-to-pay-modal";
+import { OptionsBuilder, depositError } from "@/features/item-options/options-builder";
+import { builderError, cleanForSave } from "@/features/item-options/item-options";
 import { StayFieldsSection, stayDefaults, stayFieldsFrom, stayFieldsError } from "./stay-fields";
 import type { Product, ProductCreate, ProductUpdate } from "./types";
 
@@ -74,6 +76,10 @@ export function ProductForm({
     track_stock: product?.track_stock ?? initialType === "physical",
     fulfilment_type: product?.fulfilment_type ?? initialType,
     duration_minutes: product?.duration_minutes ?? null,
+    option_groups: product?.option_groups ?? null,
+    checkout_questions: product?.checkout_questions ?? null,
+    deposit_percent: product?.deposit_percent ?? null,
+    allow_repeat: product?.allow_repeat ?? false,
     rebook_after_weeks: product?.rebook_after_weeks ?? null,
     ...(product?.fulfilment_type === "stay"
       ? stayFieldsFrom(product)
@@ -88,6 +94,9 @@ export function ProductForm({
     product?.image_url ?? null
   );
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const [showOptions, setShowOptions] = useState(
+    Boolean(product?.option_groups?.length || product?.checkout_questions?.length || product?.deposit_percent || product?.allow_repeat),
+  );
   const [enableScanToPay, setEnableScanToPay] = useState(false);
   const [savedProductId, setSavedProductId] = useState<number | null>(null);
 
@@ -123,6 +132,20 @@ export function ProductForm({
       }
     }
 
+    let payload: ProductCreate = formData;
+    if (formData.fulfilment_type === "stay") {
+      payload = { ...formData, option_groups: null, checkout_questions: null, deposit_percent: null, allow_repeat: false };
+    } else {
+      const optionsError =
+        builderError(formData.option_groups ?? [], formData.checkout_questions ?? []) ?? depositError(formData.deposit_percent);
+      if (optionsError) {
+        setShowOptions(true);
+        setError(optionsError);
+        return;
+      }
+      payload = { ...formData, ...cleanForSave(formData.option_groups ?? [], formData.checkout_questions ?? []) };
+    }
+
     // Storefront items must show buyers a description and a real photo.
     if (storefrontEnabled) {
       if (!(formData.description ?? "").trim()) {
@@ -140,11 +163,11 @@ export function ProductForm({
       if (isEditing) {
         const updates: ProductUpdate & { id: number } = {
           id: product.id,
-          ...formData,
+          ...payload,
         };
         await updateProduct.mutateAsync(updates);
       } else {
-        const created = await createProduct.mutateAsync(formData);
+        const created = await createProduct.mutateAsync(payload);
         productId = created.id;
       }
       if (imageFile && productId) {
@@ -152,7 +175,11 @@ export function ProductForm({
       }
       if (!isEditing && productId !== undefined) {
         complete("save-product", productId);
-        completed("product_added", { productId, fulfilmentType: formData.fulfilment_type });
+        completed("product_added", {
+          productId,
+          fulfilmentType: formData.fulfilment_type,
+          hasOptions: Boolean(payload.option_groups?.length || payload.checkout_questions?.length),
+        });
       }
       onSuccess?.();
       // If the user opted in, show the scan-to-pay QR for the saved product
@@ -585,6 +612,29 @@ export function ProductForm({
                 </div>
               )}
             </div>
+          )}
+
+          {!stay && (
+            <div>
+              <button
+                type="button"
+                aria-expanded={showOptions}
+                onClick={() => setShowOptions((v) => !v)}
+                className="text-sm font-medium text-brand-jade hover:underline"
+              >
+                {showOptions ? "Hide choices for buyers" : "Add choices like size, flavour or colour"}
+              </button>
+            </div>
+          )}
+
+          {!stay && showOptions && (
+            <OptionsBuilder
+              formId={formId}
+              symbol={symbol}
+              niche={niche}
+              value={formData}
+              onChange={(patch) => setFormData((prev) => ({ ...prev, ...patch }))}
+            />
           )}
 
           {/* More options (optional) */}
