@@ -44,7 +44,8 @@ export function toRepeatInput(draft: RepeatDraft): RepeatInput {
   };
 }
 
-const STATUS_LABEL = { active: "Active", paused: "Paused", stopped: "Stopped" } as const;
+const STATUS_LABEL = { pending: "Waiting for first invoice", active: "Active", paused: "Paused", stopped: "Stopped" } as const;
+export const PENDING_NOTE = "Starts when you send the first invoice.";
 
 export function RepeatOrders() {
   const client = useQueryClient();
@@ -88,6 +89,7 @@ export function RepeatOrders() {
     <p className="text-sm">
       For regulars who buy the same thing every day, week or month. On each date SuoOps creates the order and sends the
       customer its invoice by WhatsApp or email. They can skip or stop from their link.
+      Repeats a customer asks for in your store start when you send their first invoice (or when they pay it online).
     </p>
     {created && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm">
       Repeat saved. The customer&apos;s link: <a className="break-all font-semibold underline" href={created}>{created}</a>
@@ -182,15 +184,15 @@ function RepeatRow({ repeat }: { repeat: RepeatOrder }) {
       <span className="text-xs text-slate-600">{repeat.interval_label}{repeat.source === "store" ? " · from your store" : ""}</span>
     </div>
     <p>{repeat.items.join(", ")}</p>
-    {repeat.status !== "stopped" && <p>Next order: {lagosDate(repeat.next_run_on)}</p>}
+    {repeat.status === "pending" && <p className="font-medium text-amber-800">{repeat.status_note ?? PENDING_NOTE}</p>}
+    {(repeat.status === "active" || repeat.status === "paused") && <p>Next order: {lagosDate(repeat.next_run_on)}</p>}
     {latest && <p>
       Last order {latest.run_on ? lagosDate(latest.run_on) : ""}: {naira(latest.amount)}
       {latest.invoice_id && <> · invoice <Link className="underline" href={`/dashboard/invoices/${latest.invoice_id}`}>{latest.invoice_id}</Link> ({latest.invoice_status})</>}
     </p>}
     {repeat.status !== "stopped" && <div className="flex flex-wrap gap-2 pt-1">
-      {repeat.status === "active"
-        ? <button type="button" disabled={act.isPending} className={button} onClick={() => act.mutate("pause")}>Pause</button>
-        : <button type="button" disabled={act.isPending} className={button} onClick={() => act.mutate("resume")}>Resume</button>}
+      {repeat.status === "active" && <button type="button" disabled={act.isPending} className={button} onClick={() => act.mutate("pause")}>Pause</button>}
+      {repeat.status === "paused" && <button type="button" disabled={act.isPending} className={button} onClick={() => act.mutate("resume")}>Resume</button>}
       <button type="button" disabled={act.isPending} className={`${button} text-red-700`}
         onClick={() => { if (window.confirm(`Stop repeat orders for ${repeat.customer_name}?`)) act.mutate("stop"); }}>Stop</button>
     </div>}

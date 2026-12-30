@@ -3,7 +3,8 @@ import { getResponseErrorMessage } from "./errors";
 import { apiClient } from "./client";
 import type { RepeatInterval } from "@/features/item-options/types";
 
-export type RepeatStatus = "active" | "paused" | "stopped";
+/** "pending": a buyer asked for it; starts when the seller sends the first invoice (or it is paid online). */
+export type RepeatStatus = "pending" | "active" | "paused" | "stopped";
 
 export interface FeePreview {
   kobo: number;
@@ -40,6 +41,7 @@ export interface RepeatOrder {
   latest_request: RepeatCycle | null;
   created_at: string | null;
   fee_note: string;
+  status_note?: string | null;
 }
 
 export interface RepeatItemInput {
@@ -100,6 +102,7 @@ export interface PublicRepeat {
   items: string[];
   latest_request: RepeatCycle | null;
   pay_url: string | null;
+  status_note?: string | null;
   can_skip: boolean;
   can_stop: boolean;
 }

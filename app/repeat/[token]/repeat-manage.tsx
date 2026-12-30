@@ -49,7 +49,8 @@ export function RepeatManage({ token }: { token: string }) {
     <p className="text-sm text-slate-600">{repeat.store.name}</p>
     <h1 className="text-2xl font-bold">Your repeat order</h1>
     <section className="space-y-1 rounded-2xl bg-white p-4 text-sm">
-      <p className="font-semibold">{repeat.interval_label}{repeat.status !== "active" ? ` · ${repeat.status === "paused" ? "Paused" : "Stopped"}` : ""}</p>
+      <p className="font-semibold">{repeat.interval_label}{repeat.status === "paused" ? " · Paused" : repeat.status === "stopped" ? " · Stopped" : ""}</p>
+      {repeat.status === "pending" && repeat.status_note && <p className="font-medium text-amber-800">{repeat.status_note}</p>}
       <ul className="list-disc pl-5">{repeat.items.map(item => <li key={item}>{item}</li>)}</ul>
       {repeat.status === "active" && <p>Next order: <strong>{lagosDate(repeat.next_run_on)}</strong></p>}
       <p className="text-slate-600">Each repeat uses that day&apos;s prices and comes with its own invoice, sent to you by WhatsApp or email.</p>

@@ -1089,7 +1089,7 @@ export function StoreCatalog({
                   ))}
                 </select>
                 {repeat && <p className="mt-1 text-xs text-slate-600">
-                  We&apos;ll place the same order {REPEAT_LABELS[repeat].toLowerCase()} at that day&apos;s prices and send you an invoice for each one. Skip or stop any time.
+                  We&apos;ll place the same order {REPEAT_LABELS[repeat].toLowerCase()} at that day&apos;s prices and send you an invoice for each one. It starts {onlinePaymentsEnabled ? "once you pay for this order" : "once the store sends your first invoice"}. Skip or stop any time.
                 </p>}
               </div>
             )}
