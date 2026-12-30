@@ -129,3 +129,32 @@ export function trackNextStep(
 ) {
   getGtag()?.("event", event, params);
 }
+
+/** Landing page events. Never throw: a broken tag must not break the page. */
+function trackLanding(event: string, params: Record<string, string>) {
+  try {
+    getGtag()?.("event", event, params);
+  } catch {
+    // ignore
+  }
+}
+
+/** A homepage or /for page signup / demo button was clicked. */
+export function trackHeroCtaClick(cta: "register" | "demo", niche?: string | null) {
+  trackLanding("hero_cta_click", niche ? { cta, niche } : { cta });
+}
+
+/** A niche tab in the homepage phone mockup was chosen. */
+export function trackNicheTabChange(niche: string) {
+  trackLanding("niche_tab_change", { niche });
+}
+
+/** A "What do you run?" tile was clicked. */
+export function trackNicheTileClick(niche: string) {
+  trackLanding("niche_tile_click", { niche });
+}
+
+/** A /demo/<niche> store was viewed. */
+export function trackDemoStoreView(niche: string) {
+  trackLanding("demo_store_view", { niche });
+}

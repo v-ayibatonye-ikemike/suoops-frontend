@@ -47,12 +47,15 @@ export async function fetchStoreDirectory(
   query: string,
   page: number,
   signal?: AbortSignal,
+  /** Cache the response for this many seconds instead of fetching fresh (server only). */
+  revalidateSeconds?: number,
 ): Promise<StoreDirectoryResult> {
   const url = new URL(`${apiBaseUrl}/public/stores`);
   url.searchParams.set("page", String(page));
   url.searchParams.set("page_size", "12");
   if (query.trim()) url.searchParams.set("q", query.trim());
-  const response = await fetch(url.toString(), { cache: "no-store", signal });
+  const cache: RequestInit = revalidateSeconds ? { next: { revalidate: revalidateSeconds } } as RequestInit : { cache: "no-store" };
+  const response = await fetch(url.toString(), { ...cache, signal });
   if (!response.ok) throw new Error(`Shop directory returned HTTP ${response.status}.`);
   const data: unknown = await response.json();
   if (!isRecord(data)

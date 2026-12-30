@@ -4,9 +4,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { SETUP_HELP_URL, SUPPORT_EMAIL } from "./hero";
+import { SETUP_HELP_URL, SUPPORT_EMAIL, WHATSAPP_CHAT_URL } from "./constants";
 import { MobileMenu } from "./mobile-menu";
 import { useRegisterHref } from "@/hooks/use-tracking-params";
+import { RegisterLink } from "./register-link";
 
 export function Navigation() {
   return <Suspense><NavigationContent /></Suspense>;
@@ -90,24 +91,23 @@ function NavigationContent() {
 
 // PreLaunchBanner removed - product is now live
 
-export function CTASection() {
-  const registerHref = useRegisterHref();
+export function CTASection({ niche }: { niche?: string | null } = {}) {
   return (
-    <section className="relative bg-brand-evergreen px-4 py-20 sm:px-6 lg:px-8 text-white">
+    <section aria-labelledby="cta-title" className="relative bg-brand-evergreen px-4 py-16 text-white sm:px-6 sm:py-20 lg:px-8">
       <div className="mx-auto max-w-3xl text-center">
-        <h2 className="text-3xl font-bold sm:text-4xl">
+        <h2 id="cta-title" className="text-3xl font-bold sm:text-4xl">
           Your next order is one link away.
         </h2>
         <p className="mt-4 text-lg text-white/80">
-          Create your free link, share it today and turn every order into an invoice you can track.
+          Create your free store link, share it today and get paid through your invoice.
         </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-3">
-          <Link
-            href={registerHref}
-            className="inline-flex min-h-12 items-center justify-center rounded-lg bg-brand-citrus px-6 py-3 text-base font-semibold text-brand-evergreen transition-colors hover:bg-white"
+        <div className="mt-6 flex flex-col justify-center gap-3 min-[400px]:flex-row min-[400px]:flex-wrap">
+          <RegisterLink
+            niche={niche}
+            className="inline-flex min-h-12 items-center justify-center rounded-lg bg-brand-citrus px-6 py-3 text-base font-semibold text-brand-evergreen transition-colors hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
-            Create your free link
-          </Link>
+            Create your free store link
+          </RegisterLink>
           <a
             href={SETUP_HELP_URL}
             className="inline-flex min-h-12 items-center justify-center rounded-lg border border-white/40 px-5 py-3 font-semibold text-white transition-colors hover:bg-white/10"
@@ -116,7 +116,9 @@ export function CTASection() {
           </a>
         </div>
         <p className="mt-4 text-sm text-white/80">
-          Free to start. From ₦50 per invoice, no subscription. Prefer email?{" "}
+          Questions?{" "}
+          <a href={WHATSAPP_CHAT_URL} target="_blank" rel="noopener noreferrer" className="font-semibold underline">Chat with us on WhatsApp</a>
+          {" "}or email{" "}
           <a href={`mailto:${SUPPORT_EMAIL}`} className="font-semibold underline">{SUPPORT_EMAIL}</a>
         </p>
         <p className="mt-4 text-sm text-white/90">
@@ -147,7 +149,7 @@ export function Footer() {
               <span className="text-lg font-bold text-brand-evergreen">SuoOps</span>
             </div>
             <p className="mt-4 text-sm text-brand-charcoal/70">
-              Take orders and bookings, send instant invoices, and get paid without the endless DMs. Professional receipts and records for Nigerian businesses.
+              One link to take orders and bookings, send branded invoices and get paid. Made for small businesses in Nigeria.
             </p>
             {/* Social media links */}
             <div className="mt-5 flex items-center gap-3">
@@ -199,17 +201,17 @@ export function Footer() {
             </div>
           </div>
           <div>
-            <h4 className="font-semibold text-brand-evergreen">Product</h4>
+            <h2 className="text-base font-semibold text-brand-evergreen">Product</h2>
             <ul className="mt-2 text-sm text-brand-charcoal/70">
               <li>
-                <a href="#features" className="inline-flex min-h-11 items-center hover:text-brand-jade transition-colors">
+                <Link href="/#features" className="inline-flex min-h-11 items-center hover:text-brand-jade transition-colors">
                   Features
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="#pricing" className="inline-flex min-h-11 items-center hover:text-brand-jade transition-colors">
+                <Link href="/#pricing" className="inline-flex min-h-11 items-center hover:text-brand-jade transition-colors">
                   Pricing
-                </a>
+                </Link>
               </li>
               <li>
                 <Link href="/dashboard" className="inline-flex min-h-11 items-center hover:text-brand-jade transition-colors">
@@ -219,7 +221,7 @@ export function Footer() {
             </ul>
           </div>
           <div>
-            <h4 className="font-semibold text-brand-evergreen">Company</h4>
+            <h2 className="text-base font-semibold text-brand-evergreen">Company</h2>
             <ul className="mt-2 text-sm text-brand-charcoal/70">
               <li>
                 <Link href="/about" className="inline-flex min-h-11 items-center hover:text-brand-jade transition-colors">
@@ -234,6 +236,16 @@ export function Footer() {
                   className="inline-flex min-h-11 items-center hover:text-brand-jade transition-colors"
                 >
                   Contact
+                </a>
+              </li>
+              <li>
+                <a
+                  href={WHATSAPP_CHAT_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-11 items-center hover:text-brand-jade transition-colors"
+                >
+                  Chat on WhatsApp
                 </a>
               </li>
               <li>
@@ -264,7 +276,7 @@ export function Footer() {
             </ul>
           </div>
           <div>
-            <h4 className="font-semibold text-brand-evergreen">Legal</h4>
+            <h2 className="text-base font-semibold text-brand-evergreen">Legal</h2>
             <ul className="mt-2 text-sm text-brand-charcoal/70">
               <li>
                 <Link href="/privacy" className="inline-flex min-h-11 items-center hover:text-brand-jade transition-colors">
@@ -284,46 +296,5 @@ export function Footer() {
         </div>
       </div>
     </footer>
-  );
-}
-
-// WaitlistCounter removed - product is now live
-
-export function VideoModal({
-  isOpen,
-  onClose,
-}: {
-  isOpen: boolean;
-  onClose: () => void;
-}) {
-  if (!isOpen) return null;
-
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
-      onClick={onClose}
-    >
-      <div
-        className="relative w-full max-w-4xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <button
-          onClick={onClose}
-          className="absolute -top-12 right-0 text-white hover:text-slate-300 text-4xl font-light"
-          aria-label="Close video"
-        >
-          ×
-        </button>
-        <div className="relative aspect-video w-full overflow-hidden rounded-lg bg-black shadow-2xl">
-          <iframe
-            src="https://www.youtube.com/embed/l5VocoSn7yc?autoplay=1"
-            title="SuoOps Demo"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-            allowFullScreen
-            className="h-full w-full"
-          />
-        </div>
-      </div>
-    </div>
   );
 }

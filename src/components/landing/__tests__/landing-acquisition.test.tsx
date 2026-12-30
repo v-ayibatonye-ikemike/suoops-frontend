@@ -7,8 +7,11 @@ vi.mock("next/navigation", () => ({
 
 import { Hero } from "../hero";
 import { Navigation, CTASection } from "../layout";
-import { FAQ, HowItWorks, PainPoints, Trades } from "../features";
+import { FAQ, Features, HowItWorks } from "../features";
+import { LiveStores } from "../live-stores";
+import { NicheGrid } from "../niche-grid";
 import { Pricing } from "../pricing";
+import { NICHES } from "@/features/business-niche/niches";
 
 describe("merchant acquisition", () => {
   it("keeps the real logo visible at mobile widths as well as desktop", () => {
@@ -22,22 +25,76 @@ describe("merchant acquisition", () => {
   });
 
   it("preserves referral and campaign attribution on every registration link", () => {
-    render(<><Navigation /><Hero onWatchDemo={vi.fn()} /><CTASection /></>);
+    render(<><Navigation /><Hero /><CTASection /></>);
 
-    const signups = screen.getAllByRole("link", { name: /create free account|create your free link/i });
+    const signups = screen.getAllByRole("link", { name: /create free account|create your free store link/i });
     expect(signups).toHaveLength(3);
     for (const link of signups) {
       expect(link).toHaveAttribute("href", "/register?utm_source=instagram&ref=SIMCARD");
     }
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "Take orders and bookings, send instant invoices, and get paid without the endless DMs.",
+      "One link to take orders and bookings, and get paid.",
     );
-    for (const link of screen.getAllByRole("link", { name: "We'll set it up for you" })) {
-      expect(link).toHaveAttribute("href", "https://support.suoops.com/contact");
-    }
+    expect(screen.getByRole("link", { name: "We'll set it up for you" })).toHaveAttribute("href", "https://support.suoops.com/contact");
     expect(screen.getByRole("link", { name: "support@suoops.com" })).toHaveAttribute("href", "mailto:support@suoops.com");
+    expect(screen.getByRole("link", { name: "Chat with us on WhatsApp" }).getAttribute("href")).toMatch(/^https:\/\/wa\.me\/\d+/);
     expect(screen.getByText("Illustrative example")).toBeVisible();
-    expect(screen.queryByRole("link", { name: "Browse shops" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /watch the demo/i })).toBeNull();
+  });
+
+  it("adds the niche to registration links on niche pages", () => {
+    render(<CTASection niche="fashion" />);
+    expect(screen.getByRole("link", { name: "Create your free store link" }))
+      .toHaveAttribute("href", "/register?utm_source=instagram&ref=SIMCARD&niche=fashion");
+  });
+
+  it("switches the mock store and invoice with niche tabs, by click and keyboard", () => {
+    render(<Hero />);
+    const tabs = screen.getAllByRole("tab");
+    expect(tabs.map((t) => t.textContent)).toEqual(["Tailor", "Mechanic", "Shortlet", "Baker", "Salon", "Hotel"]);
+    const panel = screen.getByRole("tabpanel");
+    expect(tabs[0]).toHaveAttribute("aria-selected", "true");
+    expect(panel).toHaveTextContent("Agbada sewing");
+    expect(panel).toHaveTextContent("Deposit paid · balance ₦22,500");
+    expect(screen.getByRole("link", { name: "See a live store" })).toHaveAttribute("href", "/demo/fashion");
+
+    fireEvent.click(screen.getByRole("tab", { name: "Mechanic" }));
+    expect(screen.getByRole("tab", { name: "Mechanic" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tabpanel")).toHaveTextContent("Car diagnostics");
+    expect(screen.getByRole("tabpanel")).toHaveTextContent("Paid in full");
+    expect(screen.getByRole("link", { name: "See a live store" })).toHaveAttribute("href", "/demo/auto_repair");
+
+    fireEvent.keyDown(screen.getByRole("tab", { name: "Mechanic" }), { key: "ArrowRight" });
+    expect(screen.getByRole("tab", { name: "Shortlet" })).toHaveFocus();
+    expect(screen.getByRole("tab", { name: "Shortlet" })).toHaveAttribute("tabindex", "0");
+    expect(screen.getByRole("tabpanel")).toHaveTextContent("1-bedroom apartment");
+
+    fireEvent.keyDown(screen.getByRole("tab", { name: "Shortlet" }), { key: "End" });
+    expect(screen.getByRole("tab", { name: "Hotel" })).toHaveFocus();
+    fireEvent.keyDown(screen.getByRole("tab", { name: "Hotel" }), { key: "ArrowRight" });
+    expect(screen.getByRole("tab", { name: "Tailor" })).toHaveFocus();
+    fireEvent.keyDown(screen.getByRole("tab", { name: "Tailor" }), { key: "ArrowLeft" });
+    expect(screen.getByRole("tab", { name: "Hotel" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("link", { name: "See a live store" })).toHaveAttribute("href", "/demo/hotel");
+  });
+
+  it("links a tile for every niche to its /for page", () => {
+    render(<NicheGrid />);
+    const grid = screen.getByRole("region", { name: "What do you run?" });
+    expect(grid).toHaveAttribute("id", "for-your-business");
+    const links = within(grid).getAllByRole("link");
+    expect(links.map((l) => l.getAttribute("href"))).toEqual(NICHES.map((n) => `/for/${n.key}`));
+  });
+
+  it("shows real stores with a count, and nothing when there are none", () => {
+    const store = { slug: "ada-cakes", business_name: "Ada Cakes", logo_url: null, description: "Cakes in Ikeja", location: "Lagos" };
+    const { rerender } = render(<LiveStores data={{ page: 1, page_size: 12, total: 57, stores: [store] }} />);
+    expect(screen.getByRole("link", { name: /Ada Cakes/ })).toHaveAttribute("href", "/store/ada-cakes");
+    expect(screen.getByText(/57 businesses/)).toBeVisible();
+    rerender(<LiveStores data={{ page: 1, page_size: 12, total: 0, stores: [] }} />);
+    expect(screen.queryByRole("region")).toBeNull();
+    rerender(<LiveStores data={null} />);
+    expect(screen.queryByRole("region")).toBeNull();
   });
 
   it("keeps shops out of the desktop and mobile acquisition paths", () => {
@@ -79,39 +136,40 @@ describe("merchant acquisition", () => {
     expect(screen.getByRole("button", { name: "Open menu" })).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("explains personal invoicing and receipts instead of promoting previews", () => {
+  it("explains the three steps and answers five accurate questions", () => {
     render(<><HowItWorks /><FAQ /></>);
-    expect(screen.getByText(/business and bank details/)).toBeVisible();
+    expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
+      "Share your link",
+      "Customer orders or books",
+      "Review the draft invoice, send it, get paid",
+    ]);
+    const faq = screen.getByRole("region", { name: "Questions business owners ask" });
+    expect(faq.querySelectorAll("details")).toHaveLength(5);
     expect(screen.getByText(/do not need a CAC/)).toBeInTheDocument();
-    expect(screen.getByText(/generate a receipt/)).toBeInTheDocument();
-    expect(screen.queryByText(/AI assistant/i)).toBeNull();
-    fireEvent.click(screen.getByText(/Can I take storefront orders/));
-    expect(screen.getByText(/Receiving an invoice request is free/)).toBeVisible();
+    fireEvent.click(screen.getByText("How much does SuoOps cost?"));
+    expect(screen.getByText(/at least ₦50 and at most ₦200. Drafts are free/)).toBeVisible();
   });
 
-  it("shows sellers how SuoOps fits their trade", () => {
-    render(<><PainPoints /><Trades /></>);
-    expect(screen.getByRole("region", { name: "SuoOps answers these for you." })).toHaveAttribute("id", "storefront");
-    const trades = screen.getByRole("region", { name: "Built for how you sell" });
-    expect(trades).toHaveAttribute("id", "for-your-business");
-    expect(within(trades).getByRole("tab", { name: "Cakes & food" })).toHaveAttribute("aria-selected", "true");
-    expect(within(trades).getByText(/upload their design photo/)).toBeVisible();
-    fireEvent.click(within(trades).getByRole("tab", { name: "Salons & beauty" }));
-    expect(within(trades).getByRole("tabpanel")).toHaveTextContent("no double bookings");
+  it("groups features by job", () => {
+    render(<Features />);
+    for (const name of ["Get orders & bookings", "Get paid", "Run your day", "Keep your records"]) {
+      expect(screen.getByRole("heading", { level: 3, name })).toBeVisible();
+    }
+    expect(screen.getByRole("heading", { name: "Job cards and quotes" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Match bank transfers" })).toBeVisible();
   });
 
-  it("shows computed examples, charge timing, fee caps and additional charges", () => {
-    render(<Pricing />);
-    expect(screen.getByText(/a ₦100,000 invoice costs ₦200/)).toBeVisible();
-    expect(screen.getByText("Online invoices")).not.toBeVisible();
-    fireEvent.click(screen.getByText("Other service fees and conditions"));
-    expect(screen.getByText(/January 2027/)).toBeVisible();
-    expect(screen.getByText(/a ₦100,000 order adds a ₦2,000 service fee/)).toBeVisible();
-    expect(screen.getByText(/not when it is paid/)).toBeVisible();
-    expect(screen.getByText(/customer pays this service fee/)).toBeVisible();
-    expect(screen.getAllByText(/Minimum ₦50/)).toHaveLength(3);
-    expect(screen.getByText(/payment-processing fee/)).toBeVisible();
-    expect(screen.getByText(/capped at ₦200 per manual invoice/i)).toBeVisible();
-    expect(screen.queryByText("See all invoice fee caps")).not.toBeInTheDocument();
+  it("states the fees plainly with no minimum sale", () => {
+    const { container } = render(<Pricing />);
+    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("Free to use. ₦50–₦200 per invoice.");
+    expect(screen.getByText(/Online checkout: 3%, paid by your customer/)).toBeVisible();
+    expect(container.textContent).not.toMatch(/minimum sale/i);
+    expect(container.textContent).not.toMatch(/₦100, before fees/);
+    fireEvent.click(screen.getByText("How fees work"));
+    expect(screen.getByText(/Drafts are free/)).toBeVisible();
+    expect(screen.getByText(/charged when you issue the invoice/)).toBeVisible();
+    expect(screen.getByText(/even a ₦0 one/)).toBeVisible();
+    expect(screen.getByText(/a ₦100,000 invoice costs ₦200. A ₦10,000 invoice costs ₦50/)).toBeVisible();
+    expect(screen.getByText(/You don't pay it/)).toBeVisible();
   });
 });

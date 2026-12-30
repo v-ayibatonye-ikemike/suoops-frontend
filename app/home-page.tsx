@@ -1,45 +1,32 @@
-"use client";
+import { Suspense } from "react";
 
-import { useState, Suspense } from "react";
+import { FAQ, Features, HowItWorks } from "@/components/landing/features";
 import { Hero } from "@/components/landing/hero";
-import { FAQ, Features, HowItWorks, PainPoints, Professional, Trades } from "@/components/landing/features";
+import { CTASection, Footer, Navigation } from "@/components/landing/layout";
+import { LiveStores } from "@/components/landing/live-stores";
+import { NicheGrid } from "@/components/landing/niche-grid";
 import { Pricing } from "@/components/landing/pricing";
 import { Testimonials } from "@/components/landing/testimonials";
-import {
-  Navigation,
-  CTASection,
-  Footer,
-  VideoModal,
-} from "@/components/landing/layout";
+import type { StoreDirectoryResult } from "@/features/storefront/store-directory-api";
 
-export default function HomePage() {
-  const [showVideoModal, setShowVideoModal] = useState(false);
-
+export default function HomePage({ liveStores = null }: { liveStores?: StoreDirectoryResult | null }) {
   return (
     <div className="min-h-screen bg-brand-evergreen">
       <Suspense>
         <Navigation />
       </Suspense>
       <main id="main-content">
-      <Suspense>
-        <Hero onWatchDemo={() => setShowVideoModal(true)} />
-      </Suspense>
-      <Professional />
-      <PainPoints />
-      <HowItWorks />
-      <Trades />
-      <Features />
-      <Testimonials />
-      <Suspense>
+        <Hero />
+        <NicheGrid />
+        <HowItWorks />
+        <LiveStores data={liveStores} />
+        <Features />
         <Pricing />
-      </Suspense>
-      <FAQ />
-      <Suspense>
+        <Testimonials />
+        <FAQ />
         <CTASection />
-      </Suspense>
       </main>
       <Footer />
-      <VideoModal isOpen={showVideoModal} onClose={() => setShowVideoModal(false)} />
     </div>
   );
 }
