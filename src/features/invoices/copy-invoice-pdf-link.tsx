@@ -6,7 +6,7 @@ import { apiClient } from "@/api/client";
 import { Button } from "@/components/ui/button";
 import { getAppOrigin } from "@/lib/share-link";
 
-export function CopyInvoicePdfLink({ invoiceId }: { invoiceId: string }) {
+export function CopyInvoicePdfLink({ invoiceId, variant = "primary" }: { invoiceId: string; variant?: "primary" | "outline" }) {
   const [busy, setBusy] = useState(false);
   const [manualLink, setManualLink] = useState("");
 
@@ -38,7 +38,7 @@ export function CopyInvoicePdfLink({ invoiceId }: { invoiceId: string }) {
 
   return (
     <div className="space-y-1">
-      <Button type="button" size="sm" onClick={copyLink} disabled={busy}>
+      <Button type="button" size="sm" variant={variant} onClick={copyLink} disabled={busy}>
         {busy ? "Creating link…" : "Copy PDF link"}
       </Button>
       {manualLink && (

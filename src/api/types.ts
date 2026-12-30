@@ -110,6 +110,10 @@ export interface components {
       status_updated_by_user_id?: number | null;
       status_updated_by_name?: string | null;
       status_updated_at?: string | null;
+      // "manual" (bank transfer) or "online" (checkout link); older APIs omit it
+      payment_mode?: string | null;
+      // Why cancelling is unavailable right now (e.g. an unresolved checkout)
+      cancel_block_reason?: string | null;
       // Invoice creator tracking
       created_by_user_id?: number | null;
       created_by_user_name?: string | null;

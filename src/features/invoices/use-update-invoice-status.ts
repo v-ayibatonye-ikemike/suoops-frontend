@@ -28,7 +28,11 @@ async function updateInvoiceStatus(
   return data;
 }
 
-export function useUpdateInvoiceStatus(invoiceId: string | null) {
+/** Set `toastErrors: false` when the caller shows the error inline, so it appears only once. */
+export function useUpdateInvoiceStatus(
+  invoiceId: string | null,
+  { toastErrors = true }: { toastErrors?: boolean } = {},
+) {
   const queryClient = useQueryClient();
   const { completed } = useNextStep();
 
@@ -42,7 +46,7 @@ export function useUpdateInvoiceStatus(invoiceId: string | null) {
       await queryClient.cancelQueries({ queryKey: ["invoice", invoiceId] });
     },
     onError: (error) => {
-      toast.error(getInvoiceStatusErrorMessage(error));
+      if (toastErrors) toast.error(getInvoiceStatusErrorMessage(error));
     },
     onSuccess: (data) => {
       if (!invoiceId) return;

@@ -68,11 +68,32 @@ function formatEta(iso: string): string {
   });
 }
 
+/** Buyer-protection (escrow) row for a storefront order; `null` when the invoice has none. */
+export function useOrderEscrow(invoiceId: string | null, enabled = true) {
+  return useQuery({
+    queryKey: ["orderEscrow", invoiceId],
+    queryFn: async () => {
+      const res = await apiClient.get<{ escrow: OrderEscrow | null }>(
+        `/inventory/storefront/orders/${invoiceId}`,
+      );
+      return res.data.escrow;
+    },
+    enabled: enabled && Boolean(invoiceId),
+    retry: false,
+    refetchInterval: (query) => {
+      const order = query.state.data;
+      const pending = ["booking_pending", "booking_in_progress"].includes(order?.delivery_status ?? "");
+      const requestedAt = order?.delivery_status_at ? new Date(order.delivery_status_at).getTime() : 0;
+      return pending && Date.now() - requestedAt < 120_000 ? 3000 : false;
+    },
+  });
+}
+
 /**
  * Buyer-protection status for a storefront order, shown to the business on the
  * invoice. Renders nothing for non-storefront invoices (no escrow row).
  */
-export function StorefrontOrderPanel({ invoiceId }: { invoiceId: string | null }) {
+export function StorefrontOrderPanel({ invoiceId, embedded = false }: { invoiceId: string | null; embedded?: boolean }) {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState("");
@@ -84,23 +105,7 @@ export function StorefrontOrderPanel({ invoiceId }: { invoiceId: string | null }
   const [sentNote, setSentNote] = useState("");
   const [sentFile, setSentFile] = useState<File | null>(null);
 
-  const { data: escrow, isError, refetch } = useQuery({
-    queryKey: ["orderEscrow", invoiceId],
-    queryFn: async () => {
-      const res = await apiClient.get<{ escrow: OrderEscrow | null }>(
-        `/inventory/storefront/orders/${invoiceId}`,
-      );
-      return res.data.escrow;
-    },
-    enabled: Boolean(invoiceId),
-    retry: false,
-    refetchInterval: (query) => {
-      const order = query.state.data;
-      const pending = ["booking_pending", "booking_in_progress"].includes(order?.delivery_status ?? "");
-      const requestedAt = order?.delivery_status_at ? new Date(order.delivery_status_at).getTime() : 0;
-      return pending && Date.now() - requestedAt < 120_000 ? 3000 : false;
-    },
-  });
+  const { data: escrow, isError, refetch } = useOrderEscrow(invoiceId);
 
   const markDelivered = useMutation({
     mutationFn: async () => {
@@ -196,10 +201,11 @@ export function StorefrontOrderPanel({ invoiceId }: { invoiceId: string | null }
   if (isError) return (
     <div role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
       Could not load this order&apos;s payment-protection status.
-      <button type="button" onClick={() => refetch()} className="ml-2 font-semibold underline">Retry</button>
+      <button type="button" onClick={() => refetch()} className="ml-2 min-h-11 font-semibold underline">Retry</button>
     </div>
   );
   if (!escrow) return null;
+  const shellClass = embedded ? "" : "rounded-lg border border-brand-jade/30 bg-brand-jade/5 p-4";
 
   const settlement = escrow.international_fees && (
     <InternationalSettlement fees={escrow.international_fees} released={escrow.status === "released"} />
@@ -258,9 +264,9 @@ export function StorefrontOrderPanel({ invoiceId }: { invoiceId: string | null }
   // buyer confirms.
   if (escrow.requires_delivery === false) {
     return (
-      <div className="rounded-lg border border-brand-jade/30 bg-brand-jade/5 p-4">
+      <div className={shellClass}>
         <div className="flex items-center justify-between gap-2">
-          <p className="text-xs font-semibold uppercase tracking-wide text-brand-jade">
+          <p className="text-xs font-semibold uppercase tracking-wide text-brand-jadeText">
             Buyer protection
           </p>
           {domesticPayout}
@@ -269,7 +275,7 @@ export function StorefrontOrderPanel({ invoiceId }: { invoiceId: string | null }
         {settlement}
         {nextStep}
         <div className="mt-2 rounded-md bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
-          🛠️ This is a service order — nothing to deliver. You&apos;ll be paid your
+          🛠️ This is a service order — nothing to deliver. You&apos;ll be paid your{" "}
           {escrow.international_fees ? "net payout" : "full amount"} after protection clears and the settlement date is reached.
           Buyer confirmation clears protection; it does not make settlement instant.
         </div>
@@ -288,7 +294,7 @@ export function StorefrontOrderPanel({ invoiceId }: { invoiceId: string | null }
             type="button"
             onClick={() => markRendered.mutate()}
             disabled={markRendered.isPending}
-            className="mt-3 inline-flex items-center gap-1.5 rounded-md bg-brand-jade px-3 py-2 text-xs font-semibold text-white transition hover:bg-brand-jade/90 disabled:opacity-60"
+            className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-md bg-brand-jade px-3 py-2 text-xs font-semibold text-white transition hover:bg-brand-jade/90 disabled:opacity-60"
           >
             <CheckCircle2 className="h-4 w-4 shrink-0" />
             {markRendered.isPending ? "Saving…" : "Mark service as done"}
@@ -300,9 +306,9 @@ export function StorefrontOrderPanel({ invoiceId }: { invoiceId: string | null }
   }
 
   return (
-    <div className="rounded-lg border border-brand-jade/30 bg-brand-jade/5 p-4">
+    <div className={shellClass}>
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-semibold uppercase tracking-wide text-brand-jade">
+        <p className="text-xs font-semibold uppercase tracking-wide text-brand-jadeText">
           Buyer protection
         </p>
         {domesticPayout}
@@ -465,7 +471,7 @@ export function StorefrontOrderPanel({ invoiceId }: { invoiceId: string | null }
                   type="button"
                   onClick={() => markSent.mutate()}
                   disabled={markSent.isPending || (!sentFile && !escrow.dispatch_proof_url)}
-                  className="rounded-md bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-sky-700 disabled:opacity-60"
+                  className="min-h-11 rounded-md bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-sky-700 disabled:opacity-60"
                 >
                   {markSent.isPending ? "Saving…" : courierBooking
                     ? escrow.delivery_service_type === "dropoff"
@@ -476,7 +482,7 @@ export function StorefrontOrderPanel({ invoiceId }: { invoiceId: string | null }
                 <button
                   type="button"
                   onClick={() => setSentOpen(false)}
-                  className="rounded-md border border-brand-border px-3 py-1.5 text-xs font-medium text-brand-textMuted hover:bg-slate-50"
+                  className="min-h-11 rounded-md border border-brand-border px-3 py-1.5 text-xs font-medium text-brand-textMuted hover:bg-slate-50"
                 >
                   Cancel
                 </button>
@@ -486,7 +492,7 @@ export function StorefrontOrderPanel({ invoiceId }: { invoiceId: string | null }
             <button
               type="button"
               onClick={() => setSentOpen(true)}
-              className="rounded-md border border-sky-600 px-3 py-1.5 text-xs font-semibold text-sky-700 transition hover:bg-sky-50"
+              className="min-h-11 rounded-md border border-sky-600 px-3 py-1.5 text-xs font-semibold text-sky-700 transition hover:bg-sky-50"
             >
               {escrow.delivery_courier
                 ? escrow.delivery_service_type === "dropoff"
@@ -538,14 +544,14 @@ export function StorefrontOrderPanel({ invoiceId }: { invoiceId: string | null }
                   type="button"
                   onClick={() => markDelivered.mutate()}
                   disabled={markDelivered.isPending}
-                  className="rounded-md bg-brand-jade px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-jadeHover disabled:opacity-60"
+                  className="min-h-11 rounded-md bg-brand-jade px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-jadeHover disabled:opacity-60"
                 >
                   {markDelivered.isPending ? "Saving…" : "Save delivery proof"}
                 </button>
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
-                  className="rounded-md border border-brand-border px-3 py-1.5 text-xs font-medium text-brand-textMuted hover:bg-slate-50"
+                  className="min-h-11 rounded-md border border-brand-border px-3 py-1.5 text-xs font-medium text-brand-textMuted hover:bg-slate-50"
                 >
                   Cancel
                 </button>
@@ -555,7 +561,7 @@ export function StorefrontOrderPanel({ invoiceId }: { invoiceId: string | null }
             <button
               type="button"
               onClick={() => setOpen(true)}
-              className="rounded-md border border-brand-jade px-3 py-1.5 text-xs font-semibold text-brand-jade transition hover:bg-brand-jade/10"
+              className="min-h-11 rounded-md border border-brand-jade px-3 py-1.5 text-xs font-semibold text-brand-jade transition hover:bg-brand-jade/10"
             >
               Mark as delivered
             </button>
