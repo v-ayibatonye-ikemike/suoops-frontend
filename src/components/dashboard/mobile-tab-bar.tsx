@@ -8,6 +8,8 @@ import { useQuery } from "@tanstack/react-query";
 import {
   BarChart3,
   BedDouble,
+  Bike,
+  ListChecks,
   ClipboardCheck,
   ClipboardList,
   FileText,
@@ -27,7 +29,7 @@ import {
 
 import { apiClient } from "@/api/client";
 import { components } from "@/api/types.generated";
-import { usesStays } from "@/features/business-niche/niches";
+import { usesDeliveries, usesProductionBoard, usesStays } from "@/features/business-niche/niches";
 import { JOBS_HREF, NEW_JOB_HREF, QUOTES_HREF, promoteJobCards, showNewJobShortcut, withJobCardsAt } from "@/features/jobs/nav";
 import { useFeatureUsage } from "@/features/next-steps/use-feature-usage";
 import { useNewInvoiceDrawer } from "@/features/dashboard/new-invoice-provider";
@@ -39,7 +41,7 @@ interface TabItem {
   href: string;
   label: string;
   Icon: typeof FileText;
-  gate: "CASH_DASHBOARD" | "INVENTORY" | "TAX_REPORTS" | "INFLUENCER" | "STAYS" | null;
+  gate: "CASH_DASHBOARD" | "INVENTORY" | "TAX_REPORTS" | "INFLUENCER" | "STAYS" | "BOARD" | "DELIVERIES" | null;
   description?: string;
   section?: "sell" | "understand" | "account";
 }
@@ -79,6 +81,22 @@ const MORE_TABS: TabItem[] = [
     description: "Bookings calendar, check-ins and caution fees",
     Icon: BedDouble,
     gate: "STAYS",
+    section: "sell",
+  },
+  {
+    href: "/dashboard/board",
+    label: "Production board",
+    description: "Jobs by due date, at-risk alerts and who is on each",
+    Icon: ListChecks,
+    gate: "BOARD",
+    section: "sell",
+  },
+  {
+    href: "/dashboard/deliveries",
+    label: "Deliveries & cash",
+    description: "Cash on delivery, rider hand-over and merchant statements",
+    Icon: Bike,
+    gate: "DELIVERIES",
     section: "sell",
   },
   {
@@ -185,8 +203,13 @@ export function MobileTabBar() {
 
   const { data: usage } = useFeatureUsage();
   const showStays = usage?.has_stays === true || usesStays(usage?.business_niche);
+  const showBoard = usage?.has_board_card === true || (usage?.storefront_orders_count ?? 0) > 0
+    || usesProductionBoard(usage?.business_niche);
+  const showDeliveries = usage?.has_cod === true || usage?.has_dispatch_merchant === true
+    || usage?.has_rider_link === true || usesDeliveries(usage?.business_niche);
   const moreTabsToShow = withJobCardsAt(MORE_TABS.filter(
-    (t) => (t.gate !== "INFLUENCER" || Boolean(user?.is_influencer)) && (t.gate !== "STAYS" || showStays),
+    (t) => (t.gate !== "INFLUENCER" || Boolean(user?.is_influencer)) && (t.gate !== "STAYS" || showStays)
+      && (t.gate !== "BOARD" || showBoard) && (t.gate !== "DELIVERIES" || showDeliveries),
   ), promoteJobCards(usage), 0);
   const newJobShortcut = showNewJobShortcut(usage);
   const moreSections = [

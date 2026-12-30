@@ -66,7 +66,7 @@ export const NICHES: readonly Niche[] = [
       "Ask for a deposit first, then send the balance invoice. SuoOps works out the amounts.",
       "What to prepare today lists every order due, in time order.",
     ],
-    nextSteps: ["track-stock", "open-store", "log-chat-orders"],
+    nextSteps: ["track-stock", "open-store", "log-chat-orders", "production-board"],
   },
   {
     key: "fashion",
@@ -80,7 +80,7 @@ export const NICHES: readonly Niche[] = [
       "Measurements and preferences stay saved for their next order.",
       "Take a deposit, then collect the balance on pickup.",
     ],
-    nextSteps: ["open-store", "log-chat-orders", "group-orders"],
+    nextSteps: ["open-store", "log-chat-orders", "group-orders", "production-board"],
   },
   {
     key: "photo_events",
@@ -165,7 +165,7 @@ export const NICHES: readonly Niche[] = [
       "Log delivery jobs from WhatsApp and calls in one list.",
       "Every invoice has a transfer reference, so you can match bank alerts quickly.",
     ],
-    nextSteps: ["rider-link", "log-chat-orders", "match-bank-alerts"],
+    nextSteps: ["rider-link", "cash-on-delivery", "merchant-statements", "log-chat-orders", "match-bank-alerts"],
   },
   {
     key: "retail",
@@ -179,7 +179,7 @@ export const NICHES: readonly Niche[] = [
       "Every invoice has a transfer reference, so you can match bank alerts to orders in seconds.",
       "Customers reorder with Order again, and you can see your top customers.",
     ],
-    nextSteps: ["track-stock", "open-store", "add-product-photos"],
+    nextSteps: ["track-stock", "open-store", "add-product-photos", "cash-on-delivery"],
   },
   {
     key: "auto_repair",
@@ -278,4 +278,18 @@ export function usesJobCards(key: string | null | undefined): "primary" | "sugge
 /** Niches whose new items default to stays get the Stays tools up front. */
 export function usesStays(key: string | null | undefined): boolean {
   return defaultItemType(key) === "stay";
+}
+
+/** Made-to-order niches (tailors, bakers, caterers, printers, laundries) get the production board up front. */
+const BOARD_NICHES = new Set(["fashion", "food", "laundry"]);
+
+export function usesProductionBoard(key: string | null | undefined): boolean {
+  return Boolean(key && BOARD_NICHES.has(key));
+}
+
+/** Niches that deliver goods get cash on delivery and rider settlement up front. */
+const DELIVERY_NICHES = new Set(["logistics", "retail", "food", "fashion"]);
+
+export function usesDeliveries(key: string | null | undefined): boolean {
+  return Boolean(key && DELIVERY_NICHES.has(key));
 }

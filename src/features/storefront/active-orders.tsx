@@ -59,6 +59,9 @@ export function ActiveOrders() {
     onSettled: () => client.invalidateQueries({ queryKey: activeOrdersKey }),
   });
   const total = orders.data?.total ?? 0;
+  const completeQuestion = (order: ActiveOrder) => order.cod_pending
+    ? `The rider hasn't confirmed collecting ₦${Number(order.cod_amount ?? 0).toLocaleString("en-NG")} cash on delivery for ${order.customer_name}'s order yet. Mark it completed anyway?`
+    : `Mark ${order.customer_name}'s order as completed?`;
   const copy = async (order: ActiveOrder) => {
     if (!order.tracking_url) return;
     try {
@@ -107,7 +110,7 @@ export function ActiveOrders() {
       <div className="flex flex-wrap items-center gap-3">
         {order.next_statuses.map(next => <button key={next.status} type="button" disabled={progress.isPending}
           onClick={() => {
-            if (next.status === "completed" && !window.confirm(`Mark ${order.customer_name}'s order as completed?`)) return;
+            if (next.status === "completed" && !window.confirm(completeQuestion(order))) return;
             progress.mutate({ id: order.id, status: next.status });
           }}
           className="min-h-11 rounded-xl border border-slate-300 px-3 font-medium disabled:opacity-50">
