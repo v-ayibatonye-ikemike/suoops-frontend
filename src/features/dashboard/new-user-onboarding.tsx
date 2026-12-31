@@ -5,6 +5,10 @@ import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/api/client";
 
+import { useOnboardingCompletion } from "./onboarding-state";
+
+export { onboardingCompleteKey } from "./onboarding-state";
+
 interface InvoiceQuota {
   invoice_balance: number;
   total_invoices: number;
@@ -15,21 +19,13 @@ interface CurrentUser {
 }
 
 /**
- * localStorage key marking that a specific user has passed onboarding.
- * Scoped per user id so the flag is never shared across accounts on the same
- * device (a fresh signup must not inherit a previous user's "completed" flag).
- */
-export function onboardingCompleteKey(userId: number): string {
-  return `onboarding-complete:${userId}`;
-}
-
-/**
- * NewUserOnboarding — gate that redirects brand-new users (0 invoices, no
- * onboarding flag) to the standalone `/dashboard/welcome` pricing/onboarding
- * page so the dashboard itself never gets visually replaced by pricing.
+ * NewUserOnboarding — gate that redirects brand-new users (0 invoices,
+ * onboarding not completed) to the standalone `/dashboard/welcome` page.
  *
- * Once a user has either created an invoice or clicked through the welcome
- * screen (which sets the per-user `onboarding-complete` flag), this is a no-op.
+ * Completion comes from the server (`onboarding_completed_at`) with the
+ * per-user localStorage flag as cache/fallback, so a new device does not
+ * show welcome again. Not mounted on the dashboard (it is dashboard-first);
+ * new signups are sent to welcome once by the register form.
  */
 export function NewUserOnboarding({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -40,30 +36,19 @@ export function NewUserOnboarding({ children }: { children: React.ReactNode }) {
     staleTime: 60_000,
   });
 
-  const { data: user, isLoading: userLoading } = useQuery<CurrentUser>({
+  const { data: user } = useQuery<CurrentUser>({
     queryKey: ["currentUser"],
     queryFn: async () => (await apiClient.get<CurrentUser>("/users/me")).data,
     staleTime: 5 * 60 * 1000,
   });
+  const onboarding = useOnboardingCompletion(user?.id);
 
   const hasInvoices = !!quota && quota.total_invoices > 0;
 
   useEffect(() => {
-    if (quotaLoading || userLoading) return;
-    if (hasInvoices) return;
-    if (!user) return;
-    if (typeof window === "undefined") return;
-
-    let onboarded = false;
-    try {
-      onboarded = localStorage.getItem(onboardingCompleteKey(user.id)) === "true";
-    } catch {
-      onboarded = false;
-    }
-    if (!onboarded) {
-      router.replace("/dashboard/welcome");
-    }
-  }, [quotaLoading, userLoading, hasInvoices, user, router]);
+    if (quotaLoading || hasInvoices) return;
+    if (onboarding.status === "incomplete") router.replace("/dashboard/welcome");
+  }, [quotaLoading, hasInvoices, onboarding.status, router]);
 
   return <>{children}</>;
 }

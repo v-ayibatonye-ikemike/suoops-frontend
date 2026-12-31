@@ -4,7 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
-const STORAGE_KEY = "suoops_cookie_consent";
+import { CONSENT_EVENT, CONSENT_KEY } from "@/lib/pixels";
+
+const STORAGE_KEY = CONSENT_KEY;
 type Choice = "granted" | "denied";
 
 /** Push a Google Consent Mode v2 update to gtag. */
@@ -61,6 +63,7 @@ export function CookieConsent() {
       /* ignore persistence failure */
     }
     applyConsent(choice);
+    window.dispatchEvent(new Event(CONSENT_EVENT));
     setVisible(false);
   };
 

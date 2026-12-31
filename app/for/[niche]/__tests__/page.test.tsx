@@ -25,7 +25,7 @@ describe("/for/[niche]", () => {
     for (const link of signups) {
       expect(link).toHaveAttribute("href", "/register?ref=ABC&niche=fashion");
     }
-    expect(screen.getByRole("link", { name: "See a demo store" })).toHaveAttribute("href", "/demo/fashion");
+    expect(screen.getByRole("link", { name: "See a demo store" })).toHaveAttribute("href", "/demo/fashion?ref=ABC");
     expect(document.body.textContent).not.toMatch(/minimum sale/i);
   });
 

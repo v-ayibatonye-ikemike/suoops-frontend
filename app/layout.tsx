@@ -7,6 +7,7 @@ import { ReactQueryProvider } from "@/lib/react-query-provider";
 import { AuthProvider } from "@/features/auth/auth-provider";
 import { CookieConsent } from "@/components/cookie-consent";
 import { MarketingScope } from "@/components/marketing-scope";
+import { AttributionCapture, MarketingPixels } from "@/components/marketing-pixels";
 import { Toaster } from "react-hot-toast";
 
 export const metadata: Metadata = {
@@ -122,6 +123,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             `,
           }}
         />
+        <MarketingPixels nonce={nonce} />
+        <AttributionCapture />
         </MarketingScope>
         <MarketingScope>
           <CookieConsent />

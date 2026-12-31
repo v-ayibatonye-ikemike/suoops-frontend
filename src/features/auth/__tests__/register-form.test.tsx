@@ -54,6 +54,7 @@ function enterCode(code = "123456") {
 describe("signup clarity and verification", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    window.localStorage.clear();
     mocks.search = "";
     mocks.request.mockResolvedValue({ detail: "OTP sent to email" });
     mocks.verify.mockResolvedValue({ access_token: "test-token", access_expires_at: "2030-01-01" });
@@ -84,7 +85,7 @@ describe("signup clarity and verification", () => {
     enterCode();
     fireEvent.click(screen.getByRole("button", { name: "Verify & create account" }));
     await waitFor(() => expect(mocks.verify).toHaveBeenCalledWith({ phone: "+2348012345678", otp: "123456" }));
-    await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/dashboard"));
+    await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/dashboard/welcome"));
     expect(mocks.setTokens).toHaveBeenCalledWith({ accessToken: "test-token", accessExpiresAt: "2030-01-01" });
     expect(mocks.conversion).toHaveBeenCalledOnce();
   });
@@ -104,7 +105,7 @@ describe("signup clarity and verification", () => {
     expect(screen.getByText("Have a referral code?").closest("details")).toHaveAttribute("open");
     await requestCode();
     expect(mocks.request).toHaveBeenCalledWith(expect.objectContaining({
-      referral_code: "SIMCARD", signup_source: "instagram",
+      referral_code: "SIMCARD", signup_source: "instagram", utm_source: "instagram",
     }));
   });
 

@@ -21,6 +21,7 @@ import { getConfig } from "@/lib/config";
 import { Gift, CheckCircle2, MessageCircle } from "lucide-react";
 import { trackSignupConversion } from "@/lib/gtag-events";
 import { getDeviceFingerprint } from "@/lib/device-fingerprint";
+import { readStoredRef, signupUtms, withStoredAttribution } from "@/lib/attribution";
 
 // Bank details are collected when the business creates its first invoice, not at signup.
 type Step = "details" | "otp";
@@ -66,23 +67,25 @@ export function RegisterForm() {
 
   const canResend = useMemo(() => resendTimer === 0, [resendTimer]);
 
-  // Check for referral code in URL on mount
+  // Referral code from the URL, or from a creator link opened earlier (30 days).
   useEffect(() => {
-    const refCode = searchParams.get("ref");
+    const refCode = searchParams.get("ref") || readStoredRef();
     if (refCode) {
       setReferralCode(refCode.toUpperCase());
       validateReferralCode(refCode);
     }
   }, [searchParams]);
 
-  // Derive signup source from URL parameters
-  const signupSource = useMemo(() => {
+  // Derive signup source from URL parameters, filling gaps with stored
+  // first-touch attribution. Computed on submit: storage is client-only.
+  const getSignupSource = useCallback(() => {
+    const params = withStoredAttribution(new URLSearchParams(searchParams.toString()));
     // Priority: explicit ?source= > utm_source > utm_medium > referral > organic
-    const source = searchParams.get("source");
+    const source = params.get("source");
     if (source) return source;
 
-    const utmSource = searchParams.get("utm_source");
-    const utmMedium = searchParams.get("utm_medium");
+    const utmSource = params.get("utm_source");
+    const utmMedium = params.get("utm_medium");
 
     if (utmSource === "google" || utmSource === "google_ads") return "google_ads";
     if (utmSource === "instagram" || utmSource === "ig") return "instagram";
@@ -95,9 +98,10 @@ export function RegisterForm() {
     if (utmMedium === "cpc" || utmMedium === "ppc") return "google_ads";
     if (utmMedium === "social") return "social_media";
 
-    if (searchParams.get("ref")) return "referral";
-    if (searchParams.get("gclid")) return "google_ads";
-    if (searchParams.get("fbclid")) return "facebook";
+    if (params.get("ref")) return "referral";
+    if (params.get("gclid")) return "google_ads";
+    if (params.get("fbclid")) return "facebook";
+    if (params.get("ttclid")) return "tiktok";
 
     return "organic";
   }, [searchParams]);
@@ -206,8 +210,9 @@ export function RegisterForm() {
         }
         payload.referral_code = referralCode.toUpperCase();
       }
-      // Attach attribution source
-      payload.signup_source = signupSource;
+      // Attach attribution source and first-touch campaign
+      payload.signup_source = getSignupSource();
+      Object.assign(payload, signupUtms(searchParams));
       if (!payload.name) {
         setError("Please provide your name.");
         return;
@@ -265,7 +270,7 @@ export function RegisterForm() {
         setLoading(false);
       }
     },
-    [referralCode, referralValid, acceptTerms, signupSource, startResendCountdown]
+    [referralCode, referralValid, acceptTerms, getSignupSource, searchParams, startResendCountdown]
   );
 
   const handleCompleteSignup = useCallback(
@@ -289,7 +294,9 @@ export function RegisterForm() {
         // Fire Google Ads conversion event on successful signup
         trackSignupConversion();
 
-        router.replace("/dashboard");
+        // One-time welcome (business type + first invoice); it sends
+        // returning users straight on to the dashboard.
+        router.replace("/dashboard/welcome");
       } catch (verifyError: unknown) {
         console.error(verifyError);
         const response = (verifyError as { response?: { data?: { detail?: string }; status?: number } }).response;
@@ -520,7 +527,7 @@ export function RegisterForm() {
       </label>
       
       {/* Referral Code Input */}
-      <details open={Boolean(searchParams.get("ref")) || undefined} className="text-left text-sm text-slate-700">
+      <details open={Boolean(searchParams.get("ref")) || referralValid === true || undefined} className="text-left text-sm text-slate-700">
         <summary className="cursor-pointer py-2 font-semibold text-green-700">Have a referral code?</summary>
       <div className="mt-2 flex flex-col gap-2 text-left text-sm font-semibold text-slate-700">
         <label htmlFor="referral-code" className="flex items-center gap-2">

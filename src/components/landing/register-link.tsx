@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Suspense, type ComponentProps } from "react";
 
 import { isNicheKey } from "@/features/business-niche/niches";
-import { useRegisterHref } from "@/hooks/use-tracking-params";
+import { useRegisterHref, useTrackedHref } from "@/hooks/use-tracking-params";
 
 /** Adds a valid niche key to a /register href, keeping its other params. */
 export function withNiche(href: string, niche?: string | null): string {
@@ -17,7 +17,7 @@ export function withNiche(href: string, niche?: string | null): string {
 
 type Props = Omit<ComponentProps<typeof Link>, "href"> & { niche?: string | null };
 
-function TrackedLink({ niche, ...props }: Props) {
+function TrackedRegisterLink({ niche, ...props }: Props) {
   const href = useRegisterHref();
   return <Link href={withNiche(href, niche)} {...props} />;
 }
@@ -31,7 +31,23 @@ export function RegisterLink(props: Props) {
   const { niche, ...rest } = props;
   return (
     <Suspense fallback={<Link href={withNiche("/register", niche)} {...rest} />}>
-      <TrackedLink {...props} />
+      <TrackedRegisterLink {...props} />
+    </Suspense>
+  );
+}
+
+type TrackedProps = Omit<ComponentProps<typeof Link>, "href"> & { path: string };
+
+function TrackedPathLink({ path, ...props }: TrackedProps) {
+  return <Link href={useTrackedHref(path)} {...props} />;
+}
+
+/** Internal link that carries the current page's tracking params (ref, utm_*, gclid). */
+export function TrackedLink(props: TrackedProps) {
+  const { path, ...rest } = props;
+  return (
+    <Suspense fallback={<Link href={path} {...rest} />}>
+      <TrackedPathLink {...props} />
     </Suspense>
   );
 }

@@ -7,6 +7,7 @@ import { CommerceCopilot } from "@/features/dashboard/commerce-copilot";
 import { ProfessionalismScoreCard } from "@/features/dashboard/professionalism-score-card";
 import { DashboardNudges } from "@/features/dashboard/dashboard-nudges";
 import { ActivationJourney } from "@/features/dashboard/activation-journey";
+import { MilestoneCelebrations } from "@/features/dashboard/milestone-celebrations";
 import { SellerWorklist } from "@/features/dashboard/seller-worklist";
 import { CustomerActivity } from "@/features/dashboard/customer-activity";
 import { HomeHero } from "@/features/dashboard/home/home-hero";
@@ -23,8 +24,10 @@ export default function DashboardPage() {
   const role = useTeamRole();
   const usage = useFeatureUsage();
   const canManageBusiness = !role.loading && !role.error && role.isAdmin;
-  // Brand-new businesses get the full activation journey; everyone else gets the slim next-step card.
-  const isNewBusiness = usage.data ? (usage.data.invoices_count ?? 0) === 0 : false;
+  // Until the first payment, businesses get the focused "Get your first payment" card; then the slim next-step card.
+  const beforeFirstPayment = usage.data
+    ? (usage.data.paid_invoices_count ?? ((usage.data.invoices_count ?? 0) > 0 ? 1 : 0)) === 0
+    : false;
 
   return (
     <main className="min-h-screen">
@@ -41,7 +44,9 @@ export default function DashboardPage() {
               </button>
             </div>
           )}
-          <NicheConfirmCard enabled={canManageBusiness} />
+          <MilestoneCelebrations enabled={canManageBusiness} />
+          {beforeFirstPayment && canManageBusiness && <ActivationJourney enabled />}
+          <NicheConfirmCard enabled={canManageBusiness && !beforeFirstPayment} />
 
           <SellerWorklist manageShop={canManageBusiness} />
           <CashPositionCard />
@@ -53,9 +58,7 @@ export default function DashboardPage() {
 
           <RecentInvoices />
 
-          {isNewBusiness
-            ? <ActivationJourney sellerFirst enabled={canManageBusiness} />
-            : <NextStepsHomeCard />}
+          {!beforeFirstPayment && <NextStepsHomeCard />}
           <CustomerActivity />
 
           <details

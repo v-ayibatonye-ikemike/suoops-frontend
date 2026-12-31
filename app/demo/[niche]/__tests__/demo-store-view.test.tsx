@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
+  usePathname: () => "/demo/fashion",
 }));
 
 import { demoStore } from "@/features/marketing/demo-stores";

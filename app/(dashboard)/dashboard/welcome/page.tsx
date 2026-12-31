@@ -15,7 +15,8 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { apiClient } from "@/api/client";
-import { onboardingCompleteKey } from "@/features/dashboard/new-user-onboarding";
+import { useOnboardingCompletion } from "@/features/dashboard/onboarding-state";
+import { readPreselectedNiche } from "@/features/business-niche/preselect";
 import { useBusinessWorkflow } from "@/features/dashboard/business-workflows";
 import { MANUAL_INVOICE_MAX_FEE, MANUAL_INVOICE_MIN_FEE } from "@/constants/pricing";
 import { getApiErrorMessage } from "@/api/errors";
@@ -31,19 +32,6 @@ interface UserData {
   business_name?: string | null;
   invoice_balance?: number;
   has_invoiced?: boolean;
-}
-
-/**
- * Mark onboarding as complete (per user) so the user is not bounced back here.
- */
-function markOnboardingComplete(userId?: number) {
-  if (!userId) return;
-  try {
-    localStorage.setItem(onboardingCompleteKey(userId), "true");
-    localStorage.setItem("plan-chosen", "true");
-  } catch {
-    // non-fatal
-  }
 }
 
 /** Step 1: what kind of business is this? Pre-selects the server suggestion. */
@@ -104,19 +92,26 @@ export default function WelcomeOnboardingPage() {
     staleTime: 60_000,
   });
 
-  // If the user has already created an invoice (e.g. via WhatsApp), they're
-  // activated — mark onboarding done and send them to the real dashboard so
-  // they aren't stranded on this "create your first invoice" screen.
+  const onboarding = useOnboardingCompletion(user?.id);
+  const { markComplete } = onboarding;
+  const markOnboardingComplete = () => void markComplete();
+
+  // Already invoiced (e.g. via WhatsApp) or finished welcome on another
+  // device: send them to the real dashboard instead of showing this again.
   useEffect(() => {
     if (user?.has_invoiced) {
-      markOnboardingComplete(user.id);
+      void markComplete();
+      router.replace("/dashboard");
+    } else if (onboarding.status === "complete") {
       router.replace("/dashboard");
     }
-  }, [user, router]);
+  }, [user?.has_invoiced, onboarding.status, markComplete, router]);
 
   const nicheQuery = useBusinessNiche();
   const [nicheStepDone, setNicheStepDone] = useState(false);
-  const showNicheStep = !nicheStepDone && nicheQuery.data != null && !nicheQuery.data.business_niche_confirmed;
+  // A niche picked on a /for or /demo page is being applied in the background.
+  const [preselected] = useState(() => readPreselectedNiche());
+  const showNicheStep = !nicheStepDone && !preselected && nicheQuery.data != null && !nicheQuery.data.business_niche_confirmed;
   const niche = getNiche(nicheQuery.data?.business_niche);
 
   const firstName = user?.name?.split(" ")[0] || "there";
@@ -125,7 +120,7 @@ export default function WelcomeOnboardingPage() {
     `Hi, I just signed up as ${firstName}. Help me create my first invoice!`
   )}`;
 
-  if (isLoading) {
+  if (isLoading || user?.has_invoiced || onboarding.status === "complete" || (onboarding.status === "loading" && !isError)) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-gradient-to-b from-brand-evergreen to-brand-teal">
         <div role="status" className="flex flex-col items-center gap-4 text-white">
@@ -166,12 +161,15 @@ export default function WelcomeOnboardingPage() {
           <NicheStep suggested={nicheQuery.data?.suggested_niche ?? null} onDone={() => setNicheStepDone(true)} />
         ) : (
         <>
+        {nicheStepDone && (
+          <p className="mb-2 text-center text-xs font-semibold uppercase tracking-wide text-brand-chartreuse">Step 2 of 2</p>
+        )}
         {/* Primary CTA — WhatsApp */}
         <a
           href={whatsappLink}
           target="_blank"
           rel="noopener noreferrer"
-          onClick={() => markOnboardingComplete(user?.id)}
+          onClick={markOnboardingComplete}
           className="flex w-full items-center justify-center gap-3 rounded-2xl bg-[#128C7E] px-6 py-5 text-lg font-bold text-white shadow-lg transition hover:bg-[#0F7A6D] hover:shadow-xl active:scale-[0.98]"
         >
           <MessageCircle className="h-7 w-7 shrink-0" />
@@ -184,7 +182,7 @@ export default function WelcomeOnboardingPage() {
         {/* Secondary CTA — Web dashboard */}
         <Link
           href="/dashboard"
-          onClick={() => markOnboardingComplete(user?.id)}
+          onClick={markOnboardingComplete}
           className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-white/30 px-5 py-3 text-sm font-medium text-white transition hover:bg-white/10 active:scale-[0.98]"
         >
           Use the Web Dashboard instead
@@ -305,7 +303,7 @@ export default function WelcomeOnboardingPage() {
           href={whatsappLink}
           target="_blank"
           rel="noopener noreferrer"
-          onClick={() => markOnboardingComplete(user?.id)}
+          onClick={markOnboardingComplete}
           className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] px-5 py-3.5 text-sm font-bold text-white transition hover:bg-[#20bd5a] active:scale-[0.98]"
         >
           <MessageCircle className="h-5 w-5" />

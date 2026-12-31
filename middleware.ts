@@ -25,7 +25,7 @@ export function buildCsp(nonce: string, isDev = process.env.NODE_ENV === "develo
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' data: blob: https:",
-    "connect-src 'self' https://api.suoops.com https://*.sentry.io https://accounts.google.com https://www.googletagmanager.com https://*.google-analytics.com https://analytics.google.com https://www.google.com https://googleads.g.doubleclick.net https://www.googleadservices.com https://stats.g.doubleclick.net https://ad.doubleclick.net https://pagead2.googlesyndication.com https://cloudflareinsights.com",
+    "connect-src 'self' https://api.suoops.com https://*.sentry.io https://accounts.google.com https://www.googletagmanager.com https://*.google-analytics.com https://analytics.google.com https://www.google.com https://googleads.g.doubleclick.net https://www.googleadservices.com https://stats.g.doubleclick.net https://ad.doubleclick.net https://pagead2.googlesyndication.com https://cloudflareinsights.com https://www.facebook.com https://connect.facebook.net https://analytics.tiktok.com https://analytics-ipv6.tiktokw.us",
     "frame-src https://www.youtube.com https://www.openstreetmap.org https://accounts.google.com https://www.googletagmanager.com https://googleads.g.doubleclick.net",
     // Sentry Session Replay compresses in a blob: worker.
     "worker-src 'self' blob:",

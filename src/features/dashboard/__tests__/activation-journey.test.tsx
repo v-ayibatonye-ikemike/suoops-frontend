@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,8 +8,11 @@ import { apiClient } from "@/api/client";
 import {
   ActivationJourney,
   type ActivationState,
+  getFirstPaymentSteps,
   getNextActivationAction,
+  storeLinkNoun,
 } from "../activation-journey";
+import { getNiche } from "@/features/business-niche/niches";
 
 const openInvoiceDrawer = vi.fn();
 
@@ -104,53 +107,89 @@ describe("getNextActivationAction", () => {
   });
 });
 
+describe("getFirstPaymentSteps", () => {
+  const fresh = { ...completeState, bank_details_ready: false, invoice_count: 0, paid_invoice_count: 0 };
+
+  it("walks a new business through niche, share and paid with niche-aware copy", () => {
+    const steps = getFirstPaymentSteps({
+      state: fresh, nicheKey: "beauty", nicheConfirmed: false, storeLink: null, linkShared: false,
+    });
+    expect(steps.map((s) => [s.id, s.done])).toEqual([["niche", false], ["share", false], ["paid", false]]);
+    expect(steps[0].href).toBe("/dashboard/settings#business-type");
+    expect(steps[1]).toMatchObject({ title: "Get your order link", href: "/dashboard/storefront" });
+    expect(steps[2]).toMatchObject({ cta: "Add your bank account", href: "/dashboard/settings#bank-details" });
+
+    const booked = getFirstPaymentSteps({
+      state: { ...fresh, bank_details_ready: true }, nicheKey: "beauty", nicheConfirmed: true,
+      storeLink: "https://suoops.com/s/ada", linkShared: false,
+    });
+    expect(booked[0]).toMatchObject({ done: true, title: "Business type: " + getNiche("beauty")!.label });
+    expect(booked[1].title).toBe(`Share your ${storeLinkNoun("beauty")}`);
+    expect(booked[1].shareUrl).toContain(encodeURIComponent("https://suoops.com/s/ada"));
+    expect(booked[2].opensInvoiceDrawer).toBe(true);
+  });
+
+  it("counts an invoice as sharing and points to who owes you", () => {
+    const steps = getFirstPaymentSteps({
+      state: { ...completeState, invoice_count: 2, paid_invoice_count: 0 },
+      nicheKey: null, nicheConfirmed: true, storeLink: null, linkShared: false,
+    });
+    expect(steps[1].done).toBe(true);
+    expect(steps[2]).toMatchObject({ done: false, href: "/dashboard/invoices" });
+  });
+});
+
+function mockApi(state: ActivationState | Error) {
+  vi.mocked(apiClient.get).mockImplementation(async (url: string) => {
+    if (url === "/users/me/activation-state") {
+      if (state instanceof Error) throw state;
+      return { data: state };
+    }
+    if (url === "/users/me/niche") return { data: { business_niche: "fashion", business_niche_confirmed: true } };
+    if (url === "/inventory/storefront") return { data: { enabled: false, link: null } };
+    throw new Error(`unexpected ${url}`);
+  });
+}
+
 describe("ActivationJourney", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    window.localStorage.clear();
   });
 
-  it("shows one next action, opens the existing drawer, and expands the checklist", async () => {
-    vi.mocked(apiClient.get).mockResolvedValue({
-      data: {
-        ...completeState,
-        invoice_count: 0,
-        paid_invoice_count: 0,
-        progress_percent: 40,
-      },
-    });
-
+  it("shows 3 focused steps with progress and keeps the rest under Explore more", async () => {
+    mockApi({ ...completeState, invoice_count: 0, paid_invoice_count: 0 });
     const user = userEvent.setup();
-
     renderWithClient(<ActivationJourney />);
 
-    const createButton = await screen.findByRole("button", {
-      name: /create your first invoice/i,
-    });
-    expect(screen.getByRole("progressbar")).toHaveAttribute(
-      "aria-valuenow",
-      "50",
-    );
-    expect(screen.getByRole("button", { name: /use your logo on invoices/i })).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "Get your first payment" })).toBeVisible();
+    expect(await screen.findByText("1 of 3")).toBeVisible();
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "1");
+    expect(screen.queryByRole("list", { name: "Business workflows" })).not.toBeInTheDocument();
 
-    await user.click(createButton);
+    expect(screen.getByRole("link", { name: /set up your store link/i })).toHaveAttribute("href", "/dashboard/storefront");
+    await user.click(screen.getByRole("button", { name: /or create an invoice/i }));
     expect(openInvoiceDrawer).toHaveBeenCalledOnce();
 
-    await user.click(screen.getByRole("button", { name: /choose a walkthrough/i }));
+    await user.click(screen.getByRole("button", { name: /explore more/i }));
     expect(screen.getByRole("list", { name: "Business workflows" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Set up tax and review a report" })).toBeVisible();
-    expect(screen.getByText("Record first payment")).toBeVisible();
+  });
+
+  it("hides once the first payment is in", async () => {
+    mockApi(completeState);
+    const { container } = renderWithClient(<ActivationJourney />);
+    await waitFor(() => expect(vi.mocked(apiClient.get)).toHaveBeenCalled());
+    await waitFor(() => expect(screen.queryByRole("status")).not.toBeInTheDocument());
+    expect(container).toBeEmptyDOMElement();
   });
 
   it("shows setup failures explicitly and recovers without blocking the workspace", async () => {
-    vi.mocked(apiClient.get).mockRejectedValueOnce(new Error("offline"));
-    renderWithClient(<ActivationJourney sellerFirst />);
+    mockApi(new Error("offline"));
+    renderWithClient(<ActivationJourney />);
     expect(await screen.findByRole("alert")).toHaveTextContent("Your workspace is still available");
-    vi.mocked(apiClient.get).mockResolvedValue({ data: {
-      ...completeState, product_count: 0, storefront_enabled: false,
-    } });
+    mockApi({ ...completeState, product_count: 0, invoice_count: 0, paid_invoice_count: 0 });
     await userEvent.click(screen.getByRole("button", { name: "Retry setup" }));
-    expect(await screen.findByRole("link", { name: "Add your first product or service" }))
-      .toHaveAttribute("href", "/dashboard/inventory");
-    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "80");
+    expect(await screen.findByRole("heading", { name: "Get your first payment" })).toBeVisible();
   });
 });

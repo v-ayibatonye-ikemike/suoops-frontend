@@ -1,0 +1,66 @@
+import { beforeEach, describe, expect, it } from "vitest";
+
+import {
+  ATTRIBUTION_TTL_MS,
+  captureAttribution,
+  nicheFromPath,
+  readFirstTouchUtms,
+  readStoredRef,
+  signupUtms,
+  withStoredAttribution,
+} from "../attribution";
+import { buildTrackedHref } from "@/hooks/use-tracking-params";
+
+const T0 = 1_700_000_000_000;
+const qs = (s: string) => new URLSearchParams(s);
+
+describe("first-touch attribution", () => {
+  beforeEach(() => window.localStorage.clear());
+
+  it("keeps the first campaign and ignores later ones", () => {
+    captureAttribution(qs("utm_source=tiktok&utm_campaign=launch"), T0);
+    captureAttribution(qs("utm_source=google&utm_medium=cpc"), T0 + 1000);
+    expect(readFirstTouchUtms(T0 + 2000)).toEqual({ utm_source: "tiktok", utm_campaign: "launch" });
+  });
+
+  it("expires after 30 days and then accepts a new first touch", () => {
+    captureAttribution(qs("utm_source=tiktok"), T0);
+    const later = T0 + ATTRIBUTION_TTL_MS + 1;
+    expect(readFirstTouchUtms(later)).toBeNull();
+    captureAttribution(qs("utm_source=google"), later);
+    expect(readFirstTouchUtms(later)).toEqual({ utm_source: "google" });
+  });
+
+  it("sends stored first-touch UTMs on signup even from a bare /register", () => {
+    captureAttribution(qs("utm_source=instagram&utm_term=shoes"), T0);
+    expect(signupUtms(qs(""), T0 + 5)).toEqual({ utm_source: "instagram", utm_term: "shoes" });
+    window.localStorage.clear();
+    expect(signupUtms(qs("utm_source=x"), T0)).toEqual({ utm_source: "x" });
+  });
+
+  it("remembers the latest ref code and fills missing params", () => {
+    captureAttribution(qs("ref=old1"), T0);
+    captureAttribution(qs("ref=simcard&utm_source=whatsapp"), T0 + 1);
+    expect(readStoredRef(T0 + 2)).toBe("SIMCARD");
+    const merged = withStoredAttribution(qs("gclid=abc"), T0 + 2);
+    expect(merged.get("ref")).toBe("SIMCARD");
+    expect(merged.get("utm_source")).toBe("whatsapp");
+    expect(withStoredAttribution(qs("ref=MINE&utm_source=fb"), T0 + 2).get("ref")).toBe("MINE");
+  });
+});
+
+describe("niche propagation", () => {
+  it("reads only valid niche landing paths", () => {
+    expect(nicheFromPath("/for/fashion")).toBe("fashion");
+    expect(nicheFromPath("/demo/fashion/")).toBe("fashion");
+    expect(nicheFromPath("/for/not-a-niche")).toBeNull();
+    expect(nicheFromPath("/pricing")).toBeNull();
+  });
+
+  it("adds the niche and keeps tracking params on register links", () => {
+    expect(buildTrackedHref("/register", qs("ref=ABC&utm_source=ig&foo=bar"), "fashion"))
+      .toBe("/register?utm_source=ig&ref=ABC&niche=fashion");
+    expect(buildTrackedHref("/register", qs("niche=food"), "fashion")).toBe("/register?niche=food");
+    expect(buildTrackedHref("/register", qs(""), "bogus")).toBe("/register");
+  });
+});

@@ -28,6 +28,7 @@ import {
   Landmark,
 } from "lucide-react";
 import { useAdminAuth } from "../auth-context";
+import { NewUserFunnel } from "./new-user-funnel";
 
 // ─── Types ───────────────────────────────────────────────────────
 
@@ -1075,6 +1076,8 @@ export default function MetricsPage() {
                   color="purple"
                 />
               </div>
+
+              <NewUserFunnel token={token} apiUrl={process.env.NEXT_PUBLIC_API_URL || "https://api.suoops.com"} />
 
               {/* Activation Funnel + Engagement */}
               <div className="grid gap-6 lg:grid-cols-2">

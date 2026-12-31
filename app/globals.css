@@ -129,3 +129,40 @@ p {
 .print-only {
   display: none;
 }
+
+/* Confetti-lite: a few falling squares for one-time celebrations. */
+.confetti-lite span {
+  position: absolute;
+  top: -12px;
+  width: 8px;
+  height: 12px;
+  border-radius: 2px;
+  opacity: 0;
+  animation: confetti-fall 2.4s ease-in 1 forwards;
+}
+.confetti-lite span:nth-child(3n) { background: #16b364; }
+.confetti-lite span:nth-child(3n + 1) { background: #bff74a; }
+.confetti-lite span:nth-child(3n + 2) { background: #e8f5ee; }
+.confetti-lite span:nth-child(1) { left: 4%; animation-delay: 0s; }
+.confetti-lite span:nth-child(2) { left: 11%; animation-delay: 0.3s; }
+.confetti-lite span:nth-child(3) { left: 18%; animation-delay: 0.1s; }
+.confetti-lite span:nth-child(4) { left: 26%; animation-delay: 0.5s; }
+.confetti-lite span:nth-child(5) { left: 33%; animation-delay: 0.2s; }
+.confetti-lite span:nth-child(6) { left: 41%; animation-delay: 0.6s; }
+.confetti-lite span:nth-child(7) { left: 49%; animation-delay: 0.15s; }
+.confetti-lite span:nth-child(8) { left: 57%; animation-delay: 0.45s; }
+.confetti-lite span:nth-child(9) { left: 64%; animation-delay: 0.05s; }
+.confetti-lite span:nth-child(10) { left: 72%; animation-delay: 0.35s; }
+.confetti-lite span:nth-child(11) { left: 79%; animation-delay: 0.25s; }
+.confetti-lite span:nth-child(12) { left: 86%; animation-delay: 0.55s; }
+.confetti-lite span:nth-child(13) { left: 92%; animation-delay: 0.1s; }
+.confetti-lite span:nth-child(14) { left: 97%; animation-delay: 0.4s; }
+
+@keyframes confetti-fall {
+  0% { opacity: 1; transform: translateY(0) rotate(0deg); }
+  100% { opacity: 0; transform: translateY(220px) rotate(540deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confetti-lite span { animation: none; }
+}
