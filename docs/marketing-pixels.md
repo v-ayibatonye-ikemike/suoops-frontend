@@ -1,6 +1,12 @@
 # Marketing pixels
 
-Optional. Each pixel loads only when its env var is set **and** the visitor accepts cookies.
+Optional. Each pixel runs only when its ID is configured.
+
+- **Meta** loads only after the visitor accepts cookies.
+- **TikTok** uses TikTok's consent mode: the base code is on every page (so TikTok's
+  setup checker can detect it) but calls `ttq.holdConsent()` and sends no events or
+  cookies until the visitor accepts (`ttq.grantConsent()`). Declining calls `ttq.revokeConsent()`.
+
 Payloads never include phone, email, names or amounts.
 
 | Variable | Purpose |
