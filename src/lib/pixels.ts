@@ -34,12 +34,17 @@ export const PIXEL_EVENTS: Record<Exclude<FunnelEvent, "page_view">, Mapping> = 
   first_payment_received: { meta: ["trackCustom", "FirstPaymentReceived"], tiktok: "FirstPaymentReceived" },
 };
 
+// Public pixel ID (it ships in page HTML anyway). The env var overrides it; set it empty to disable.
+const DEFAULT_META_PIXEL_ID = "4733685683570239";
+
 export function metaPixelId(): string | null {
-  return process.env.NEXT_PUBLIC_META_PIXEL_ID?.trim() || null;
+  return (process.env.NEXT_PUBLIC_META_PIXEL_ID ?? DEFAULT_META_PIXEL_ID).trim() || null;
 }
 
+const DEFAULT_TIKTOK_PIXEL_ID = "DCR3K7BC77U8PGS3FNVG";
+
 export function tiktokPixelId(): string | null {
-  return process.env.NEXT_PUBLIC_TIKTOK_PIXEL_ID?.trim() || null;
+  return (process.env.NEXT_PUBLIC_TIKTOK_PIXEL_ID ?? DEFAULT_TIKTOK_PIXEL_ID).trim() || null;
 }
 
 export function hasMarketingConsent(): boolean {
