@@ -9,6 +9,7 @@ import { apiClient } from "@/api/client";
 import type { components } from "@/api/types.generated";
 import { copyText } from "@/lib/download";
 
+import { markStoreLinkShared } from "../store-link-shared";
 import { usePendingRequests, useStoreStatus, useStoreWeek } from "./use-home-data";
 
 const card = "rounded-2xl border border-brand-border bg-white p-4";
@@ -61,7 +62,9 @@ export function StoreCard() {
   const pending = requests.data?.total ?? 0;
   const paused = store.data.link_active === false;
   async function copy() {
-    setCopied((await copyText(link)) ? "ok" : "fail");
+    const ok = await copyText(link);
+    setCopied(ok ? "ok" : "fail");
+    if (ok) markStoreLinkShared("copy");
   }
 
   return (
@@ -81,7 +84,7 @@ export function StoreCard() {
           {copied === "ok" ? "Copied" : "Copy link"}
         </button>
         <a href={`https://wa.me/?text=${encodeURIComponent(`${storeName} ${link}`)}`} target="_blank" rel="noopener noreferrer"
-          aria-label="Share on WhatsApp"
+          aria-label="Share on WhatsApp" onClick={() => markStoreLinkShared("whatsapp")}
           className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-emerald-700 px-2 text-sm font-semibold text-white">
           <MessageCircle aria-hidden className="h-4 w-4 shrink-0" />
           <span className="sm:hidden">Share</span>

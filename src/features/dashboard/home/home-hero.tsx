@@ -13,6 +13,7 @@ import { useFeatureUsage } from "@/features/next-steps/use-feature-usage";
 import { copyText } from "@/lib/download";
 import { toast } from "react-hot-toast";
 
+import { markStoreLinkShared } from "../store-link-shared";
 import { nicheShortcut } from "./niche-shortcut";
 import { useStoreStatus } from "./use-home-data";
 
@@ -35,6 +36,7 @@ export function ShareStoreTile({ link, name }: { link: string; name: string }) {
     try {
       if (typeof navigator !== "undefined" && navigator.share) {
         await navigator.share({ title: name, url: link });
+        markStoreLinkShared("share");
         return;
       }
     } catch (error) {
@@ -42,7 +44,10 @@ export function ShareStoreTile({ link, name }: { link: string; name: string }) {
     }
     const copied = await copyText(link);
     setStatus(copied ? "Store link copied" : `Copy: ${link}`);
-    if (copied) toast.success("Store link copied");
+    if (copied) {
+      toast.success("Store link copied");
+      markStoreLinkShared("copy");
+    }
   }
   return (
     <button type="button" onClick={() => void share()} className={tile}>

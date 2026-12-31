@@ -12,7 +12,13 @@
  * Production route: GA4 is linked to Google Ads and sign_up /
  * first_invoice_created are imported as GA4 conversions, so the GADS_* label
  * env vars are optional (setting them would double-count the same action).
+ *
+ * Funnel events (sign_up, niche_chosen, store_link_shared/copied,
+ * first_invoice_created, first_payment_received) are also mirrored to the
+ * Meta and TikTok pixels when configured; see src/lib/pixels.ts.
  */
+
+import { firePixelEvent } from "./pixels";
 
 /**
  * Google Ads account ID for conversion tracking (matches app/layout.tsx).
@@ -61,6 +67,7 @@ function trackAdsConversion(
 export function trackSignupConversion() {
   getGtag()?.("event", "sign_up");
   trackAdsConversion(GADS_SIGNUP_LABEL);
+  firePixelEvent("sign_up");
 }
 
 /** Any invoice created — engagement micro-conversion. */
@@ -78,6 +85,31 @@ export function trackFirstInvoiceCreated(invoiceId: string | number) {
   const params = { transaction_id: `first-invoice-${invoiceId}` };
   getGtag()?.("event", "first_invoice_created", params);
   trackAdsConversion(GADS_FIRST_INVOICE_LABEL, params);
+  firePixelEvent("first_invoice_created", undefined, `first_invoice_created-${invoiceId}`);
+}
+
+/** Business type picked (welcome, dashboard card, settings or a niche deep link). */
+export function trackNicheChosen(niche: string) {
+  getGtag()?.("event", "niche_chosen", { niche });
+  firePixelEvent("niche_chosen", { niche });
+}
+
+export type StoreLinkShareMethod = "copy" | "share" | "whatsapp";
+
+/** Store link copied or shared from the dashboard. */
+export function trackStoreLinkShared(method: StoreLinkShareMethod) {
+  const event = method === "copy" ? "store_link_copied" : "store_link_shared";
+  getGtag()?.("event", event, { method });
+  firePixelEvent(event, { method });
+}
+
+/**
+ * First customer payment confirmed — the activation milestone. Sent without
+ * an amount; transaction_id makes GA4 count it once per business.
+ */
+export function trackFirstPaymentReceived(userId: string | number) {
+  getGtag()?.("event", "first_payment_received", { transaction_id: `first-payment-${userId}` });
+  firePixelEvent("first_payment_received", undefined, `first_payment_received-${userId}`);
 }
 
 /**

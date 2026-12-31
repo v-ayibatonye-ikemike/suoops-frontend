@@ -36,7 +36,7 @@ export type SettingsScreen = typeof groups[number]["items"][number]["id"];
 const items = groups.flatMap(({ items }) => [...items]);
 const aliases: Record<string, SettingsScreen> = {
   account: "profile", phone: "whatsapp",
-  business: "business-profile", "business-name": "business-profile",
+  business: "business-profile", "business-name": "business-profile", "business-type": "business-profile",
   "bank-details": "bank", "merchant-verification": "verification",
   advanced: "privacy", "ai-controls": "privacy",
 };

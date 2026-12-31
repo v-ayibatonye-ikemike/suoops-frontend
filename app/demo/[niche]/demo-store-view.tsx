@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Clock, MapPin, X } from "lucide-react";
 
-import { RegisterLink } from "@/components/landing/register-link";
+import { RegisterLink, TrackedLink } from "@/components/landing/register-link";
 import { defaultItemType, storefrontCta } from "@/features/business-niche/niches";
 import { naira, type DemoItem, type DemoStore } from "@/features/marketing/demo-stores";
 import { trackDemoStoreView, trackHeroCtaClick } from "@/lib/gtag-events";
@@ -151,7 +151,7 @@ export function DemoStoreView({ store }: { store: DemoStore }) {
             Create your free store link
           </RegisterLink>
           <p className="mt-3 text-sm">
-            <Link href={`/for/${store.niche}`} className="underline underline-offset-4">See how SuoOps works for this business</Link>
+            <TrackedLink path={`/for/${store.niche}`} className="underline underline-offset-4">See how SuoOps works for this business</TrackedLink>
           </p>
         </section>
       </main>

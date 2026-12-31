@@ -6,6 +6,8 @@ import { apiClient } from "@/api/client";
 import type { FeatureUsage } from "@/features/next-steps/registry";
 import { featureUsageKey } from "@/features/next-steps/use-feature-usage";
 
+import { trackNicheChosen } from "@/lib/gtag-events";
+
 import type { MenuTool } from "./niches";
 
 export interface BusinessNicheState {
@@ -43,6 +45,7 @@ export function useSetBusinessNiche() {
   return useMutation({
     mutationFn: setBusinessNiche,
     onSuccess: (data) => {
+      if (data.business_niche) trackNicheChosen(data.business_niche);
       queryClient.setQueryData(businessNicheKey, data);
       void queryClient.invalidateQueries({ queryKey: ["currentUser"] });
       void queryClient.invalidateQueries({ queryKey: featureUsageKey });

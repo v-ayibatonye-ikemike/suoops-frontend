@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
-import { RegisterLink } from "@/components/landing/register-link";
+import { RegisterLink, TrackedLink } from "@/components/landing/register-link";
 import { trackHeroCtaClick } from "@/lib/gtag-events";
 
 const RING = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
@@ -18,13 +17,13 @@ export function NicheCtas({ niche }: { niche: string }) {
       >
         Create your free store link <ArrowRight className="h-4 w-4" aria-hidden />
       </RegisterLink>
-      <Link
-        href={`/demo/${niche}`}
+      <TrackedLink
+        path={`/demo/${niche}`}
         onClick={() => trackHeroCtaClick("demo", niche)}
         className={`inline-flex min-h-12 items-center justify-center rounded-lg border border-white/40 px-5 py-3 font-semibold text-white transition-colors hover:bg-white/10 ${RING}`}
       >
         See a demo store
-      </Link>
+      </TrackedLink>
     </div>
   );
 }

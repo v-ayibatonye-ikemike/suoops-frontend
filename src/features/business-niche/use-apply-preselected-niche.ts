@@ -3,6 +3,8 @@
 import { useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
+import { trackNicheChosen } from "@/lib/gtag-events";
+
 import { businessNicheKey, getBusinessNiche, setBusinessNiche } from "./api";
 import { clearPreselectedNiche, readPreselectedNiche } from "./preselect";
 
@@ -28,8 +30,10 @@ export function useApplyPreselectedNiche(enabled = true) {
           return;
         }
         const saved = await setBusinessNiche(niche);
+        trackNicheChosen(niche);
         queryClient.setQueryData(businessNicheKey, saved);
         void queryClient.invalidateQueries({ queryKey: ["currentUser"] });
+        void queryClient.invalidateQueries({ queryKey: ["featureUsage"] });
         clearPreselectedNiche();
       } catch {
         // Keep the key so the next load can retry; the picker still works.

@@ -5694,6 +5694,17 @@ export interface components {
              * @description Percentage of six core milestones completed: business profile, bank details, first product, online payments, first revenue invoice, and first paid revenue invoice. Storefront milestones are recommendations and never block 100%.
              */
             progress_percent: number;
+            /**
+             * Onboarding Completed At
+             * @description When the user finished or skipped the post-signup welcome. Null until then.
+             */
+            onboarding_completed_at?: string | null;
+            /** First Invoice At */
+            first_invoice_at?: string | null;
+            /** First Store Order At */
+            first_store_order_at?: string | null;
+            /** First Paid At */
+            first_paid_at?: string | null;
         };
         /** ActivityAnalytics */
         ActivityAnalytics: {
@@ -9767,6 +9778,16 @@ export interface components {
              * @description Client-generated device fingerprint (anti-fraud; hashed on the client)
              */
             device_fingerprint?: string | null;
+            /** Utm Source */
+            utm_source?: string | null;
+            /** Utm Medium */
+            utm_medium?: string | null;
+            /** Utm Campaign */
+            utm_campaign?: string | null;
+            /** Utm Content */
+            utm_content?: string | null;
+            /** Utm Term */
+            utm_term?: string | null;
         };
         /**
          * SignupVerify

@@ -30,6 +30,7 @@ vi.mock("@/lib/device-fingerprint", () => ({ getDeviceFingerprint: vi.fn().mockR
 vi.mock("@/lib/gtag-events", () => ({ trackSignupConversion: mocks.conversion }));
 vi.mock("axios", () => ({ default: { post: mocks.validateReferral } }));
 
+import { captureAttribution, readStoredRef } from "@/lib/attribution";
 import { RegisterForm } from "../register-form";
 function enterDetails() {
   fireEvent.change(screen.getByRole("textbox", { name: /business name/i }), { target: { value: "Sample Cakes" } });
@@ -54,6 +55,7 @@ function enterCode(code = "123456") {
 describe("signup clarity and verification", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    window.localStorage.clear();
     mocks.search = "";
     mocks.request.mockResolvedValue({ detail: "OTP sent to email" });
     mocks.verify.mockResolvedValue({ access_token: "test-token", access_expires_at: "2030-01-01" });
@@ -84,7 +86,7 @@ describe("signup clarity and verification", () => {
     enterCode();
     fireEvent.click(screen.getByRole("button", { name: "Verify & create account" }));
     await waitFor(() => expect(mocks.verify).toHaveBeenCalledWith({ phone: "+2348012345678", otp: "123456" }));
-    await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/dashboard"));
+    await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/dashboard/welcome"));
     expect(mocks.setTokens).toHaveBeenCalledWith({ accessToken: "test-token", accessExpiresAt: "2030-01-01" });
     expect(mocks.conversion).toHaveBeenCalledOnce();
   });
@@ -104,8 +106,34 @@ describe("signup clarity and verification", () => {
     expect(screen.getByText("Have a referral code?").closest("details")).toHaveAttribute("open");
     await requestCode();
     expect(mocks.request).toHaveBeenCalledWith(expect.objectContaining({
-      referral_code: "SIMCARD", signup_source: "instagram",
+      referral_code: "SIMCARD", signup_source: "instagram", utm_source: "instagram",
     }));
+  });
+
+  it("prefills a code saved from an earlier creator link once it validates", async () => {
+    captureAttribution(new URLSearchParams("ref=simcard"));
+    render(<RegisterForm />);
+    await screen.findByText("Referred by SimCard");
+    expect(screen.getByRole("textbox", { name: /referral code/i })).toHaveValue("SIMCARD");
+    expect(screen.getByText("Have a referral code?").closest("details")).toHaveAttribute("open");
+    await requestCode();
+    expect(mocks.request).toHaveBeenCalledWith(expect.objectContaining({
+      referral_code: "SIMCARD", signup_source: "referral",
+    }));
+  });
+
+  it("silently drops a stored or URL ref that is not a referral code and never blocks signup", async () => {
+    mocks.validateReferral.mockResolvedValue({ data: { valid: false } });
+    captureAttribution(new URLSearchParams("ref=producthunt"));
+    render(<RegisterForm />);
+    await waitFor(() => expect(mocks.validateReferral).toHaveBeenCalled());
+    await waitFor(() => expect(readStoredRef()).toBeNull());
+    expect(screen.getByRole("textbox", { name: /referral code/i })).toHaveValue("");
+    expect(screen.queryByText("Invalid referral code")).not.toBeInTheDocument();
+    await requestCode();
+    const payload = mocks.request.mock.calls[0][0];
+    expect(payload.referral_code).toBeUndefined();
+    expect(payload.signup_source).toBe("organic");
   });
 
   it("keeps a failed verification on the code screen without creating a session", async () => {
