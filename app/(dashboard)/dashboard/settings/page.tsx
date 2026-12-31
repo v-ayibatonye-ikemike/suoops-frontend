@@ -3,6 +3,7 @@ import { FeaturePreview } from "@/components/feature-preview";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Mail } from "lucide-react";
+import { DailyRecapPreference } from "@/features/settings/daily-recap-preference";
 import { RetentionPreferences } from "@/features/settings/retention-preferences";
 import { useLogout } from "@/features/auth/use-auth-session";
 import { getMerchantVerification, verificationSummary } from "@/api/merchant-verification";
@@ -64,7 +65,7 @@ export default function SettingsPage() {
       case "privacy":
         return <><FeaturePreview feature="AI assistant" /><AIPreferencesSection /><div className="mt-4"><RecordsExportSection /></div></>;
       case "notifications":
-        return <div className="rounded-xl bg-white"><RetentionPreferences /></div>;
+        return <div className="space-y-4 rounded-xl bg-white"><DailyRecapPreference /><RetentionPreferences /></div>;
       case "delete-account":
         return <div className={`${panel} space-y-4 py-5 text-sm`}>
           <p>To delete your account and all associated data, contact support. We’ll verify your identity and process your request within 48 hours.</p>
