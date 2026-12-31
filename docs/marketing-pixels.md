@@ -1,0 +1,12 @@
+# Marketing pixels
+
+Optional. Each pixel loads only when its env var is set **and** the visitor accepts cookies.
+Payloads never include phone, email, names or amounts.
+
+| Variable | Purpose |
+| --- | --- |
+| `NEXT_PUBLIC_META_PIXEL_ID` | Meta (Facebook/Instagram) Pixel ID |
+| `NEXT_PUBLIC_TIKTOK_PIXEL_ID` | TikTok Pixel ID |
+
+Set them in the production frontend environment (not in `.env.example`; the deploy
+pipeline does not ship that file).
