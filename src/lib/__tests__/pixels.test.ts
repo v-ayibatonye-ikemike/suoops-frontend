@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { CONSENT_KEY, firePixelEvent, sanitizePixelParams, tiktokPixelId } from "../pixels";
+import { CONSENT_KEY, firePixelEvent, metaPixelId, sanitizePixelParams, tiktokPixelId } from "../pixels";
 
 type W = { fbq?: unknown; ttq?: unknown };
 
@@ -30,6 +30,13 @@ describe("marketing pixels", () => {
     expect(fbq).not.toHaveBeenCalled();
     expect(ttq.track).not.toHaveBeenCalled();
     expect(ttq.page).not.toHaveBeenCalled();
+  });
+
+  it("uses the built-in Meta pixel ID unless the env var overrides or disables it", () => {
+    delete process.env.NEXT_PUBLIC_META_PIXEL_ID;
+    expect(metaPixelId()).toBe("4733685683570239");
+    vi.stubEnv("NEXT_PUBLIC_META_PIXEL_ID", "");
+    expect(metaPixelId()).toBeNull();
   });
 
   it("uses the built-in TikTok pixel ID unless the env var overrides or disables it", () => {
