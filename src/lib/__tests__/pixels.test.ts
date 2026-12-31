@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { CONSENT_KEY, firePixelEvent, sanitizePixelParams } from "../pixels";
+import { CONSENT_KEY, firePixelEvent, sanitizePixelParams, tiktokPixelId } from "../pixels";
 
 type W = { fbq?: unknown; ttq?: unknown };
 
@@ -30,6 +30,15 @@ describe("marketing pixels", () => {
     expect(fbq).not.toHaveBeenCalled();
     expect(ttq.track).not.toHaveBeenCalled();
     expect(ttq.page).not.toHaveBeenCalled();
+  });
+
+  it("uses the built-in TikTok pixel ID unless the env var overrides or disables it", () => {
+    delete process.env.NEXT_PUBLIC_TIKTOK_PIXEL_ID;
+    expect(tiktokPixelId()).toBe("DCR3K7BC77U8PGS3FNVG");
+    vi.stubEnv("NEXT_PUBLIC_TIKTOK_PIXEL_ID", "OVERRIDE");
+    expect(tiktokPixelId()).toBe("OVERRIDE");
+    vi.stubEnv("NEXT_PUBLIC_TIKTOK_PIXEL_ID", "");
+    expect(tiktokPixelId()).toBeNull();
   });
 
   it("is a no-op without cookie consent", () => {

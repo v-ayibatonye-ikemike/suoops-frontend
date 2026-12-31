@@ -6,7 +6,7 @@ Payloads never include phone, email, names or amounts.
 | Variable | Purpose |
 | --- | --- |
 | `NEXT_PUBLIC_META_PIXEL_ID` | Meta (Facebook/Instagram) Pixel ID |
-| `NEXT_PUBLIC_TIKTOK_PIXEL_ID` | TikTok Pixel ID |
+| `NEXT_PUBLIC_TIKTOK_PIXEL_ID` | TikTok Pixel ID. Defaults to `DCR3K7BC77U8PGS3FNVG` (set empty to disable) |
 
 Set them in the production frontend environment (not in `.env.example`; the deploy
 pipeline does not ship that file).

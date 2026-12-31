@@ -38,8 +38,11 @@ export function metaPixelId(): string | null {
   return process.env.NEXT_PUBLIC_META_PIXEL_ID?.trim() || null;
 }
 
+// Public pixel ID (it ships in page HTML anyway). The env var overrides it; set it empty to disable.
+const DEFAULT_TIKTOK_PIXEL_ID = "DCR3K7BC77U8PGS3FNVG";
+
 export function tiktokPixelId(): string | null {
-  return process.env.NEXT_PUBLIC_TIKTOK_PIXEL_ID?.trim() || null;
+  return (process.env.NEXT_PUBLIC_TIKTOK_PIXEL_ID ?? DEFAULT_TIKTOK_PIXEL_ID).trim() || null;
 }
 
 export function hasMarketingConsent(): boolean {
