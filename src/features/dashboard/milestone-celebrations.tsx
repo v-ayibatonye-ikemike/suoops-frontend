@@ -7,18 +7,26 @@ import { Gift, X } from "lucide-react";
 import { toast } from "react-hot-toast";
 
 import { apiClient } from "@/api/client";
-import { useFeatureUsage } from "@/features/next-steps/use-feature-usage";
 import { trackFirstPaymentReceived } from "@/lib/gtag-events";
 
 import type { ActivationState } from "./activation-journey";
 
 export type Milestone = "first_invoice" | "first_store_order" | "first_payment";
 
-export interface MilestoneCounts {
-  invoiceCount?: number;
-  storeOrderCount?: number;
-  paidCount?: number;
+/** Server milestone timestamps (ISO). Undefined when the API predates them. */
+export interface MilestoneTimes {
+  first_invoice_at?: string | null;
+  first_store_order_at?: string | null;
+  first_paid_at?: string | null;
 }
+
+export const CELEBRATION_WINDOW_MS = 72 * 60 * 60 * 1000;
+
+const FIELDS: [Milestone, keyof MilestoneTimes][] = [
+  ["first_payment", "first_paid_at"],
+  ["first_invoice", "first_invoice_at"],
+  ["first_store_order", "first_store_order_at"],
+];
 
 export function milestoneKey(userId: number, milestone: Milestone): string {
   return `suoops_milestone:${userId}:${milestone}`;
@@ -42,16 +50,20 @@ export function markMilestoneSeen(userId: number, milestone: Milestone) {
 }
 
 /**
- * Milestones to celebrate now. A count of exactly 1 is the server-side
- * guard: businesses already past the milestone (e.g. on a new device) are
- * never congratulated; localStorage keeps it to once per device.
+ * Milestones to celebrate now: the server says it happened in the last 72h
+ * and this device has not celebrated it. Missing timestamps (older API) never
+ * celebrate, so long-standing businesses are not congratulated by mistake.
  */
-export function pendingMilestones(counts: MilestoneCounts, seen: (milestone: Milestone) => boolean): Milestone[] {
-  const out: Milestone[] = [];
-  if (counts.paidCount === 1 && !seen("first_payment")) out.push("first_payment");
-  if (counts.invoiceCount === 1 && !seen("first_invoice")) out.push("first_invoice");
-  if (counts.storeOrderCount === 1 && !seen("first_store_order")) out.push("first_store_order");
-  return out;
+export function pendingMilestones(
+  times: MilestoneTimes | undefined,
+  seen: (milestone: Milestone) => boolean,
+  now = Date.now(),
+): Milestone[] {
+  if (!times) return [];
+  return FIELDS.filter(([milestone, field]) => {
+    const at = Date.parse(times[field] ?? "");
+    return Number.isFinite(at) && now - at <= CELEBRATION_WINDOW_MS && !seen(milestone);
+  }).map(([milestone]) => milestone);
 }
 
 const TOASTS: Record<Exclude<Milestone, "first_payment">, string> = {
@@ -118,18 +130,18 @@ export function MilestoneCelebrations({ enabled = true }: { enabled?: boolean })
     retry: false,
     enabled,
   });
-  const usage = useFeatureUsage(enabled);
   const [showPayment, setShowPayment] = useState(false);
 
   const userId = user?.id;
-  const invoiceCount = activation.data?.invoice_count;
-  const paidCount = activation.data?.paid_invoice_count;
-  const storeOrderCount = usage.data?.storefront_orders_count;
+  const state = activation.data;
+  const firstInvoiceAt = state?.first_invoice_at;
+  const firstStoreOrderAt = state?.first_store_order_at;
+  const firstPaidAt = state?.first_paid_at;
 
   useEffect(() => {
     if (!enabled || !userId || typeof window === "undefined") return;
     const pending = pendingMilestones(
-      { invoiceCount, paidCount, storeOrderCount },
+      { first_invoice_at: firstInvoiceAt, first_store_order_at: firstStoreOrderAt, first_paid_at: firstPaidAt },
       (milestone) => hasSeenMilestone(userId, milestone),
     );
     if (!pending.length) return;
@@ -143,7 +155,7 @@ export function MilestoneCelebrations({ enabled = true }: { enabled?: boolean })
         toast.success(TOASTS[milestone], { id: `milestone-${milestone}`, duration: 6000 });
       }
     }
-  }, [enabled, userId, invoiceCount, paidCount, storeOrderCount]);
+  }, [enabled, userId, firstInvoiceAt, firstStoreOrderAt, firstPaidAt]);
 
   if (!enabled || !showPayment) return null;
   return <FirstPaymentBanner onClose={() => setShowPayment(false)} />;

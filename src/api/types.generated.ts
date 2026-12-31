@@ -5699,6 +5699,12 @@ export interface components {
              * @description When the user finished or skipped the post-signup welcome. Null until then.
              */
             onboarding_completed_at?: string | null;
+            /** First Invoice At */
+            first_invoice_at?: string | null;
+            /** First Store Order At */
+            first_store_order_at?: string | null;
+            /** First Paid At */
+            first_paid_at?: string | null;
         };
         /** ActivityAnalytics */
         ActivityAnalytics: {

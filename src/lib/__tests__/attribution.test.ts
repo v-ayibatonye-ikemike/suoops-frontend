@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import {
   ATTRIBUTION_TTL_MS,
   captureAttribution,
+  clearStoredRef,
   nicheFromPath,
   readFirstTouchUtms,
   readStoredRef,
@@ -38,14 +39,16 @@ describe("first-touch attribution", () => {
     expect(signupUtms(qs("utm_source=x"), T0)).toEqual({ utm_source: "x" });
   });
 
-  it("remembers the latest ref code and fills missing params", () => {
+  it("remembers the latest code-shaped ref without counting it as a signup source", () => {
     captureAttribution(qs("ref=old1"), T0);
     captureAttribution(qs("ref=simcard&utm_source=whatsapp"), T0 + 1);
-    expect(readStoredRef(T0 + 2)).toBe("SIMCARD");
-    const merged = withStoredAttribution(qs("gclid=abc"), T0 + 2);
-    expect(merged.get("ref")).toBe("SIMCARD");
+    captureAttribution(qs("ref=https://news.example.com/a"), T0 + 2);
+    expect(readStoredRef(T0 + 3)).toBe("SIMCARD");
+    const merged = withStoredAttribution(qs("gclid=abc"), T0 + 3);
     expect(merged.get("utm_source")).toBe("whatsapp");
-    expect(withStoredAttribution(qs("ref=MINE&utm_source=fb"), T0 + 2).get("ref")).toBe("MINE");
+    expect(merged.get("ref")).toBeNull();
+    clearStoredRef();
+    expect(readStoredRef(T0 + 3)).toBeNull();
   });
 });
 

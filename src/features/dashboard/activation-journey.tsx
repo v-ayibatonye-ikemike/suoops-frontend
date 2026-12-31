@@ -26,6 +26,10 @@ export interface ActivationState {
   progress_percent: number;
   /** Null until welcome is finished; missing on older APIs. */
   onboarding_completed_at?: string | null;
+  /** Milestone timestamps; missing on older APIs. */
+  first_invoice_at?: string | null;
+  first_store_order_at?: string | null;
+  first_paid_at?: string | null;
 }
 
 const workflows: { id: Workflow; label: string; description: string }[] = [

@@ -66,7 +66,7 @@ export function sanitizePixelParams(params?: Record<string, unknown>): PixelPara
 }
 
 type Fbq = (...args: unknown[]) => void;
-type Ttq = { track: (name: string, params?: object) => void; page: () => void };
+type Ttq = { track: (name: string, params?: object, options?: object) => void; page: () => void };
 
 function pixels(): { fbq: Fbq | null; ttq: Ttq | null } {
   if (typeof window === "undefined" || !hasMarketingConsent()) return { fbq: null, ttq: null };
@@ -77,8 +77,12 @@ function pixels(): { fbq: Fbq | null; ttq: Ttq | null } {
   };
 }
 
-/** Sends a funnel event to whichever pixels are configured. Never throws. */
-export function firePixelEvent(event: FunnelEvent, params?: Record<string, unknown>) {
+/**
+ * Sends a funnel event to whichever pixels are configured. Never throws.
+ * `eventId` should be deterministic (e.g. `first_payment_received-<userId>`)
+ * so Meta and TikTok deduplicate repeats across devices and server events.
+ */
+export function firePixelEvent(event: FunnelEvent, params?: Record<string, unknown>, eventId?: string) {
   try {
     const { fbq, ttq } = pixels();
     if (!fbq && !ttq) return;
@@ -89,6 +93,11 @@ export function firePixelEvent(event: FunnelEvent, params?: Record<string, unkno
     }
     const mapping = PIXEL_EVENTS[event];
     const safe = sanitizePixelParams(params);
+    if (eventId) {
+      fbq?.(mapping.meta[0], mapping.meta[1], safe, { eventID: eventId });
+      ttq?.track(mapping.tiktok, safe, { event_id: eventId });
+      return;
+    }
     const hasParams = Object.keys(safe).length > 0;
     if (hasParams) fbq?.(mapping.meta[0], mapping.meta[1], safe);
     else fbq?.(mapping.meta[0], mapping.meta[1]);

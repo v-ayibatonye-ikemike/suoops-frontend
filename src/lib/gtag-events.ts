@@ -85,7 +85,7 @@ export function trackFirstInvoiceCreated(invoiceId: string | number) {
   const params = { transaction_id: `first-invoice-${invoiceId}` };
   getGtag()?.("event", "first_invoice_created", params);
   trackAdsConversion(GADS_FIRST_INVOICE_LABEL, params);
-  firePixelEvent("first_invoice_created");
+  firePixelEvent("first_invoice_created", undefined, `first_invoice_created-${invoiceId}`);
 }
 
 /** Business type picked (welcome, dashboard card, settings or a niche deep link). */
@@ -109,7 +109,7 @@ export function trackStoreLinkShared(method: StoreLinkShareMethod) {
  */
 export function trackFirstPaymentReceived(userId: string | number) {
   getGtag()?.("event", "first_payment_received", { transaction_id: `first-payment-${userId}` });
-  firePixelEvent("first_payment_received");
+  firePixelEvent("first_payment_received", undefined, `first_payment_received-${userId}`);
 }
 
 /**

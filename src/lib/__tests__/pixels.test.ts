@@ -60,4 +60,12 @@ describe("marketing pixels", () => {
     expect(sanitizePixelParams({ niche: "ada@example.com", method: "08012345678" })).toEqual({});
     expect(sanitizePixelParams({ niche: "Ada Obi" })).toEqual({});
   });
+
+  it("passes deterministic event IDs so repeats are deduplicated", () => {
+    vi.stubEnv("NEXT_PUBLIC_META_PIXEL_ID", "123");
+    vi.stubEnv("NEXT_PUBLIC_TIKTOK_PIXEL_ID", "ABC");
+    firePixelEvent("first_payment_received", undefined, "first_payment_received-42");
+    expect(fbq).toHaveBeenCalledWith("trackCustom", "FirstPaymentReceived", {}, { eventID: "first_payment_received-42" });
+    expect(ttq.track).toHaveBeenCalledWith("FirstPaymentReceived", {}, { event_id: "first_payment_received-42" });
+  });
 });

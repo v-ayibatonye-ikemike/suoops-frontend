@@ -21,7 +21,7 @@ import { getConfig } from "@/lib/config";
 import { Gift, CheckCircle2, MessageCircle } from "lucide-react";
 import { trackSignupConversion } from "@/lib/gtag-events";
 import { getDeviceFingerprint } from "@/lib/device-fingerprint";
-import { readStoredRef, signupUtms, withStoredAttribution } from "@/lib/attribution";
+import { clearStoredRef, readStoredRef, signupUtms, withStoredAttribution } from "@/lib/attribution";
 
 // Bank details are collected when the business creates its first invoice, not at signup.
 type Step = "details" | "otp";
@@ -44,6 +44,27 @@ function isValidNigerianPhone(phone: string): boolean {
   return /^\+234[789]\d{9}$/.test(normalized);
 }
 
+type ReferralCheck = { status: "valid" | "invalid" | "unknown"; referrerName: string | null };
+
+/** Asks the backend whether a referral code exists. Never throws. */
+async function checkReferralCode(code: string): Promise<ReferralCheck> {
+  try {
+    const { apiBaseUrl } = getConfig();
+    const response = await axios.post<{ valid: boolean; referrer_name?: string; error?: string }>(
+      `${apiBaseUrl}/referrals/validate`,
+      { code: code.toUpperCase() },
+      { headers: { "Content-Type": "application/json" }, withCredentials: true }
+    );
+    return response.data.valid
+      ? { status: "valid", referrerName: response.data.referrer_name || null }
+      : { status: "invalid", referrerName: null };
+  } catch (err: unknown) {
+    // Only a 4xx means the code is wrong; network or 5xx errors are unknown.
+    const status = (err as { response?: { status?: number } })?.response?.status;
+    return { status: status && status >= 400 && status < 500 ? "invalid" : "unknown", referrerName: null };
+  }
+}
+
 export function RegisterForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -62,18 +83,34 @@ export function RegisterForm() {
   const [referralValid, setReferralValid] = useState<boolean | null>(null);
   const [referrerName, setReferrerName] = useState<string | null>(null);
   const [validatingReferral, setValidatingReferral] = useState(false);
+  const [referralTouched, setReferralTouched] = useState(false);
   // Terms & Conditions acceptance (required before signup)
   const [acceptTerms, setAcceptTerms] = useState(false);
 
   const canResend = useMemo(() => resendTimer === 0, [resendTimer]);
 
-  // Referral code from the URL, or from a creator link opened earlier (30 days).
+  // Referral code from the URL, or saved from a link opened earlier (30
+  // days). It is only prefilled once the backend confirms it (or, for a URL
+  // code, if the check could not run); a rejected code is dropped silently so
+  // a campaign tag like ?ref=producthunt can never block signup.
   useEffect(() => {
-    const refCode = searchParams.get("ref") || readStoredRef();
-    if (refCode) {
-      setReferralCode(refCode.toUpperCase());
-      validateReferralCode(refCode);
-    }
+    const urlRef = searchParams.get("ref")?.trim() || null;
+    const candidate = urlRef || readStoredRef();
+    if (!candidate || candidate.length < 3) return;
+    let cancelled = false;
+    setValidatingReferral(true);
+    void checkReferralCode(candidate).then((result) => {
+      if (result.status === "invalid") clearStoredRef();
+      setValidatingReferral(false);
+      if (cancelled) return;
+      if (result.status === "invalid" || (result.status === "unknown" && !urlRef)) return;
+      setReferralCode((current) => current || candidate.toUpperCase());
+      setReferralValid(result.status === "valid" ? true : null);
+      setReferrerName(result.referrerName);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [searchParams]);
 
   // Derive signup source from URL parameters, filling gaps with stored
@@ -98,13 +135,13 @@ export function RegisterForm() {
     if (utmMedium === "cpc" || utmMedium === "ppc") return "google_ads";
     if (utmMedium === "social") return "social_media";
 
-    if (params.get("ref")) return "referral";
+    if (referralCode.trim().length >= 3 && referralValid !== false) return "referral";
     if (params.get("gclid")) return "google_ads";
     if (params.get("fbclid")) return "facebook";
     if (params.get("ttclid")) return "tiktok";
 
     return "organic";
-  }, [searchParams]);
+  }, [searchParams, referralCode, referralValid]);
 
   const validateReferralCode = async (code: string) => {
     if (!code || code.length < 3) {
@@ -112,32 +149,17 @@ export function RegisterForm() {
       setReferrerName(null);
       return;
     }
-    
     setValidatingReferral(true);
     try {
-      const { apiBaseUrl } = getConfig();
-      const response = await axios.post<{ valid: boolean; referrer_name?: string; error?: string }>(
-        `${apiBaseUrl}/referrals/validate`,
-        { code: code.toUpperCase() },
-        { headers: { "Content-Type": "application/json" }, withCredentials: true }
-      );
-      setReferralValid(response.data.valid);
-      setReferrerName(response.data.referrer_name || null);
-    } catch (err: unknown) {
-      // Only mark as invalid if it's a 4xx response (client error / not found)
-      // For network errors or 5xx, keep as null (unknown) so user can still try
-      const status = (err as { response?: { status?: number } })?.response?.status;
-      if (status && status >= 400 && status < 500) {
-        setReferralValid(false);
-      } else {
-        // Network error or server error - don't show as invalid, just reset
-        setReferralValid(null);
-      }
-      setReferrerName(null);
+      const result = await checkReferralCode(code);
+      // Network or server errors stay "unknown" (null) so the user can still try.
+      setReferralValid(result.status === "unknown" ? null : result.status === "valid");
+      setReferrerName(result.referrerName);
     } finally {
       setValidatingReferral(false);
     }
   };
+
 
   const startResendCountdown = useCallback(() => {
     setResendTimer(60);
@@ -527,7 +549,7 @@ export function RegisterForm() {
       </label>
       
       {/* Referral Code Input */}
-      <details open={Boolean(searchParams.get("ref")) || referralValid === true || undefined} className="text-left text-sm text-slate-700">
+      <details open={referralCode.trim() !== "" || referralTouched || undefined} className="text-left text-sm text-slate-700">
         <summary className="cursor-pointer py-2 font-semibold text-green-700">Have a referral code?</summary>
       <div className="mt-2 flex flex-col gap-2 text-left text-sm font-semibold text-slate-700">
         <label htmlFor="referral-code" className="flex items-center gap-2">
@@ -542,6 +564,7 @@ export function RegisterForm() {
           value={referralCode}
           onChange={(e) => {
             const code = e.target.value.toUpperCase();
+            setReferralTouched(true);
             setReferralCode(code);
             if (code.length >= 3) {
               validateReferralCode(code);
