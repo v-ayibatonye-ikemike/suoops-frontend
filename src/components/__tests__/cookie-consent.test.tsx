@@ -15,7 +15,7 @@ describe("cookie consent placement", () => {
     route.pathname = pathname;
     render(<CookieConsent />);
     expect(screen.getByRole("dialog", { name: "Cookie consent" })).toHaveClass("relative");
-    fireEvent.click(screen.getByRole("button", { name: "Decline" }));
+    fireEvent.click(screen.getByRole("button", { name: "Essential only" }));
     expect(localStorage.getItem("suoops_cookie_consent")).toBe("denied");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
@@ -24,11 +24,11 @@ describe("cookie consent placement", () => {
     route.pathname = "/";
     render(<CookieConsent />);
     expect(screen.getByRole("dialog", { name: "Cookie consent" })).toHaveClass("fixed");
-    fireEvent.click(screen.getByRole("button", { name: "Accept" }));
+    fireEvent.click(screen.getByRole("button", { name: "Accept all" }));
     expect(localStorage.getItem("suoops_cookie_consent")).toBe("granted");
   });
 
-  it.each([["Accept", "granted"], ["Decline", "denied"]] as const)(
+  it.each([["Accept all", "granted"], ["Essential only", "denied"]] as const)(
     "pushes a consent update to gtag on %s",
     (button, choice) => {
       route.pathname = "/";

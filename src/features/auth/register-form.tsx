@@ -21,7 +21,14 @@ import { getConfig } from "@/lib/config";
 import { Gift, CheckCircle2, MessageCircle } from "lucide-react";
 import { trackSignupConversion } from "@/lib/gtag-events";
 import { getDeviceFingerprint } from "@/lib/device-fingerprint";
-import { clearStoredRef, readStoredRef, signupUtms, withStoredAttribution } from "@/lib/attribution";
+import {
+  clearStoredRef,
+  newSignupEventId,
+  readStoredRef,
+  signupAdIds,
+  signupUtms,
+  withStoredAttribution,
+} from "@/lib/attribution";
 
 // Bank details are collected when the business creates its first invoice, not at signup.
 type Step = "details" | "otp";
@@ -234,7 +241,8 @@ export function RegisterForm() {
       }
       // Attach attribution source and first-touch campaign
       payload.signup_source = getSignupSource();
-      Object.assign(payload, signupUtms(searchParams));
+      Object.assign(payload, signupUtms(searchParams), signupAdIds());
+      payload.signup_event_id = newSignupEventId();
       if (!payload.name) {
         setError("Please provide your name.");
         return;
@@ -314,7 +322,7 @@ export function RegisterForm() {
         setTokens({ accessToken: token.access_token, accessExpiresAt: token.access_expires_at });
 
         // Fire Google Ads conversion event on successful signup
-        trackSignupConversion();
+        trackSignupConversion(formValues.signup_event_id);
 
         // One-time welcome (business type + first invoice); it sends
         // returning users straight on to the dashboard.

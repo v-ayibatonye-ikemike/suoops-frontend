@@ -89,6 +89,9 @@ describe("signup clarity and verification", () => {
     await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/dashboard/welcome"));
     expect(mocks.setTokens).toHaveBeenCalledWith({ accessToken: "test-token", accessExpiresAt: "2030-01-01" });
     expect(mocks.conversion).toHaveBeenCalledOnce();
+    const { signup_event_id: eventId } = mocks.request.mock.calls[0][0];
+    expect(eventId).toMatch(/^[A-Za-z0-9-]{8,64}$/);
+    expect(mocks.conversion).toHaveBeenCalledWith(eventId);
   });
 
   it("preserves business details when changing them from the code screen", async () => {

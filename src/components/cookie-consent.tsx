@@ -79,11 +79,11 @@ export function CookieConsent() {
         ? "mx-auto max-w-3xl flex-col p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
         : "items-center p-3"}`}>
         <p className={isInlinePage ? "text-sm text-brand-text" : "text-xs text-brand-text"}>
-          We use cookies to understand how SuoOps is used and to improve it. See our{" "}
+          Cookies help us see which ads bring businesses to SuoOps, so we can keep it affordable. No
+          invoice or customer data is shared.{" "}
           <Link href="/privacy" className="font-medium text-brand-teal underline">
             Privacy Policy
           </Link>
-          .
         </p>
         <div className="flex shrink-0 gap-2">
           <button
@@ -91,14 +91,14 @@ export function CookieConsent() {
             onClick={() => choose("denied")}
             className="min-h-11 rounded-xl border border-brand-border px-4 py-2 text-sm font-medium text-brand-text transition-colors hover:bg-brand-surface"
           >
-            Decline
+            Essential only
           </button>
           <button
             type="button"
             onClick={() => choose("granted")}
             className="min-h-11 rounded-xl bg-brand-jade px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-jadeHover"
           >
-            Accept
+            Accept all
           </button>
         </div>
       </div>
