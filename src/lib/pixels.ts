@@ -35,7 +35,7 @@ export const PIXEL_EVENTS: Record<Exclude<FunnelEvent, "page_view">, Mapping> = 
 };
 
 // Public pixel ID (it ships in page HTML anyway). The env var overrides it; set it empty to disable.
-const DEFAULT_META_PIXEL_ID = "4733685683570239";
+const DEFAULT_META_PIXEL_ID = "1220657440517463";
 
 export function metaPixelId(): string | null {
   return (process.env.NEXT_PUBLIC_META_PIXEL_ID ?? DEFAULT_META_PIXEL_ID).trim() || null;

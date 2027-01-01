@@ -34,7 +34,7 @@ describe("marketing pixels", () => {
 
   it("uses the built-in Meta pixel ID unless the env var overrides or disables it", () => {
     delete process.env.NEXT_PUBLIC_META_PIXEL_ID;
-    expect(metaPixelId()).toBe("4733685683570239");
+    expect(metaPixelId()).toBe("1220657440517463");
     vi.stubEnv("NEXT_PUBLIC_META_PIXEL_ID", "");
     expect(metaPixelId()).toBeNull();
   });
