@@ -7,6 +7,7 @@ import {
   nicheFromPath,
   readFirstTouchUtms,
   readStoredRef,
+  signupAdIds,
   signupUtms,
   withStoredAttribution,
 } from "../attribution";
@@ -65,5 +66,28 @@ describe("niche propagation", () => {
       .toBe("/register?utm_source=ig&ref=ABC&niche=fashion");
     expect(buildTrackedHref("/register", qs("niche=food"), "fashion")).toBe("/register?niche=food");
     expect(buildTrackedHref("/register", qs(""), "bogus")).toBe("/register");
+  });
+});
+
+describe("ad click IDs for server-side signup conversions", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    document.cookie = "_fbp=; max-age=0";
+    document.cookie = "_fbc=; max-age=0";
+  });
+
+  it("turns fbclid into fbc, keeps ttclid, and drops malformed values", () => {
+    captureAttribution(qs("fbclid=IwAR1abc&ttclid=E.C.P.xyz"), T0);
+    expect(signupAdIds(T0 + 1000)).toEqual({ fbc: `fb.1.${T0}.IwAR1abc`, ttclid: "E.C.P.xyz" });
+    captureAttribution(qs("fbclid=%3Cscript%3E"), T0 + 2000);
+    expect(signupAdIds(T0 + 3000).fbc).toBe(`fb.1.${T0}.IwAR1abc`);
+    expect(signupAdIds(T0 + ATTRIBUTION_TTL_MS + 1)).toEqual({});
+  });
+
+  it("prefers the pixel cookies once the visitor has accepted", () => {
+    captureAttribution(qs("fbclid=IwAR1abc"), T0);
+    document.cookie = "_fbp=fb.1.123.456";
+    document.cookie = "_fbc=fb.1.999.cookieclick";
+    expect(signupAdIds(T0 + 1000)).toEqual({ fbp: "fb.1.123.456", fbc: "fb.1.999.cookieclick" });
   });
 });

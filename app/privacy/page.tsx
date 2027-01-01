@@ -37,7 +37,7 @@ export default function PrivacyPage() {
       <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6 lg:px-8">
         <h1 className="text-4xl font-bold text-slate-900">Privacy Policy</h1>
         <p className="mt-4 text-lg text-slate-600">
-          Last updated: July 14, 2026
+          Last updated: January 1, 2027
         </p>
         <div className="mt-12 space-y-8 text-slate-700">
           <section>
@@ -117,6 +117,7 @@ export default function PrivacyPage() {
               <li><strong>Mapbox:</strong> For deriving your state/city from location for delivery and buyer protection</li>
               <li><strong>Google OAuth:</strong> For optional single sign-on</li>
               <li><strong>OCR AI Services:</strong> For extracting invoice details from receipt photos</li>
+              <li><strong>Google Analytics &amp; Ads, Meta Pixel, TikTok Pixel:</strong> For measuring how visitors use our website and which of our ads work. These browser cookies and pixels only load if you accept cookies on our site (TikTok&apos;s base code loads but sends nothing until you accept)</li>
             </ul>
             <p className="mt-4">
               These services have their own privacy policies and we encourage you to review them.
@@ -134,6 +135,15 @@ export default function PrivacyPage() {
             <ul className="mt-4 list-disc space-y-2 pl-6">
               <li>With your customers when you send them invoices</li>
               <li>With service providers who help us operate our service</li>
+              <li>
+                With Meta and TikTok, once, when you create a SuoOps account, so we can measure which of our ads bring in
+                new businesses. We send the sign-up event with your email, phone number and account ID scrambled
+                (SHA-256 hashed) so they can only be matched to accounts those platforms already have, plus your IP
+                address, browser type and any ad-click ID in the link you used. We never share your name, business
+                details, invoices, customers or payments with them, and nothing more is sent after sign-up. For questions or
+                data requests, email{" "}
+                <a href="mailto:privacy@suoops.com" className="text-blue-600 hover:underline">privacy@suoops.com</a>.
+              </li>
               <li>When required by law or legal process</li>
               <li>To protect our rights, property, or safety</li>
             </ul>

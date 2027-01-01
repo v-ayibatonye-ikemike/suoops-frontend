@@ -63,11 +63,14 @@ function trackAdsConversion(
   });
 }
 
-/** Signup completed (OTP verified, account created). GA4 recommended event. */
-export function trackSignupConversion() {
+/**
+ * Signup completed (OTP verified, account created). GA4 recommended event.
+ * `eventId` matches the server-side Meta/TikTok signup event so it counts once.
+ */
+export function trackSignupConversion(eventId?: string | null) {
   getGtag()?.("event", "sign_up");
   trackAdsConversion(GADS_SIGNUP_LABEL);
-  firePixelEvent("sign_up");
+  firePixelEvent("sign_up", undefined, eventId ? `sign_up-${eventId}` : undefined);
 }
 
 /** Any invoice created — engagement micro-conversion. */

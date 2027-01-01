@@ -38,6 +38,11 @@ export type SignupStartPayload = {
   utm_campaign?: string | null;
   utm_content?: string | null;
   utm_term?: string | null;
+  fbp?: string | null;
+  fbc?: string | null;
+  ttp?: string | null;
+  ttclid?: string | null;
+  signup_event_id?: string | null;
 };
 
 export type SignupVerifyPayload = {

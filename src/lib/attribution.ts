@@ -19,6 +19,7 @@ export type Utms = Partial<Record<UtmKey, string>>;
 export const FIRST_TOUCH_KEY = "suoops_first_touch";
 export const REF_KEY = "suoops_ref";
 export const LANDING_NICHE_KEY = "suoops_landing_niche";
+export const CLICK_IDS_KEY = "suoops_click_ids";
 export const ATTRIBUTION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const MAX_LEN = 100;
 
@@ -109,6 +110,61 @@ export function captureAttribution(params: Pick<URLSearchParams, "get">, now = D
   if (Object.keys(utms).length && !readFirstTouchUtms(now)) writeStored(FIRST_TOUCH_KEY, utms, now);
   const ref = clean(params.get("ref"));
   if (ref && REF_PATTERN.test(ref)) writeStored(REF_KEY, ref.toUpperCase(), now);
+  // Ad click IDs: the latest click wins, matching how Meta and TikTok attribute.
+  const fbclid = clickId(params.get("fbclid"));
+  const ttclid = clickId(params.get("ttclid"));
+  if (fbclid || ttclid) {
+    const prev = readStored<ClickIds>(CLICK_IDS_KEY, now) ?? {};
+    writeStored<ClickIds>(CLICK_IDS_KEY, {
+      ...prev,
+      ...(fbclid ? { fbc: `fb.1.${now}.${fbclid}` } : {}),
+      ...(ttclid ? { ttclid } : {}),
+    }, now);
+  }
+}
+
+export type ClickIds = { fbc?: string; ttclid?: string };
+export type AdIds = { fbp?: string; fbc?: string; ttp?: string; ttclid?: string };
+
+const CLICK_ID_PATTERN = /^[A-Za-z0-9._~-]{1,200}$/;
+
+function clickId(value: string | null | undefined): string | null {
+  const trimmed = value?.trim();
+  return trimmed && CLICK_ID_PATTERN.test(trimmed) ? trimmed : null;
+}
+
+function cookie(name: string): string | null {
+  try {
+    const match = document.cookie.split("; ").find((part) => part.startsWith(`${name}=`));
+    return clickId(match ? decodeURIComponent(match.slice(name.length + 1)) : null);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Ad click and browser IDs sent with signup so the server can report the signup
+ * to Meta and TikTok. Pixel cookies (_fbp, _fbc, _ttp) only exist once the
+ * visitor has accepted cookies; click IDs come from the landing URL.
+ */
+export function signupAdIds(now = Date.now()): AdIds {
+  const stored = readStored<ClickIds>(CLICK_IDS_KEY, now) ?? {};
+  const ids: AdIds = {
+    fbp: cookie("_fbp") ?? undefined,
+    fbc: cookie("_fbc") ?? clickId(stored.fbc) ?? undefined,
+    ttp: cookie("_ttp") ?? undefined,
+    ttclid: clickId(stored.ttclid) ?? undefined,
+  };
+  return Object.fromEntries(Object.entries(ids).filter(([, v]) => v)) as AdIds;
+}
+
+/** A random ID shared by the browser pixel and the server event so the platforms count the signup once. */
+export function newSignupEventId(): string {
+  try {
+    return crypto.randomUUID();
+  } catch {
+    return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+  }
 }
 
 /** UTMs to send with signup: first touch wins, then whatever is in the URL. */
